@@ -4,6 +4,8 @@ import { ensureSchema, getSetting, sql, type Item, proNutzer } from '@/lib/db';
 import { AKTIV, engpassAus, heuteBerlin, laeuftGerade, liste, offene, sortiere, tagesStartNoetig } from '@/lib/priorisieren';
 import { mitNutzer } from '@/lib/sitzung';
 import { zieleText as saisonZieleText } from '@/lib/saison';
+import { DAUER, projekte } from '@/lib/projekte';
+import { laufend } from '@/lib/fokus';
 
 /** Alles für Heute und Woche: offene Stapel, heute Erledigtes, Ziele mit Fortschritt dieser Woche. */
 export async function GET() {
@@ -20,6 +22,16 @@ export async function GET() {
     getSetting(proNutzer('kontext', uid)), saisonZieleText(uid), getSetting(proNutzer('sort_am', uid)), getSetting(proNutzer('sort_fehler', uid)), laeuftGerade(uid),
     sql<{ n: number }[]>`select count(*)::int as n from items where user_id = ${uid} and status = 'neu' and fehler is null and created_at > now() - interval '5 minutes'`,
   ]);
+  // Weniger gleichzeitig (0.34): aktive Projekte mit Stunden, laufende Stoppuhr, Fokuszeit pro Aufgabe heute
+  const dauer = () => sql.unsafe(DAUER);
+  const [ps, block, zeitenRoh, [ph]] = await Promise.all([
+    projekte(uid).catch(() => []),
+    laufend(uid).catch(() => null),
+    sql<{ item_id: string; min: number }[]>`select item_id, sum(${dauer()})::int as min from fokus_bloecke where user_id = ${uid} and item_id is not null
+      and start >= date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin' group by item_id`,
+    sql<{ min: number }[]>`select coalesce(sum(${dauer()}), 0)::int as min from fokus_bloecke where user_id = ${uid} and projekt_id is not null
+      and start >= date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin'`,
+  ]);
   const ziele = liste(zieleText);
   const zielStand = ziele.map((z) => ({
     ziel: z,
@@ -28,7 +40,11 @@ export async function GET() {
   }));
   return NextResponse.json({
     tag,
-    items: items.map((i) => (i.zeit_tag === tag ? i : { ...i, zeit: null })),
+    items: items.map((i) => ({ ...(i.zeit_tag === tag ? i : { ...i, zeit: null }), projekt_id: i.projekt_id ? Number(i.projekt_id) : null })),
+    projekte: ps.filter((p) => p.status === 'aktiv').map((p) => ({ id: p.id, name: p.name, stunden: p.stunden, minWoche: p.minWoche })),
+    block, jetzt: Date.now(),
+    zeiten: Object.fromEntries(zeitenRoh.map((z) => [z.item_id, z.min])),
+    projektHeuteMin: ph.min,
     erledigtHeute: erledigt.filter((i) => heuteBerlin(new Date(i.erledigt_at!)) === tag),
     erledigtWoche: erledigt.length,
     zuletzt,

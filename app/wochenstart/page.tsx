@@ -8,6 +8,7 @@ import { FARBE, KONTEN, NAME, Ring } from '../ringe';
 import { BOEGEN, type Antwort } from '@/lib/fragen';
 import { BEREICH_TITEL, ZIEL_IDEEN, type Bewertung, type SBereich } from '@/lib/saison-regeln';
 import type { SaisonStand } from '@/lib/saison';
+import { ProjektCheck } from '../projekt-check';
 
 type Kurz = { id: string; titel: string; stapel: string | null };
 type W = {
@@ -102,6 +103,8 @@ export default function Wochenstart() {
       {r!.ringe ? <div className="ringreihe">{KONTEN.map((x) => <span key={x} className="ringzelle"><Ring wert={r!.ringe![x]} farbe={FARBE[x]} groesse={48} dicke={6} label={`${NAME[x]} letzte Woche`} /><b>{NAME[x]}</b></span>)}</div> : null}
       {r!.liegen.length ? <><span className="fb-frage">Liegt schon länger</span><ul className="ws-liste">{r!.liegen.map((i) => <li key={i.id}>{i.titel}</li>)}</ul></> : <p className="muted small">Nichts liegt länger als eine Woche.</p>}
     </div>,
+    // Weniger gleichzeitig (0.34): Projekt-Check und reife Ideen direkt nach dem Rückblick
+    <ProjektCheck key="p" onFehler={(m) => setToast(m, 'err')} />,
     ...(saison ? [<div key="h" className="ws-seite">
       <h2 className="ws-titel">Wie liefen die Routinen?</h2>
       <p className="muted small">Je Routine ein Tipp für diese Woche. Die Zielkarten zeigen die Farbe.</p>

@@ -19,7 +19,7 @@ const SCHNELL: Weg[] = [
 /** Menü 0.28 (Peter, 31.10.2026): Tun, Planen, Leben. Plan fasst Woche und Saison zusammen, Leben die vier Konten und den Stand. */
 export const SEITEN: [string, string, ReactNode, string[]][] = [
   ['/', 'Heute', <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>, ['/morgen', '/abschluss']],
-  ['/woche', 'Plan', <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>, ['/wochenstart', '/ziele']],
+  ['/woche', 'Plan', <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>, ['/wochenstart', '/ziele', '/projekte']],
   ['/leben', 'Leben', <><path d="M12 20.5v-8.5" /><path d="M12 12c0-4.2 3-7.5 7.5-7.5 0 4.2-3 7.5-7.5 7.5zM12 14.5c0-3.3-2.6-6-6.5-6 0 3.3 2.6 6 6.5 6z" /></>, ['/koerper', '/geld', '/menschen', '/stand', '/kompass', '/ich', '/mehr', '/einstellungen']],
   ['/archiv', 'Logbuch', <><path d="M6.5 3.5h8l3 3v14h-11z" /><path d="M9 10.5h6M9 14.5h6" /></>, ['/eintrag']],
 ];

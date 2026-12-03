@@ -1,17 +1,17 @@
 'use client';
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Icon, TabBar, TopBar, api, isPending, taskTitle, useBreit, useToast, type Item, type Stand } from './ui';
+import { Icon, TabBar, TopBar, api, isPending, useBreit, useToast, type Item, type Stand } from './ui';
 import { Liste } from './liste';
 import { FrageOffen } from './frage-offen';
 import { RitualKarte } from './rituale';
 import { CoachBlatt, CoachFeld, CoachInhalt, CoachLeiste, useCheckins, useCoachChat, type Spur } from './coach';
-import { KalenderHeute, useKalender } from './kalender';
-import { EineSache, Erledigt } from './eine-sache';
-import { hhmm } from '@/lib/kalender-regeln';
+import { KalenderHeute } from './kalender';
+
 import { bausteineAus, type Baustein } from '@/lib/heute-bausteine';
 import { Tagesstreifen, useCockpit } from './cockpit';
-import { SaisonHeute, Tagesring, useHunderter } from './hunderter';
+import { SaisonHeute, useHunderter } from './hunderter';
+import { ErledigtZeit, JetztKarte, ProjektRing } from './jetzt';
 
 /**
  * Heute nach MAYA (0.33, Richtung B, Peter 23.11.2026): Kopf mit Tagesring, Check-in nur wenn fällig, die eine Sache,
@@ -20,7 +20,7 @@ import { SaisonHeute, Tagesring, useHunderter } from './hunderter';
  */
 // Rechts unter dem Coach nur „Als Nächstes“ (Peter, 31.10.2026), der ganze Kalender stand dem Coach im Weg (0.33.1)
 const RECHTS: Baustein[] = ['streifen'];
-const LINKS_MAC: Baustein[] = ['fragebogen', 'jetzt', 'streifen', 'kalender'];
+const LINKS_MAC: Baustein[] = ['fragebogen', 'jetzt', 'kalender'];
 const uhrBerlin = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 const nachZeit = (a: Item, b: Item) => (a.zeit && b.zeit ? a.zeit.localeCompare(b.zeit) : a.zeit ? -1 : b.zeit ? 1 : (a.rang ?? 99) - (b.rang ?? 99));
@@ -34,8 +34,6 @@ export default function Heute() {
   const [coachModus, setCoachModus] = useState<'zu' | 'feld' | 'blatt'>('zu');
   const [wartet, setWartet] = useState<string | null>(null);
   const [coachFokus, setCoachFokus] = useState(0);
-  const { k: kal } = useKalender();
-  const vorschlag = kal?.heute?.bloecke.find((b) => b.art === 'vorschlag') ?? null;
   const [bausteine, setBausteine] = useState<Baustein[]>(() => bausteineAus(null));
   const breit = useBreit(768);
   // Drei Spalten erst ab 1400 px: auf Peters Mac (1288 px) wurden Spalten mit 270 px zu schmal (0.33.1)
@@ -83,10 +81,6 @@ export default function Heute() {
       await pause();
       setToast('In die Woche geschoben', 'ok', { label: 'Rückgängig', run: () => act(() => patch(it.id, warEins ? { stapel: 'jetzt', eineSache: true } : { stapel: 'jetzt' })) });
     }).finally(() => setLeaving(null));
-  }
-  function zeit(it: Item, v: string) {
-    setSt((s) => s && { ...s, items: s.items.map((x) => (x.id === it.id ? { ...x, zeit: v || null } : x)) });
-    act(() => patch(it.id, { zeit: v }));
   }
   function neuSortieren() {
     setSt((s) => s && { ...s, laeuft: true });
@@ -153,27 +147,23 @@ export default function Heute() {
   const engpassZeile = st?.engpass
     ? <Link href="/einstellungen" className="engpass-zeile" aria-label={`Engpass: ${st.engpass}`}>{zielscheibe}<span>{st.engpass}</span></Link>
     : st ? <Link href="/einstellungen" className="engpass-zeile leer">{zielscheibe}<span>Engpass festlegen</span>{Icon.chevronRight}</Link> : null;
-  const eins = [...jetzt].sort((a, b) => (a.rang ?? 99) - (b.rang ?? 99))[0] ?? null;
   const bloecke: Record<Baustein, React.ReactNode> = {
     fragebogen: (
 <><RitualKarte art={ci.zeige === 'morgen' || ci.zeige === 'abend' ? ci.zeige : null} wochenrunde={!!ci.coach?.wochenstartOffen && !ci.zeige} /><FrageOffen /></>
     ),
+    // Richtung B „Nur das Jetzt“ (0.34): eine Aufgabe, Stoppuhr, Fertig holt die nächste
     jetzt: (
       <div className="eins-bereich">
-        {eins ? null : engpassZeile}
         {st === null ? <div className="loading">Lädt …</div>
-          : eins ? <EineSache key={eins.id} it={eins} engpass={engpassZeile} frei={vorschlag && !eins.zeit ? { von: hhmm(vorschlag.von), bis: hhmm(vorschlag.bis) } : null} leaving={leaving === eins.id}
-              onErledigt={() => toggle(eins)} onZeit={(v) => zeit(eins, v)} onSpaeter={() => spaeter(eins, true)} onWenn={(w) => act(() => patch(eins.id, { wenn: w }))}
-              sortiert={{ laeuft: st.laeuft, am: st.sortiertAm }} onNeuSortieren={neuSortieren} />
-          : st.laeuft ? <p className="note working">Claude sucht die eine Sache …</p>
-          : <section className="eine-sache leer" aria-label="Die eine Sache"><p className="muted">{items.length ? 'Für heute ist nichts gesetzt.' : 'Nichts offen.'}</p>{items.length ? <button type="button" className="linkbtn" onClick={neuSortieren}>Neu sortieren</button> : null}</section>}
+          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft}
+              onNeuLaden={load} onSpaeter={(it) => spaeter(it)} onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
         {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
       </div>
     ),
     saison: <SaisonHeute h={challenge} tun={challengeTun} />,
     streifen: <Tagesstreifen c={cockpit} jetzt={minuten} />,
-    liste: <Liste jetzt={jetzt} eins={eins} erledigtHeute={st?.erledigtHeute ?? []} zuletzt={st?.zuletzt ?? []} woche={items.filter((i) => i.stapel === 'woche').length} geparkt={items.filter((i) => i.stapel === 'geparkt').length} leaving={leaving} onToggle={toggle} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} />,
-    erledigt: <Erledigt items={st?.erledigtHeute ?? []} onToggle={toggle} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} />,
+    liste: <Liste jetzt={jetzt} eins={null} erledigtHeute={st?.erledigtHeute ?? []} zuletzt={st?.zuletzt ?? []} woche={items.filter((i) => i.stapel === 'woche').length} geparkt={items.filter((i) => i.stapel === 'geparkt').length} leaving={leaving} onToggle={toggle} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} />,
+    erledigt: <ErledigtZeit items={st?.erledigtHeute ?? []} zeiten={st?.zeiten ?? {}} />,
     kalender: <KalenderHeute />,
   };
   const zeige = (liste: Baustein[]) => liste.map((b) => <Fragment key={b}>{bloecke[b]}</Fragment>);
@@ -184,7 +174,7 @@ export default function Heute() {
       <TopBar title="Heute" profil />
       <header className="head">
         <span className="eyebrow">{today}</span>
-        <div className="titel-zeile"><h1 className="title">Heute<i>.</i></h1><Tagesring h={challenge} /></div>
+        <div className="titel-zeile"><h1 className="title">Heute<i>.</i></h1><ProjektRing min={st?.projektHeuteMin} projekte={st?.projekte} /></div>
       </header>
 
       {breit && mac ? (
