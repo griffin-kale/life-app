@@ -8,6 +8,8 @@ import { Ring } from './ringe';
 import { FOKUS_LANG_MIN, dauer, stoppuhrSek, tagesSollMin, uhrLang, warteschlange } from '@/lib/projekte-regeln';
 
 type P = { id: number; name: string; stunden: number; minWoche: number };
+/** Stunden mit einer Nachkommastelle: „1,5“, „0“. */
+const stunden = (min: number) => String(Math.round(min / 6) / 10).replace('.', ',');
 
 /** Sekundentakt mit der Uhr des Servers, damit die Stoppuhr auch nach dem Schlafen des iPhones stimmt. */
 function useUhr(server: number | undefined, an: boolean): number {
@@ -77,7 +79,7 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, so
         {engpass}
         {projekte.length ? (
           <Link href="/projekte" className="jz-projekte" aria-label="Projekte diese Woche">
-            {projekte.map((p, i) => <span key={p.id} style={{ '--pj': PROJEKT_FARBE[i % 3] } as React.CSSProperties}><i />{p.name} <b>{dauer(p.minWoche)}/{String(p.stunden).replace('.', ',')} h</b></span>)}
+            {projekte.map((p, i) => <span key={p.id} style={{ '--pj': PROJEKT_FARBE[i % 3] } as React.CSSProperties}><i />{p.name} <b>{stunden(p.minWoche)}/{String(p.stunden).replace('.', ',')} h</b></span>)}
           </Link>
         ) : <Link href="/projekte" className="jz-projekte leer">Drei Projekte festlegen {Icon.chevronRight}</Link>}
       </div>

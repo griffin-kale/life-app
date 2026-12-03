@@ -1,6 +1,6 @@
 /**
  * Weniger gleichzeitig (0.34, Peter 3.12.2026): höchstens drei aktive Projekte, jedes mit Stunden pro Woche als Ziel.
- * Grundlage: Peters Auftrag „Weniger gleichzeitig“ (ADHS-Muster: Neues zieht, ab etwa 80 % verliert ein Projekt den Reiz),
+ * Grundlage: Peters Auftrag „Weniger gleichzeitig“ (Neues zieht, ab etwa 80 % verliert ein Projekt den Reiz),
  * Niklas Steenfatts Prinzipien (Input-Ziele, Zeit messen, eine Aufgabe sichtbar) und das Hick'sche Gesetz.
  * Reine Regeln ohne Datenbank, damit testbar. Die Bereichsnamen stehen ohne Import, bereiche.test.ts prüft die Gleichheit.
  */
