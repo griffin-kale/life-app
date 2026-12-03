@@ -13,7 +13,7 @@ const IDEEN: Std[] = [
 const NAMEN = ['Winter-Challenge', 'Sprint bis Ostern'];
 
 /**
- * Neue Saison im Format Challenge (0.33, MAYA): Name, Länge, Start und bis zu sechs Standards.
+ * Neue Saison im Format Challenge (0.33, MAYA): Name, Länge, Start und bis zu drei Standards (0.34).
  * Wer schon eine Challenge hatte, bekommt deren Name und Standards vorgewählt.
  */
 export function ChallengeNeu({ heute, vorher }: { heute: string; vorher: { name: string; standards: Std[] } | null }) {

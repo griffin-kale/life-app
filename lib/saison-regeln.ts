@@ -68,6 +68,9 @@ export type HebelEingabe = { titel: string; art: HebelArt };
 export type ZielEingabe = { bereich: SBereich; titel: string; zielwert: number | null; hebel: HebelEingabe[]; wenn: string; dann: string };
 export type SaisonEingabe = { start: string; leitsatz: string; ziele: ZielEingabe[] };
 
+/** Weniger gleichzeitig (0.34): ein Hauptziel am Engpass und höchstens zwei weitere. Laufende Saisons mit mehr bleiben. */
+export const ZIELE_MAX = 3;
+
 const text = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 /**
@@ -100,6 +103,7 @@ export function pruefeSaison(roh: unknown, heute: string): { ok: true; wert: Sai
     ziele.push({ bereich, titel, zielwert: Number.isInteger(zw) && zw > 0 && zw <= 100_000 ? zw : null, hebel, wenn: text(o.wenn, 120), dann: text(o.dann, 160) });
   }
   if (!ziele.length) return { ok: false, fehler: 'Wähle mindestens ein Ziel.' };
+  if (ziele.length > ZIELE_MAX) return { ok: false, fehler: `Höchstens ${ZIELE_MAX} Ziele: ein Hauptziel am Engpass und zwei weitere.` };
   ziele.sort((a, c) => BEREICHE_S.indexOf(a.bereich) - BEREICHE_S.indexOf(c.bereich));
   return { ok: true, wert: { start, leitsatz: text(b.leitsatz, 160), ziele } };
 }

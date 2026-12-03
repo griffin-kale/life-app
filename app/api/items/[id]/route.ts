@@ -6,6 +6,8 @@ import { getSetting } from '@/lib/db';
 import { begrenzt } from '@/lib/ratelimit';
 import { mitNutzer } from '@/lib/sitzung';
 import { zieleText } from '@/lib/saison';
+import { bewegen, zuordnen } from '@/lib/projekte';
+import { oeffentlich } from '@/lib/fehler';
 
 type Ctx = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -78,7 +80,17 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     if (b.status === 'sortiert' && vorher.status === 'archiv') await sql`delete from korrekturen where item_id = ${id} and zu = 'archiv' and created_at > now() - interval '2 minutes'`;
     if (b.status === 'archiv' && vorher.stapel === 'streichen') await sql`insert into korrekturen (user_id, item_id, von, zu) values (${uid}, ${id}, 'streichen', 'archiv')`;
   }
-  if (!Object.keys(set).length) return NextResponse.json({ error: 'nichts zu ändern' }, { status: 400 });
+  // Projekt zuordnen oder lösen (0.34). Aufgaben geparkter Projekte wandern aus Jetzt und Woche.
+  let projektGeaendert = false;
+  if (b.projekt === null || (Number.isSafeInteger(b.projekt) && b.projekt > 0)) {
+    try { await zuordnen(id, b.projekt, uid); projektGeaendert = true; }
+    catch (e) { return NextResponse.json({ error: oeffentlich(e, 'Das hat nicht geklappt.', 'projekt') }, { status: 400 }); }
+  }
+  if (set.status === 'erledigt') await bewegen(vorher.projekt_id, uid);
+  if (!Object.keys(set).length) {
+    if (projektGeaendert) { const [it] = await sql<Item[]>`select * from items where id = ${id} and user_id = ${uid}`; return NextResponse.json({ ...it, verdraengt: null }); }
+    return NextResponse.json({ error: 'nichts zu ändern' }, { status: 400 });
+  }
   set.updated_at = new Date();
   const [item] = await sql<Item[]>`update items set ${sql(set)} where id = ${id} and user_id = ${uid} returning *`;
   // Wird etwas neu zur Aufgabe, sortiert Claude es ein.

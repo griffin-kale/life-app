@@ -32,7 +32,7 @@ export type HunderterHeute = {
 const kopfAus = (z: KopfZeile): Kopf => ({ id: z.id, start: z.start, f: formatAus(z) });
 async function kopf(userId: string): Promise<Kopf | null> {
   await ensureSchema();
-  const [k] = await sql<KopfZeile[]>`select id, to_char(start, 'YYYY-MM-DD') as start, name, tage, joker, standards from hunderter where user_id = ${userId} order by id desc limit 1`;
+  const [k] = await sql<KopfZeile[]>`select id, to_char(start, 'YYYY-MM-DD') as start, name, tage, joker, standards from hunderter where user_id = ${userId} and beendet is null order by id desc limit 1`;
   return k ? kopfAus(k) : null;
 }
 async function jokerVon(k: Kopf, userId: string): Promise<string[]> {

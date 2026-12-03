@@ -21,7 +21,9 @@ export const jokerFuer = (tage: number) => Math.max(3, Math.round(tage / 10));
 export const ARTEN = ['fokus', 'haken'] as const;
 export type StandardArt = (typeof ARTEN)[number];
 export type Standard = { key: string; name: string; kurz: string; art: StandardArt };
-export const MAX_STANDARDS = 6;
+/** Höchstens drei Standards (Weniger gleichzeitig, 0.34). Ältere Challenges mit bis zu sechs bleiben lesbar. */
+export const MAX_STANDARDS = 3;
+const MAX_ALT = 6;
 
 /** Die Standards der ersten Hunderter. Gelten für jede Challenge ohne eigene Liste, also für Peters laufende. */
 export const BEREICHE_H = ['shop', 'mail', 'foerderung', 'plattform', 'admin'] as const;
@@ -45,13 +47,13 @@ const einText = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(
 export function formatAus(z: { name?: unknown; tage?: unknown; joker?: unknown; standards?: unknown }): Format {
   const tage = (LAENGEN as readonly number[]).includes(Number(z.tage)) ? Number(z.tage) : TAGE;
   const joker = z.joker != null && Number.isInteger(Number(z.joker)) && Number(z.joker) >= 0 && Number(z.joker) <= 20 ? Number(z.joker) : JOKER;
-  const p = Array.isArray(z.standards) ? pruefeStandards(z.standards) : null;
+  const p = Array.isArray(z.standards) ? pruefeStandards(z.standards, MAX_ALT) : null;
   return { name: einText(z.name, 40) || FORMAT_START.name, tage, joker, standards: p && typeof p !== 'string' ? p : STANDARDS_START };
 }
 
-/** Prüft Standards aus dem Browser: 1 bis 6, Namen 2 bis 24 Zeichen, keine doppelt, Art aus der festen Liste. Gibt einen Fehlertext oder die Liste. */
-export function pruefeStandards(roh: unknown[]): Standard[] | string {
-  if (!roh.length || roh.length > MAX_STANDARDS) return `Eine Challenge hat 1 bis ${MAX_STANDARDS} Standards.`;
+/** Prüft Standards aus dem Browser: 1 bis 3 (gespeicherte ältere bis 6), Namen 2 bis 24 Zeichen, keine doppelt, Art aus der festen Liste. Gibt einen Fehlertext oder die Liste. */
+export function pruefeStandards(roh: unknown[], max: number = MAX_STANDARDS): Standard[] | string {
+  if (!roh.length || roh.length > max) return `Eine Challenge hat 1 bis ${max} Standards.`;
   const aus: Standard[] = [];
   for (const [i, x] of roh.entries()) {
     const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
