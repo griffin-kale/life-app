@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Icon, api, taskTitle, type FokusBlock, type Item } from './ui';
+import { Icon, api, fTime, taskTitle, type FokusBlock, type Item } from './ui';
+import { EnergieChips, WennChip } from './wenn';
 import { PROJEKT_FARBE } from './projekt-teile';
 import { Ring } from './ringe';
 import { FOKUS_LANG_MIN, dauer, stoppuhrSek, tagesSollMin, uhrLang, warteschlange } from '@/lib/projekte-regeln';
@@ -22,11 +23,18 @@ function useUhr(server: number | undefined, an: boolean): number {
  * Fertig holt die nächste aus der Warteschlange: Projektaufgaben zuerst, dann Nebenbei. Der Rest des Tages liegt hinter „Tag“.
  * Niklas Steenfatt: nur die Aufgabe sichtbar, die gerade dran ist; Zeit messen; „es dauert, so lange es dauert“.
  */
-export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, onNeuLaden, onSpaeter, onFehler, onNeuSortieren }: {
-  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; engpass: React.ReactNode; laeuft: boolean;
-  onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
+export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, sortiertAm, onNeuLaden, onSpaeter, onVor, onWenn, onFehler, onNeuSortieren }: {
+  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; engpass: React.ReactNode; laeuft: boolean; sortiertAm: string | null;
+  onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onVor: (it: Item) => void; onWenn: (it: Item, w: string) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [menue, setMenue] = useState(false);
+  useEffect(() => {
+    if (!menue) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenue(false); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [menue]);
   const [tag, setTag] = useState(false);
   const [fertigText, setFertigText] = useState<string | null>(null);
   const uhrLaeuft = !!block?.stoppuhr && !block.pausiert;
@@ -79,7 +87,8 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, on
       {eins ? (
         <div className={'jz-karte' + (meinBlock ? ' laeuft' : '')} style={{ '--pj': projekt ? PROJEKT_FARBE[pIndex % 3] : 'var(--faint)' } as React.CSSProperties}>
           <div className="jz-kopf"><span>{projekt ? projekt.name : 'Nebenbei'}</span>{projekt ? <span>{dauer(projekt.minWoche)} von {String(projekt.stunden).replace('.', ',')} h</span> : null}</div>
-          <h2 className="jz-titel">{taskTitle(eins)}</h2>
+          <h2 className="jz-titel"><Link href={`/eintrag/${eins.id}`}>{taskTitle(eins)}</Link></h2>
+          {eins.wenn ? <p className="es-wenn">{eins.wenn}</p> : null}
           <div className="jz-uhr" aria-live="off" aria-label={meinBlock ? `Stoppuhr ${uhrLang(sek)}` : 'Stoppuhr steht'}>{uhrLang(sek)}</div>
           <p className="jz-sub">{meinBlock?.pausiert ? 'Pause · die Zeit zählt nicht' : meinBlock ? 'Läuft · es dauert, so lange es dauert' : 'Stoppuhr · startet mit Los'}</p>
           {meinBlock && sek >= FOKUS_LANG_MIN * 60 && !meinBlock.pausiert ? <p className="jz-hinweis">Seit {dauer(sek / 60)} am Stück. Zeit für eine Pause, dann zurück zum Plan.</p> : null}
@@ -90,7 +99,7 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, on
               : <button type="button" className="btn primary" disabled={busy || !!fremderBlock} onClick={() => fokus({ aktion: 'uhr-start', itemId: eins.id })}>{Icon.play} Los</button>}
             <button type="button" className="btn jz-fertig" disabled={busy} onClick={fertig}>{Icon.check} Fertig</button>
           </div>
-          {!meinBlock ? <button type="button" className="linkbtn jz-spaeter" disabled={busy} onClick={() => onSpaeter(eins)}>Nicht heute</button> : null}
+          <button type="button" className="linkbtn jz-spaeter" aria-haspopup="dialog" onClick={() => setMenue(true)}>Mehr zu dieser Aufgabe</button>
         </div>
       ) : (
         <div className="jz-karte leer">
@@ -98,6 +107,23 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, on
             : <><p className="muted">{jetzt.length ? 'Alles für heute erledigt.' : 'Für heute ist nichts gesetzt.'}</p><button type="button" className="linkbtn" onClick={onNeuSortieren}>Neu sortieren</button></>}
         </div>
       )}
+
+      {menue && eins ? <>
+        <button type="button" className="blatt-scrim" aria-label="Schließen" onClick={() => setMenue(false)} />
+        <div className="blatt es-blatt" role="dialog" aria-modal="true" aria-label="Mehr zu dieser Aufgabe">
+          <span className="blatt-griff" aria-hidden="true" />
+          <h2 className="blatt-titel">{taskTitle(eins)}</h2>
+          <div className="es-aktionen">
+            {!meinBlock ? <button type="button" className="chipbtn" onClick={() => { setMenue(false); onSpaeter(eins); }}>Nicht heute</button> : null}
+            <WennChip aufgabe={taskTitle(eins)} wert={eins.wenn} onSetzen={(w) => onWenn(eins, w)} />
+            {!block ? <Link href={`/fokus?item=${eins.id}`} className="chipbtn">{Icon.play}Fokusblock mit Musik</Link> : null}
+          </div>
+          <p className="gnote flush">
+            {laeuft ? <span className="working">Claude sortiert …</span> : sortiertAm ? `Sortiert um ${fTime(sortiertAm)}` : 'Noch nicht sortiert'}
+            {' · '}<button type="button" className="linkbtn" onClick={() => { setMenue(false); onNeuSortieren(); }} disabled={laeuft}>Neu sortieren</button>
+          </p>
+        </div>
+      </> : null}
 
       {danach.length ? (
         <button type="button" className="jz-danach" aria-expanded={tag} onClick={() => setTag(!tag)}>
@@ -108,7 +134,8 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, on
         <ol className="jz-liste group">
           {danach.map((it) => {
             const i = it.projekt_id ? aktive.indexOf(it.projekt_id) : -1;
-            return <li key={it.id} style={{ '--pj': i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)' } as React.CSSProperties}><i /><span>{taskTitle(it)}</span>{i < 0 ? <small>Nebenbei</small> : null}</li>;
+            return <li key={it.id} style={{ '--pj': i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)' } as React.CSSProperties}><i /><span>{taskTitle(it)}</span>{i < 0 ? <small>Nebenbei</small> : null}
+              {!meinBlock ? <button type="button" className="chipbtn" aria-label={`Nach vorn: ${taskTitle(it)}`} onClick={() => onVor(it)}>{Icon.up}</button> : null}</li>;
           })}
           <li className="jz-ganz"><Link href="/woche#liste">Ganze Liste {Icon.chevronRight}</Link></li>
         </ol>
@@ -118,14 +145,24 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, on
 }
 
 /** Done-Liste statt To-do-Liste: was heute geschafft ist, mit der echten Zeit. */
-export function ErledigtZeit({ items, zeiten }: { items: Item[]; zeiten: Record<string, number> }) {
+export function ErledigtZeit({ items, zeiten, onEnergie }: { items: Item[]; zeiten: Record<string, number>; onEnergie: (it: Item, n: number) => void }) {
+  const [offen, setOffen] = useState<string | null>(null);
   if (!items.length) return null;
   const summe = items.reduce((a, i) => a + (zeiten[i.id] ?? 0), 0);
+  const gemessen = items.some((i) => i.id in zeiten);
+  const zeit = (m: number) => (m < 1 ? 'unter 1 Min' : dauer(m));
   return (
     <section className="gsec" aria-label="Erledigt heute">
-      <div className="li-kopf"><h2 className="glabel">Erledigt heute</h2><span className="li-stand">{items.length}{summe ? ` · ${dauer(summe)}` : ''}</span></div>
+      <div className="li-kopf"><h2 className="glabel">Erledigt heute</h2><span className="li-stand">{items.length}{gemessen ? ` · ${zeit(summe)}` : ''}</span></div>
       <ul className="jz-erledigt group">
-        {items.map((i) => <li key={i.id}><span>{taskTitle(i)}</span>{zeiten[i.id] ? <b>{dauer(zeiten[i.id])}</b> : null}</li>)}
+        {items.map((i) => (
+          <li key={i.id}>
+            <button type="button" className="jz-erl-zeile" aria-expanded={offen === i.id} onClick={() => setOffen(offen === i.id ? null : i.id)}>
+              <span>{taskTitle(i)}</span>{i.id in zeiten ? <b>{zeit(zeiten[i.id])}</b> : null}
+            </button>
+            {offen === i.id ? <EnergieChips wert={i.energie} onSetzen={(n) => onEnergie(i, n)} /> : null}
+          </li>
+        ))}
       </ul>
     </section>
   );

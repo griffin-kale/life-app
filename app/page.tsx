@@ -10,7 +10,7 @@ import { KalenderHeute } from './kalender';
 
 import { bausteineAus, type Baustein } from '@/lib/heute-bausteine';
 import { Tagesstreifen, useCockpit } from './cockpit';
-import { SaisonHeute, useHunderter } from './hunderter';
+import { SaisonHeute, Tagesring, useHunderter } from './hunderter';
 import { ErledigtZeit, JetztKarte, ProjektRing } from './jetzt';
 
 /**
@@ -155,15 +155,16 @@ export default function Heute() {
     jetzt: (
       <div className="eins-bereich">
         {st === null ? <div className="loading">Lädt …</div>
-          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft}
-              onNeuLaden={load} onSpaeter={(it) => spaeter(it)} onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
+          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft} sortiertAm={st.sortiertAm}
+              onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
+              onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
         {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
       </div>
     ),
     saison: <SaisonHeute h={challenge} tun={challengeTun} />,
     streifen: <Tagesstreifen c={cockpit} jetzt={minuten} />,
     liste: <Liste jetzt={jetzt} eins={null} erledigtHeute={st?.erledigtHeute ?? []} zuletzt={st?.zuletzt ?? []} woche={items.filter((i) => i.stapel === 'woche').length} geparkt={items.filter((i) => i.stapel === 'geparkt').length} leaving={leaving} onToggle={toggle} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} />,
-    erledigt: <ErledigtZeit items={st?.erledigtHeute ?? []} zeiten={st?.zeiten ?? {}} />,
+    erledigt: <ErledigtZeit items={st?.erledigtHeute ?? []} zeiten={st?.zeiten ?? {}} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} />,
     kalender: <KalenderHeute />,
   };
   const zeige = (liste: Baustein[]) => liste.map((b) => <Fragment key={b}>{bloecke[b]}</Fragment>);
@@ -174,7 +175,7 @@ export default function Heute() {
       <TopBar title="Heute" profil />
       <header className="head">
         <span className="eyebrow">{today}</span>
-        <div className="titel-zeile"><h1 className="title">Heute<i>.</i></h1><ProjektRing min={st?.projektHeuteMin} projekte={st?.projekte} /></div>
+        <div className="titel-zeile"><h1 className="title">Heute<i>.</i></h1>{st?.projekte?.length ? <ProjektRing min={st.projektHeuteMin} projekte={st.projekte} /> : <Tagesring h={challenge} />}</div>
       </header>
 
       {breit && mac ? (

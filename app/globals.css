@@ -1765,7 +1765,9 @@ button.hu-kachel { padding: 10px; align-content: space-between; }
   .pj-fertig-ring .ring circle + circle { animation: pj-zu 900ms var(--ease-out) both; }
   @keyframes pj-zu { from { stroke-dasharray: 0 400; } }
 }
-.jz { display: grid; gap: 10px; }
+.jz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.jz > *, .jz-oben > * { min-width: 0; }
+.jz-titel { overflow-wrap: anywhere; }
 .jz-oben { display: grid; gap: 6px; }
 .jz-projekte { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8125rem; color: var(--muted); text-decoration: none; }
 .jz-projekte span { display: inline-flex; align-items: center; gap: 5px; }
@@ -1811,3 +1813,10 @@ button.hu-kachel { padding: 10px; align-content: space-between; }
 .jz-ring b { font-size: .6875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pj-check-stunden { display: grid; gap: 8px; }
 .pj-check-name { width: 7.5rem; flex: none; font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jz-titel a { color: inherit; text-decoration: none; }
+.jz-karte .es-wenn { margin: 2px 0 0; }
+.jz-liste li .chipbtn { flex: none; }
+.jz-erledigt li { display: grid; gap: 6px; padding: 2px 0; }
+.jz-erl-zeile { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 40px; width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.jz-erl-zeile b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.jz-erledigt li > .fb-opts { padding-bottom: 8px; }
