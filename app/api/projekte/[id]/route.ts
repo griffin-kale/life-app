@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 /** Ein Projekt ändern: Status (Grenze geprüft), nächster Schritt, Stunden, Fortschritt, 80-%-Frage, abgegeben an. */
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const { aus, uid } = await mitNutzer(); if (aus) return aus;
-  const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
+  const zuViel = begrenzt(req, 'projekte'); if (zuViel) return zuViel;
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) return NextResponse.json({ error: 'nicht gefunden' }, { status: 404 });
   const b = await req.json().catch(() => ({}));

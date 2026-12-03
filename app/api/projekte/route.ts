@@ -22,7 +22,7 @@ export async function GET() {
 /** Aktionen: neu, tausch, vorschlag (Claude wählt bis zu drei aus dem Engpass), idee (warten, streichen, projekt). */
 export async function POST(req: NextRequest) {
   const { aus, uid } = await mitNutzer(); if (aus) return aus;
-  const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
+  const zuViel = begrenzt(req, 'projekte'); if (zuViel) return zuViel;
   const b = await req.json().catch(() => ({}));
   try {
     if (b.aktion === 'neu') {
