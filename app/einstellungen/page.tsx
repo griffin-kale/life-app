@@ -130,6 +130,13 @@ export default function Einstellungen() {
 
       {tab === 'daten' ? <>
       <section className="gsec">
+        <h2 className="glabel">Einrichten</h2>
+        <div className="group">
+          <Link className="cell tint" href="/einrichten"><span>Life neu einrichten</span>{Icon.chevronRight}</Link>
+        </div>
+        <p className="gnote">Lebenslinie, Standort, Projekte und Verbindungen in einem Durchgang. Einmal im Jahr schlägt Life das von selbst vor.</p>
+      </section>
+      <section className="gsec">
         <h2 className="glabel">Deine Daten</h2>
         <div className="group">
           <a className="cell tint" href="/api/export" download><span>Export herunterladen</span>{Icon.chevronRight}</a>

@@ -179,6 +179,20 @@ export const MIGRATIONEN: Migration[] = [
       await tx`create index if not exists items_heute on items (user_id) where heute_fest`;
     },
   },
+  {
+    nr: 16, name: 'Lebenslinie von 20 Jahren bis zur Woche (0.39)',
+    run: async (tx) => {
+      // Eine Zeile pro Mensch und Stufe. Ein leeres Ziel heißt: Stufe noch offen.
+      await tx`create table if not exists lebenslinie (
+        user_id text not null references nutzer(id),
+        stufe text not null,
+        ziel text not null default '',
+        arbeit text not null default '',
+        geaendert timestamptz not null default now(),
+        primary key (user_id, stufe)
+      )`;
+    },
+  },
 ];
 
 /** Welche Schritte noch fehlen, in aufsteigender Reihenfolge. Prüft, dass jede Nummer nur einmal vorkommt. */

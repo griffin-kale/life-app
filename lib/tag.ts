@@ -4,6 +4,7 @@ import { menschenStand } from './menschen';
 import { heuteBerlin, offene } from './priorisieren';
 import { empfehlung, montagVon, offenePunkte, type Empfehlung } from './tagesregeln';
 import { naechsteEtappe, standAus } from './standort';
+import { einrichtenFaellig } from './einrichten';
 
 /** Sammelt die Lage des Tages aus der Datenbank: Empfehlung, offene Punkte, Wochenstart. */
 
@@ -18,12 +19,12 @@ export async function wochenstartOffen(userId: string) {
   return (await getSetting(`wochenstart:${userId}`)) !== montagVon(heuteBerlin());
 }
 
-export type Tageslage = { empfehlung: Empfehlung; offen: string[]; wochenstartOffen: boolean; standortEtappe: number | null; jetzt: { id: string; titel: string; zeit: string | null; erledigt: boolean }[] };
+export type Tageslage = { empfehlung: Empfehlung; offen: string[]; wochenstartOffen: boolean; standortEtappe: number | null; einrichten: 'neu' | 'jaehrlich' | null; jetzt: { id: string; titel: string; zeit: string | null; erledigt: boolean }[] };
 
 export async function tageslage(userId: string): Promise<Tageslage> {
   await ensureSchema();
   const heute = heuteBerlin(); const u = uhr();
-  const [k, items, erledigt, [ci], [heuteT], m, wo, standRoh] = await Promise.all([
+  const [k, items, erledigt, [ci], [heuteT], m, wo, standRoh, ein] = await Promise.all([
     koerperStand(userId),
     offene(userId),
     sql<Item[]>`select * from items where user_id = ${userId} and status = 'erledigt' and (erledigt_at at time zone 'Europe/Berlin')::date = ${heute}::date and stapel = 'jetzt'`,
@@ -34,6 +35,7 @@ export async function tageslage(userId: string): Promise<Tageslage> {
     menschenStand(userId).catch(() => null),
     wochenstartOffen(userId),
     getSetting(`stand:${userId}`),
+    einrichtenFaellig(userId).catch(() => null),
   ]);
   const se = naechsteEtappe(standAus(standRoh));
   const jetzt = [
@@ -42,7 +44,7 @@ export async function tageslage(userId: string): Promise<Tageslage> {
   ];
   const n = k.letzteNacht;
   return {
-    wochenstartOffen: wo, jetzt, standortEtappe: se,
+    wochenstartOffen: wo, jetzt, standortEtappe: se, einrichten: ein,
     empfehlung: empfehlung({ ...u, erholung: n?.erholung ?? null, schlafMin: n?.schlaf_min ?? null, morgenErholung: ci?.erholung ?? null, trainingstag: k.trainingstagHeute, kraftHeute: heuteT.kraft, ruheHeuteMin: heuteT.ruhe, kontakt: m?.faellig[0]?.name ?? null, wochenstartOffen: wo, standortEtappe: se }),
     offen: offenePunkte({ ...u, jetzt, morgen: !!ci?.morgen, abend: !!ci?.abend, trainingstag: k.trainingstagHeute, kraftHeute: heuteT.kraft, trainingUhrzeit: k.stand.uhrzeit, wochenstartOffen: wo, standortEtappe: se }),
   };

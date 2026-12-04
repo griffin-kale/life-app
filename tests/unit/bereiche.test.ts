@@ -7,6 +7,7 @@ import { BEREICH_TITEL } from '../../lib/saison-regeln.ts';
 import { KONTO_NAME as KOMPASS_NAME } from '../../lib/kompass-regeln.ts';
 import { KONTO_NAME as CHALLENGE_NAME } from '../../lib/hunderter-regeln.ts';
 import { BEREICH_NAME as STANDORT_NAME } from '../../lib/standort.ts';
+import { BEREICHE as EIN_BEREICHE, BEREICH_NAME as EIN_NAME, LEBENSBEREICHE as EIN_LEBEN } from '../../lib/einrichten-regeln.ts';
 
 test('Bereiche: Arbeit, Körper, Ruhe, Menschen, Geld, Zeit', () => {
   assert.deepEqual(BEREICHE.map((b) => BEREICH_NAME[b]), ['Arbeit', 'Körper', 'Ruhe', 'Menschen', 'Geld', 'Zeit']);
@@ -21,4 +22,7 @@ test('Bereiche: Saison, Kompass, Challenge und Standort nennen sie gleich', () =
   for (const [k, v] of Object.entries(KOMPASS_NAME)) assert.equal(v, BEREICH_NAME[k as keyof typeof BEREICH_NAME], `Kompass ${k}`);
   for (const [k, v] of Object.entries(CHALLENGE_NAME)) assert.equal(v, BEREICH_NAME[k as keyof typeof BEREICH_NAME], `Challenge ${k}`);
   for (const [k, v] of Object.entries(STANDORT_NAME)) assert.equal(v, BEREICH_NAME[k as keyof typeof BEREICH_NAME], `Standort ${k}`);
+  for (const [k, v] of Object.entries(EIN_NAME)) assert.equal(v, BEREICH_NAME[k as keyof typeof BEREICH_NAME], `Einrichten ${k}`);
+  assert.deepEqual([...EIN_BEREICHE], [...BEREICHE]);
+  assert.deepEqual([...EIN_LEBEN], [...LEBENSBEREICHE]);
 });
