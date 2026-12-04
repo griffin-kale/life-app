@@ -15,7 +15,7 @@ export const BAUSTEIN_NAME: Record<Baustein, [string, string]> = {
   streifen: ['Als Nächstes', 'Die nächsten Termine und Blöcke'],
   liste: ['Liste', 'Was heute noch offen ist, mit Fortschritt (steht auch hinter „Tag“)'],
   kalender: ['Kalender', 'Der ganze Tag mit Terminen und freier Zeit'],
-  erledigt: ['Erledigt heute', 'Was du geschafft hast, mit der echten Zeit'],
+  erledigt: ['Erledigt heute', 'Steht ab 0.35 immer unter „Dein Tag“'],
 };
 
 /** Prüft eine gespeicherte oder gesendete Liste: nur bekannte Bausteine, keine doppelt, Check-in vorn und die eine Sache dahinter immer dabei. */

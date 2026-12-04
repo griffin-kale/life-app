@@ -2,13 +2,25 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.35.0] – 2026-12-04
+
+Heute, Richtung H „Eine Fläche“ (Peter, 4.12.2026). Nach acht Entwürfen (B bis H) wählte Peter die ruhigste: ein Blatt, eine Spalte, zwei Ebenen. Grundlage: unslop, apple-design, die Microinteractions-Regeln nach Dan Saffer und das Hick'sche Gesetz.
+
+### Geändert
+- **Heute ist eine Fläche.** Auf iPhone und Mac dieselbe Spalte auf weißem Papier (im Dunkeln Nachtblau), ohne Karten, ohne drei Spalten und ohne Coach-Säule. Oben ein schmaler Kopf mit Datum und einem Punkt, der grün wird, solange die Stoppuhr läuft.
+- **Ebene 1** zeigt nur Projekt, Aufgabe, Zeit und einen Knopf: „Beginnen“, beim Laufen „Abzeichnen“, nach der Pause „Weiter“. Daneben Pause oder Abzeichnen als Symbol und „…“ für Nicht heute, Wenn und Fokusblock.
+- **Abzeichnen statt Fertig:** Die Paraphe wird mit Tinte gezogen, während Life speichert, dann kommt die nächste Aufgabe. Mit „Bewegung reduzieren“ ohne Animation.
+- **Ebene 2:** Danach, Dein Tag und Coach als drei Zeilen am Fuß der Seite. Ein Tipp klappt eine an Ort und Stelle auf, die anderen gehen zu. Dein Tag enthält Erledigtes mit der echten Zeit, die drei Projekte mit Wochenstunden und den Engpass. Der Coach steht im Imperial-Blau ohne Verlauf.
+- **Check-in auf Ebene 1:** Ist der Morgen- oder Abend-Check-in fällig, steht er an der Stelle der Aufgabe. „Später“ gilt für den Rest des Tages in diesem Fenster. Der Wochenrückblick ist eine ruhige Zeile über den drei Zeilen.
+- Weg von Heute: Projektring im Kopf, Projektzeile, Engpass über der Aufgabe, Coach-Leiste unten, Mittelspalte auf dem Mac. Alles steht eine Ebene tiefer.
+
 ## [0.34.2] – 2026-12-04
 
 ### Geändert
 - **Einstellungen in vier Tabs** (Peters Wahl): Claude · Alltag · Geräte · Daten. Vorher standen elf Blöcke auf einer Seite, der Claude-Schlüssel ganz unten. Jetzt steht er als erstes im Tab Claude, dazu Engpass, Ziele, Team, geschützte Namen und „Was der Coach weiß“. Alltag: Darstellung, Heute anpassen, Mitteilungen, Kalender. Geräte: Anmeldung und Aktionstaste. Daten: Export, Abmelden, Rückmeldung. Der Tab steht in der Adresse (`/einstellungen?tab=alltag`).
 - Die Fußzeile nennt die echte Version statt 0.16.0.
 
- – 2026-12-04
+## [0.34.1] – 2026-12-04
 
 Nach Peters Screenshot vom Mac (4.12.2026).
 
@@ -20,7 +32,7 @@ Nach Peters Screenshot vom Mac (4.12.2026).
 - Der Pfeil hinter „Drei Projekte festlegen“ sitzt auf einer Linie mit dem Text.
 - **Ungültiger Claude-Schlüssel** meldet sich mit eigenem Satz statt „Claude hat einen Fehler gemeldet“. Ins Log kommt nur der Statuscode von Anthropic.
 
- – 2026-12-03
+## [0.34.0] – 2026-12-03
 
 Weniger gleichzeitig: höchstens drei Projekte, eine Aufgabe auf Heute, Zeit messen (Peter, 3.12.2026). Grundlage: Peters Auftrag „Weniger gleichzeitig“, Niklas Steenfatts sechs Prinzipien aus seinem Video zu Quest und das Hick'sche Gesetz. Entwürfe „Life Weniger gleichzeitig Entwuerfe“, Richtung B „Nur das Jetzt“.
 
