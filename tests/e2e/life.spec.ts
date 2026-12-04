@@ -725,7 +725,26 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
       const ebene = page.getByRole('dialog', { name: 'Aufgabe' });
       await expect(ebene.locator('.ed-links h1')).toBeVisible();
       await expect(ebene.locator('.ed-rechts')).toContainText('Einordnung');
+      // 0.36: Titel und Notiz direkt schreiben, Feld verlassen speichert. Die Zeile auf Heute trägt den neuen Titel
+      const titel = ebene.getByLabel('Titel');
+      await titel.fill('Erfundener Titel von Hand');
+      await titel.press('Enter');
+      await expect(ebene.locator('.ed-stand')).toHaveText('Gespeichert');
+      await ebene.getByLabel('Notiz').fill('Erfundene Notiz\nzweite Zeile');
+      await ebene.getByLabel('Stapel').focus();
+      await expect(ebene.locator('.ed-stand')).toHaveText('Gespeichert');
       if (process.env.SCREENSHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: 'test-results/design/mac-aufgabe.png' }); }
+      await page.keyboard.press('Escape');
+      await expect(ebene).toHaveCount(0);
+      const neu = page.locator('section[aria-label="Aufgaben heute"] li.az a.az-titel', { hasText: 'Erfundener Titel von Hand' });
+      await expect(neu).toHaveCount(1);
+      // Neu einordnen lässt den eigenen Titel stehen, die Notiz bleibt
+      await neu.click();
+      await ebene.getByRole('button', { name: 'Neu einordnen' }).click();
+      await expect(ebene.getByLabel('Titel')).toHaveValue('Erfundener Titel von Hand', { timeout: 15000 });
+      await expect(ebene.locator('.working')).toHaveCount(0, { timeout: 15000 });
+      await expect(ebene.getByLabel('Titel')).toHaveValue('Erfundener Titel von Hand');
+      await expect(ebene.getByLabel('Notiz')).toHaveValue('Erfundene Notiz\nzweite Zeile');
       await page.keyboard.press('Escape');
       await expect(ebene).toHaveCount(0);
     }

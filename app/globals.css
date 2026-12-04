@@ -1948,6 +1948,18 @@ button.az-uhr { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; bac
 .eb .ed-ebene > .loading, .eb .ed-ebene > .err { padding: 24px; }
 @media (prefers-reduced-motion: reduce) { .eb { animation: none; } }
 
+/* Titel und Notiz der Aufgabe (0.36): Felder, die wie Text aussehen, bis man hineintippt */
+.ed-titelzeile { display: grid; }
+.ed-titel, .ed-notiz textarea { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; resize: none; outline: none; field-sizing: content; overflow: hidden; }
+.ed-titel { margin: -4px -8px; padding: 4px 8px; width: calc(100% + 16px); border-radius: 8px; }
+.ed-notiz textarea { min-height: 4.5rem; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 1rem; line-height: 1.45; color: var(--ink); overflow: auto; }
+.ed-notiz textarea::placeholder { color: var(--faint); }
+.ed-titel:focus-visible { background: var(--press); }
+.ed-notiz textarea:focus-visible { border-color: var(--hair); }
+.ed-notiz .glabel { display: flex; justify-content: space-between; gap: 12px; }
+.ed-stand { font-weight: 400; color: var(--faint); }
+@media (hover: hover) { .ed-titel:hover { background: var(--press); } }
+
 /* Claude-Schlüssel unter Einstellungen (0.34.1) */
 .cs { display: grid; gap: 10px; justify-items: start; margin-bottom: 8px; }
 .cs-form { display: grid; gap: 10px; width: 100%; }

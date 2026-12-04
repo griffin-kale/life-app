@@ -20,6 +20,10 @@ export type Item = {
   roh: string | null;
   url: string | null;
   titel: string | null;
+  /** Peter hat den Titel selbst geschrieben (0.36): Claude überschreibt ihn nicht mehr. */
+  titel_fest?: boolean;
+  /** Peters Notiz zur Aufgabe (0.36). Geht nie an Claude. */
+  notiz?: string | null;
   quelle: string | null;
   kategorie: string | null;
   art: string | null;

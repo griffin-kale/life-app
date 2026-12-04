@@ -10,7 +10,7 @@ export type Item = {
   ziel: string | null; hebel: number | null; aufwand_min: number | null; frist: string | null; wer: string | null; delegieren_an: string | null;
   stapel: string | null; rang: number | null; grund: string | null; sortiert_am: string | null; zeit: string | null; zeit_tag: string | null;
   erledigt_at: string | null; merged_into: string | null; manuell_tag: string | null; manuell_stapel: string | null;
-  projekt_id?: number | null; zeit_min?: number;
+  projekt_id?: number | null; zeit_min?: number; titel_fest?: boolean; notiz?: string | null;
 };
 
 /** Antwort von /api/heute */
@@ -55,7 +55,8 @@ export function fristLabel(f: string | null): { text: string; spaet: boolean } |
   if (diff < 7) return { text: 'bis ' + new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'UTC' }).format(new Date(f + 'T12:00:00Z')), spaet: false };
   return { text: 'bis ' + new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(f + 'T12:00:00Z')), spaet: false };
 }
-export const taskTitle = (it: Item) => it.schritt || it.titel || bodyText(it) || it.text;
+/** Was in der Zeile steht. Hat Peter den Titel selbst geschrieben (0.36), gilt der vor Claudes nächstem Schritt. */
+export const taskTitle = (it: Item) => (it.titel_fest && it.titel) || it.schritt || it.titel || bodyText(it) || it.text;
 
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 /** Text ohne den Link selbst, damit Einträge nicht als rohe Adresse erscheinen. */

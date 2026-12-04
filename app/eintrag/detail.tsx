@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ART, Icon, KAT, STAPEL, TYP, TabBar, TopBar, api, aufwandLabel, bodyText, fWhen, fristLabel, isParked, isPending, sourceLabel, useToast, type Item } from '../ui';
 
@@ -25,6 +25,24 @@ export function EintragDetail({ id, back, eingebettet, ebene, onGeaendert, onWeg
     const t = setTimeout(() => load().catch(() => {}), 2000);
     return () => clearTimeout(t);
   }, [it, load]);
+
+  // Titel und Notiz (0.36): schreiben, Feld verlassen, gespeichert. Ohne Knopf.
+  const [titel, setTitel] = useState<string | null>(null);
+  const [notiz, setNotiz] = useState<string | null>(null);
+  const [stand, setStand] = useState('');
+  const standZeit = useRef<ReturnType<typeof setTimeout> | null>(null);
+  async function still(body: Record<string, unknown>) {
+    try {
+      const r = await api<Item>(`/api/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      setIt((x) => (x ? { ...x, ...r, zeit_min: x.zeit_min } : r)); onGeaendert?.();
+      setStand('Gespeichert');
+      if (standZeit.current) clearTimeout(standZeit.current);
+      standZeit.current = setTimeout(() => setStand(''), 2000);
+    } catch (e) { setToast((e as Error).message, 'err'); }
+  }
+  useEffect(() => () => { if (standZeit.current) clearTimeout(standZeit.current); }, []);
+  // Der Titel wächst mit dem Text, auch wo der Browser `field-sizing` nicht kennt
+  const hoehe = (el: HTMLTextAreaElement | null) => { if (!el) return; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; };
 
   async function patch(body: Record<string, unknown>, msg: string) {
     try {
@@ -57,8 +75,20 @@ export function EintragDetail({ id, back, eingebettet, ebene, onGeaendert, onWeg
      <div className="ed-links">
       <header className="head">
         <span className="eyebrow">{AKTIV.includes(it.kategorie ?? '') ? KAT[it.kategorie!] : TYP[it.typ] ?? it.typ} · {fWhen(it.created_at)}</span>
-        <h1 className="big">{heading}</h1>
+        <h1 className="big ed-titelzeile">
+          <textarea className="ed-titel" aria-label="Titel" rows={1} maxLength={200} value={titel ?? heading} ref={hoehe}
+            onChange={(e) => { setTitel(e.target.value.replace(/\n/g, ' ')); hoehe(e.currentTarget); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape' && titel !== null) { e.stopPropagation(); setTitel(null); } }}
+            onBlur={() => { const t = (titel ?? '').trim(); if (titel !== null && t && t !== heading) still({ titel: t }).then(() => setTitel(null)); else setTitel(null); }} />
+        </h1>
       </header>
+      <section className="gsec ed-notiz">
+        <h2 className="glabel">Notiz{stand ? <span className="ed-stand" role="status">{stand}</span> : null}</h2>
+        <textarea aria-label="Notiz" placeholder="Nur für dich. Claude liest die Notiz nicht." rows={3} maxLength={4000} value={notiz ?? it.notiz ?? ''}
+          onChange={(e) => setNotiz(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }}
+          onBlur={() => { if (notiz !== null && notiz.trim() !== (it.notiz ?? '')) still({ notiz }).then(() => setNotiz(null)); else setNotiz(null); }} />
+      </section>
 
       {pending ? <p className="note working" role="status">Claude ordnet ein …</p> : null}
       {it.fehler ? <p className="err" role="alert">Claude konnte das nicht einordnen ({it.fehler}).</p> : null}

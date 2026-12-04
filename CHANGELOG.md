@@ -2,6 +2,17 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.36.0] – 2026-12-04
+
+Die Aufgabe gehört Peter: Titel und Notiz von Hand (Peter, 4.12.2026).
+
+### Neu
+- **Titel direkt ändern:** In der Aufgabe auf den Titel tippen, schreiben, Enter. Zeilen, Fokus und Coach zeigen ab dann deine Worte. „Neu einordnen“ lässt einen eigenen Titel stehen.
+- **Notiz zur Aufgabe:** ein schlichtes Feld unter dem Titel. Feld verlassen speichert. Die Notiz bleibt in der Datenbank auf dem Server und geht nie an Claude, auch nicht an den Coach und nicht in die Suche.
+
+### Technik
+- Migration 14: `items.titel_fest`, `items.notiz` (additiv). Prüfung in `lib/aufgabe-regeln.ts`, `tests/unit/aufgabe.test.ts` hält fest, dass Einordnen, Sortieren und Coach die Notiz nicht lesen.
+
 ## [0.35.0] – 2026-12-04
 
 Ein Rahmen, Heute als Übersicht, Fokus als eigener Bildschirm (Peter, 4.12.2026). Nach acht Entwürfen (B bis H) und dem Vergleich mit Quest, Bildschirm für Bildschirm: Ruhe kommt aus wenigen Regeln, die überall gelten. Lifes Farben und Zeichen bleiben.
