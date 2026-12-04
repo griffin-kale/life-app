@@ -13,6 +13,7 @@ import { SaisonHeute, useHunderter } from './hunderter';
 import { DieseWoche, ErledigtZeit, HeuteListe, stunden } from './jetzt';
 import { EintragDetail } from './eintrag/detail';
 import { tagesSollMin } from '@/lib/projekte-regeln';
+import { VORSCHLAEGE_MAX } from '@/lib/heute-regeln';
 
 /**
  * Heute als Übersicht (0.35, Peter 4.12.2026, nach dem Vergleich mit Quest): Titel mit Datum, die Aufgaben des Tages als gleiche Zeilen,
@@ -22,7 +23,6 @@ import { tagesSollMin } from '@/lib/projekte-regeln';
 const AUF_EBENE_ZWEI: Baustein[] = ['fragebogen', 'jetzt', 'erledigt'];
 const uhrBerlin = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
-const nachZeit = (a: Item, b: Item) => (a.zeit && b.zeit ? a.zeit.localeCompare(b.zeit) : a.zeit ? -1 : b.zeit ? 1 : (a.rang ?? 99) - (b.rang ?? 99));
 
 export default function Heute() {
   const [st, setSt] = useState<Stand | null>(null);
@@ -92,9 +92,9 @@ export default function Heute() {
   }
 
   /** Ein Feld für alles: festhalten, dann nachsehen, ob Claude den Text als Frage an den Coach erkennt. */
-  async function senden(t: string) {
+  async function senden(t: string, heute = false) {
     try {
-      const r = await api<{ id: string }>('/api/items', { method: 'POST', body: JSON.stringify({ text: t }) });
+      const r = await api<{ id: string }>('/api/items', { method: 'POST', body: JSON.stringify(heute ? { text: t, heute: true } : { text: t }) });
       setWartet(r.id); load().catch(() => {}); return true;
     } catch (e) { setToast('Nicht gespeichert. ' + (e as Error).message, 'err'); return false; }
   }
@@ -123,7 +123,16 @@ export default function Heute() {
 
   const today = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const items = st?.items ?? [];
-  const jetzt = items.filter((i) => i.stapel === 'jetzt').sort(nachZeit);
+  // Heute gehört Peter (0.37): seine Liste in seiner Reihenfolge. Was Claude für „jetzt“ hält, ist ein Vorschlag darunter
+  const [ordnung, setOrdnung] = useState<string[] | null>(null);
+  const meine = st?.heute ?? [];
+  const jetzt = ordnung ? [...meine].sort((a, b) => (ordnung.indexOf(a.id) + 1 || 999) - (ordnung.indexOf(b.id) + 1 || 999)) : meine;
+  const vorschlaege = items.filter((i) => i.stapel === 'jetzt' && !i.heute_fest).sort((a, b) => (a.rang ?? 99) - (b.rang ?? 99)).slice(0, VORSCHLAEGE_MAX);
+  function reihenfolge(ids: string[]) {
+    setOrdnung(ids);
+    act(() => api('/api/heute', { method: 'PUT', body: JSON.stringify({ reihenfolge: ids }) })).finally(() => setOrdnung(null));
+  }
+  const dazu = (it: Item) => act(() => patch(it.id, { heute: true }));
 
   // Gedanke aus Schnellzugriff, Taste N oder ?festhalten=1: auf dem iPhone das kurze Feld, auf dem Mac klappt der Coach rechts auf und der Fokus springt ins Feld
   const gedanke = useCallback(() => { if (breit) festFeld.current?.focus(); else { setCoachModus('feld'); setCoachFokus((n) => n + 1); } }, [breit]);
@@ -132,7 +141,7 @@ export default function Heute() {
     const t = fest.trim();
     if (!t || wartet) return;
     ausZeile.current = true;
-    if (await senden(t)) setFest(''); else ausZeile.current = false;
+    if (await senden(t, true)) setFest(''); else ausZeile.current = false;
   }
   useEffect(() => {
     if (!offen) return;
@@ -158,7 +167,7 @@ export default function Heute() {
   useEffect(() => { const f = () => setCoachAuf(true); window.addEventListener('life-coach', f); return () => window.removeEventListener('life-coach', f); }, []);
   const spuren: Spur[] = [...(st?.zuletzt ?? [])].reverse()
     .map((it) => ({ id: it.id, text: it.roh || it.text, zeit: uhrBerlin(it.created_at), titel: it.titel, laeuft: isPending(it) }));
-  const coachInhalt = <CoachInhalt stand={ci} chat={chat} spuren={spuren} onSenden={senden} wartet={!!wartet} fokus={coachFokus > 0 && coachModus !== 'feld'} key={coachFokus} kompakt onFehler={(m) => setToast(m, 'err')} />;
+  const coachInhalt = <CoachInhalt stand={ci} chat={chat} spuren={spuren} onSenden={(t) => senden(t)} wartet={!!wartet} fokus={coachFokus > 0 && coachModus !== 'feld'} key={coachFokus} kompakt onFehler={(m) => setToast(m, 'err')} />;
 
   // Der Engpass steht als eine Zeile über der einen Sache, ohne Erklärung (Peter, 26.10.2026)
   const zielscheibe = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg>;
@@ -212,7 +221,7 @@ export default function Heute() {
             {wartet ? <span className="az-uhr" role="status">Claude ordnet ein …</span> : <kbd aria-hidden="true">N</kbd>}
           </form>
           {st === null ? <div className="loading">Lädt …</div>
-            : <HeuteListe jetzt={jetzt} projekte={projekte} block={st.block ?? null} server={st.jetzt} laeuft={st.laeuft} sortiertAm={st.sortiertAm} rituale={rituale}
+            : <HeuteListe jetzt={jetzt} vorschlaege={vorschlaege} onDazu={dazu} onReihenfolge={reihenfolge} projekte={projekte} block={st.block ?? null} server={st.jetzt} laeuft={st.laeuft} sortiertAm={st.sortiertAm} rituale={rituale}
                 onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
                 onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
           {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
@@ -242,7 +251,7 @@ export default function Heute() {
           <EintragDetail key={offen} id={offen} back={{ label: 'Heute', href: '/' }} eingebettet ebene onGeaendert={() => { load().catch(() => {}); }} onWeg={() => setOffen(null)} />
         </div>
       </> : null}
-      {coachModus === 'feld' ? <CoachFeld stand={ci} onSenden={senden} wartet={!!wartet} onGespraech={() => { setCoachModus('zu'); setCoachAuf(true); }} onZu={() => setCoachModus('zu')} onFehler={(m) => setToast(m, 'err')} /> : null}
+      {coachModus === 'feld' ? <CoachFeld stand={ci} onSenden={(t) => senden(t)} wartet={!!wartet} onGespraech={() => { setCoachModus('zu'); setCoachAuf(true); }} onZu={() => setCoachModus('zu')} onFehler={(m) => setToast(m, 'err')} /> : null}
       {toast}
       <TabBar />
     </main>

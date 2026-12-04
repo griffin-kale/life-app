@@ -163,8 +163,37 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     // 0.35: Heute ist die Übersicht. Die Aufgaben des Tages stehen als gleiche Zeilen, Check-ins als erste Zeile in derselben Form
     const liste = page.locator('section[aria-label="Aufgaben heute"]');
     const zeilen = liste.locator('li.az');
+    // 0.37: Heute gehört Peter. Claudes Wahl steht als Vorschlag darunter, die Liste selbst ist leer, bis er etwas dazunimmt
+    await expect(zeilen).toHaveCount(0);
+    await expect(liste).toContainText('Deine Liste für heute ist leer');
+    const vor = page.locator('section[aria-label="Vorschläge von Claude"] li.az');
+    await expect(vor).toHaveCount(3);
+    await expect(vor.first().locator('.az-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-vorschlaege.png' });
+    for (let n = 3; n > 0; n--) { await vor.first().getByRole('button', { name: /^Auf Heute: / }).click(); await expect(vor).toHaveCount(n - 1); }
     await expect(zeilen).toHaveCount(3);
     await expect(zeilen.first().locator('.az-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
+    // Festhalten auf Heute steht sofort am Ende der Liste und bleibt dort, auch wenn Claude es für eine Idee hält
+    await page.locator('form.az-fest').getByLabel('Festhalten').fill('Erfundene Idee: vielleicht irgendwann ein Hörbuch');
+    await page.locator('form.az-fest').getByLabel('Festhalten').press('Enter');
+    await expect(zeilen).toHaveCount(4);
+    await expect(zeilen.last().locator('.az-titel')).toContainText('Hörbuch');
+    await warteBisRuhig(page);
+    await page.reload();
+    await expect(zeilen).toHaveCount(4);
+    // Eigene Reihenfolge: die letzte nach oben, sie bleibt nach dem Neuladen dort. Danach wieder runter von Heute
+    const letzte = (await zeilen.last().locator('.az-titel').innerText()).trim();
+    for (let n = 0; n < 3; n++) {
+      await page.getByRole('button', { name: `Mehr: ${letzte}` }).click();
+      await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('button', { name: 'Nach oben' }).click();
+      await expect(zeilen.nth(2 - n).locator('.az-titel')).toHaveText(letzte);
+    }
+    await page.reload();
+    await expect(zeilen.first().locator('.az-titel')).toHaveText(letzte);
+    expect((await page.request.put('/api/heute', { headers: H, data: { reihenfolge: ['11111111-1111-4111-8111-111111111111'] } })).status()).toBe(409);
+    await page.getByRole('button', { name: `Mehr: ${letzte}` }).click();
+    await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('button', { name: 'Nicht heute' }).click();
+    await expect(zeilen).toHaveCount(3);
     await expect(zeilen.first().getByRole('button', { name: /^Beginnen: / })).toBeEnabled();
     await expect(page.getByRole('dialog', { name: 'Fokus' })).toHaveCount(0);
     await expect(page.locator('section[aria-label="Projekte diese Woche"]').getByRole('link', { name: 'Drei Projekte festlegen' })).toHaveAttribute('href', '/projekte');

@@ -170,6 +170,15 @@ export const MIGRATIONEN: Migration[] = [
       await tx`alter table items add column if not exists notiz text`;
     },
   },
+  {
+    nr: 15, name: 'Heute gehört Peter: eigene Liste statt Claudes Auswahl (0.37)',
+    run: async (tx) => {
+      await tx`alter table items add column if not exists heute_fest boolean not null default false`;
+      // Was beim Umstieg auf Heute steht, bleibt dort stehen
+      await tx`update items set heute_fest = true where stapel = 'jetzt' and status = 'sortiert' and merged_into is null`;
+      await tx`create index if not exists items_heute on items (user_id) where heute_fest`;
+    },
+  },
 ];
 
 /** Welche Schritte noch fehlen, in aufsteigender Reihenfolge. Prüft, dass jede Nummer nur einmal vorkommt. */

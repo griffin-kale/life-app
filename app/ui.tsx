@@ -10,12 +10,12 @@ export type Item = {
   ziel: string | null; hebel: number | null; aufwand_min: number | null; frist: string | null; wer: string | null; delegieren_an: string | null;
   stapel: string | null; rang: number | null; grund: string | null; sortiert_am: string | null; zeit: string | null; zeit_tag: string | null;
   erledigt_at: string | null; merged_into: string | null; manuell_tag: string | null; manuell_stapel: string | null;
-  projekt_id?: number | null; zeit_min?: number; titel_fest?: boolean; notiz?: string | null;
+  projekt_id?: number | null; zeit_min?: number; titel_fest?: boolean; notiz?: string | null; heute_fest?: boolean;
 };
 
 /** Antwort von /api/heute */
 export type Stand = {
-  tag: string; items: Item[]; erledigtHeute: Item[]; erledigtWoche: number; zuletzt: Item[]; engpass: string;
+  tag: string; items: Item[]; heute?: Item[]; erledigtHeute: Item[]; erledigtWoche: number; zuletzt: Item[]; engpass: string;
   kraft?: { gab: string[]; kostete: string[] };
   ziele: { ziel: string; offen: number; erledigt: number }[]; sortiertAm: string | null; fehler: string | null; laeuft: boolean;
   /** Weniger gleichzeitig (0.34) */
