@@ -126,7 +126,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Festhalten und von Claude sortieren lassen', async () => {
     await page.goto('/');
-    // Heute, Richtung H (0.35): der Engpass steht unter „Dein Tag“, eine Ebene tiefer
+    // 0.35: der Engpass steht bei den Projekten der Woche
     await expect(page.locator('.engpass-zeile')).toContainText('Content hochfahren');
     await expect(page.locator('section[aria-label="Festhalten"]')).toHaveCount(0);
     await expect(page.locator('section[aria-label="Heute im Kalender"]')).toHaveCount(0);
@@ -160,32 +160,14 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await warteBisRuhig(page);
     await page.reload();
     await warteBisRuhig(page);
-    // Ist ein Check-in fällig, steht er auf Ebene 1 an der Stelle der Aufgabe. „Später“ gilt für den Rest des Tages in diesem Fenster
-    const checkin = page.locator('section[aria-label="Check-in"]');
-    await expect(page.locator('section[aria-label="Jetzt"], section[aria-label="Check-in"]')).toBeVisible();
-    if (await checkin.isVisible()) {
-      await expect(checkin.getByRole('link', { name: 'Beginnen' })).toHaveAttribute('href', /^\/(morgen|abschluss)$/);
-      await checkin.getByRole('button', { name: 'Später' }).click();
-      await page.reload();
-      await expect(checkin).toHaveCount(0);
-    }
-    // Heute, Richtung H (0.35): Ebene 1 zeigt eine Aufgabe mit Stoppuhr, Danach klappt an Ort und Stelle auf
-    const jz = page.locator('section[aria-label="Jetzt"]');
-    await expect(jz.locator('.jz-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
-    await expect(jz.getByRole('button', { name: 'Beginnen' })).toBeVisible();
-    await expect(jz.locator('.jz-uhr')).toHaveText('0:00');
-    const danach = page.getByRole('button', { name: /^Danach/ });
-    await expect(danach).toContainText('noch 2');
-    await expect(danach).toHaveAttribute('aria-expanded', 'false');
-    await danach.click();
-    await expect(page.locator('#hz-danach .jz-liste li')).toHaveCount(2);
-    await expect(page.locator('#hz-danach .jz-liste li').first()).toBeVisible();
-    await danach.click();
-    await expect(danach).toHaveAttribute('aria-expanded', 'false');
-    const tag = page.getByRole('button', { name: /^Dein Tag/ });
-    await tag.click();
-    await expect(page.locator('#hz-tag').getByRole('link', { name: 'Drei Projekte festlegen' })).toHaveAttribute('href', '/projekte');
-    await tag.click();
+    // 0.35: Heute ist die Übersicht. Die Aufgaben des Tages stehen als gleiche Zeilen, Check-ins als erste Zeile in derselben Form
+    const liste = page.locator('section[aria-label="Aufgaben heute"]');
+    const zeilen = liste.locator('li.az');
+    await expect(zeilen).toHaveCount(3);
+    await expect(zeilen.first().locator('.az-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
+    await expect(zeilen.first().getByRole('button', { name: /^Beginnen: / })).toBeEnabled();
+    await expect(page.getByRole('dialog', { name: 'Fokus' })).toHaveCount(0);
+    await expect(page.locator('section[aria-label="Projekte diese Woche"]').getByRole('link', { name: 'Drei Projekte festlegen' })).toHaveAttribute('href', '/projekte');
     await expect(page.locator('section[aria-label="Liste"]')).toHaveCount(0);
     await expect(page.locator('section[aria-label="Als Nächstes"]')).toHaveCount(0);
     // MAYA (0.33): höchstens fünf Blöcke, kein Cockpit, keine Konten, keine Schnellzugriffe mehr auf Heute
@@ -199,45 +181,45 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-iphone.png' });
   });
 
-  await test.step('Nicht heute und Rückgängig, eine andere Aufgabe nach vorn', async () => {
-    const jz = page.locator('section[aria-label="Jetzt"]');
-    const erste = (await jz.locator('.jz-titel').innerText()).trim();
-    await jz.getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+  await test.step('Nicht heute und Rückgängig', async () => {
+    const zeilen = page.locator('section[aria-label="Aufgaben heute"] li.az');
+    const erste = (await zeilen.first().locator('.az-titel').innerText()).trim();
+    await page.getByRole('button', { name: `Mehr: ${erste}` }).click();
     await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('button', { name: 'Nicht heute' }).click();
     await expect(page.locator('.toast')).toContainText('In die Woche geschoben');
+    await expect(zeilen).toHaveCount(2);
     await page.locator('.toast button').click();
-    await expect(jz.locator('.jz-titel')).toHaveText(erste);
-    // Unter „Danach“ holt ein Tipp eine andere Aufgabe nach vorn
-    await page.getByRole('button', { name: /^Danach/ }).click();
-    const liste = page.locator('#hz-danach .jz-liste');
-    const zweite = (await liste.locator('li .jz-name').first().innerText()).trim();
-    await liste.locator('li').first().getByRole('button', { name: /^Nach vorn/ }).click();
-    await expect(jz.locator('.jz-titel')).toHaveText(zweite);
-    await liste.locator('li', { hasText: erste }).getByRole('button', { name: /^Nach vorn/ }).click();
-    await expect(jz.locator('.jz-titel')).toHaveText(erste);
-    await page.getByRole('button', { name: /^Danach/ }).click();
+    await expect(zeilen).toHaveCount(3);
+    await expect(zeilen.first().locator('.az-titel')).toHaveText(erste);
   });
 
-  await test.step('Stoppuhr: Beginnen, Pause, Weiter, Abzeichnen holt die nächste, Erledigt mit Zeit', async () => {
-    const jz = page.locator('section[aria-label="Jetzt"]');
-    const erste = (await jz.locator('.jz-titel').innerText()).trim();
-    await jz.getByRole('button', { name: 'Beginnen' }).click();
-    await expect(jz.locator('.jz-karte.laeuft')).toBeVisible();
-    await expect(jz.locator('.jz-uhr')).not.toHaveText('0:00', { timeout: 4000 });
+  await test.step('Fokus: Beginnen öffnet den einen Bildschirm, Pause, Weiter, zur Übersicht und zurück, Abzeichnen holt die nächste', async () => {
+    const liste = page.locator('section[aria-label="Aufgaben heute"]');
+    const erste = (await liste.locator('li.az .az-titel').first().innerText()).trim();
+    await page.getByRole('button', { name: `Beginnen: ${erste}` }).click();
+    const fokus = page.getByRole('dialog', { name: 'Fokus' });
+    await expect(fokus.locator('.fo-titel')).toHaveText(erste);
+    await expect(fokus.getByRole('timer')).not.toHaveText('0:00', { timeout: 4000 });
+    // Im Fokus stehen genau zwei Knöpfe und der Weg zurück
+    await expect(fokus.getByRole('button')).toHaveCount(3);
     // Während die Stoppuhr läuft, bietet der Fokus keinen zweiten Block an: er führt zurück nach Heute
     expect((await (await page.request.post('/api/fokus', { headers: H, data: { aktion: 'start', minuten: 25, pause: 5, musik: 'stille' } })).json()).error).toContain('läuft schon');
-    await jz.getByRole('button', { name: 'Pause' }).click();
-    await expect(jz.locator('.jz-sub')).toContainText('Pause');
-    await expect(page.locator('.hb-punkt')).toHaveAttribute('aria-label', 'Stoppuhr steht');
-    await jz.getByRole('button', { name: 'Weiter' }).click();
-    await expect(jz.locator('.jz-sub')).toContainText('läuft');
-    await expect(page.locator('.hb-punkt')).toHaveAttribute('aria-label', 'Stoppuhr läuft');
+    await fokus.getByRole('button', { name: 'Pause' }).click();
+    await expect(fokus.locator('.fo-stand')).toHaveText('Pause');
+    await fokus.getByRole('button', { name: 'Weiter' }).click();
+    await expect(fokus.locator('.fo-stand')).toContainText('läuft');
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-stoppuhr.png' });
-    await jz.getByRole('button', { name: 'Abzeichnen' }).click();
-    await expect(jz.locator('.jz-geschafft')).toContainText(erste);
-    await expect(jz.locator('.jz-titel')).not.toHaveText(erste);
-    await expect(page.getByRole('button', { name: /^Danach/ })).toBeVisible();
-    await page.getByRole('button', { name: /^Dein Tag/ }).click();
+    // H führt zur Übersicht: die Zeile läuft weiter und trägt die Zeit, andere Aufgaben lassen sich nicht starten
+    await page.keyboard.press('h');
+    await expect(fokus).toHaveCount(0);
+    await expect(liste.locator('li.az.laeuft .az-titel')).toHaveText(erste);
+    await expect(liste.getByRole('button', { name: /^Beginnen: / }).first()).toBeDisabled();
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-laeuft.png' });
+    await page.getByRole('button', { name: `Fokus öffnen: ${erste}` }).click();
+    await fokus.getByRole('button', { name: 'Abzeichnen' }).click();
+    await expect(liste.locator('.hl-status')).toContainText(erste);
+    await expect(fokus).toHaveCount(0);
+    await expect(liste.locator('li.az .az-titel').first()).not.toHaveText(erste);
     const erledigt = page.locator('section[aria-label="Erledigt heute"]');
     await expect(erledigt).toContainText(erste);
     await expect(erledigt.locator('.li-stand')).toHaveText('1');
@@ -323,8 +305,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     expect((await page.request.patch(`/api/projekte/${garten.id}`, { headers: H, data: { status: 'weg' } })).status()).toBe(409);
     // Heute zeigt die drei als eine Zeile mit Stunden
     await page.goto('/');
-    await page.getByRole('button', { name: /^Dein Tag/ }).click();
-    await expect(page.locator('#hz-tag .hz-projekte li')).toHaveCount(3);
+    await expect(page.locator('section[aria-label="Projekte diese Woche"] .hw-projekte li')).toHaveCount(3);
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-projekte.png' });
     // Fertig bekommt einen eigenen Moment
     await page.goto('/projekte');
@@ -343,7 +324,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Eintrag öffnen und zurück', async () => {
     await page.goto('/');
-    await page.locator('section[aria-label="Jetzt"] .jz-titel a').click();
+    await page.locator('.hl-liste a.az-titel').first().click();
     await expect(page.locator('main')).toContainText('Priorität');
     await expect(page.locator('.back')).toContainText('Heute');
     await page.locator('.back').click();
@@ -411,7 +392,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     // Weniger gleichzeitig (0.34): Als Nächstes und Saison heute sind keine Standard-Blöcke mehr, der Fokusblock liegt im Blatt
     await expect(page.locator('section[aria-label="Als Nächstes"]')).toHaveCount(0);
     await expect(page.locator('section[aria-label="Empfohlen für dich"]')).toHaveCount(0);
-    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    await page.getByRole('button', { name: /^Mehr: / }).first().click();
     await expect(page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('link', { name: /Fokusblock/ })).toHaveAttribute('href', /^\/fokus/);
     await page.keyboard.press('Escape');
     const ck = await (await page.request.get('/api/heute/cockpit')).json();
@@ -520,7 +501,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.locator('.ruhe-lauf')).toContainText('Stille');
     await page.clock.fastForward('05:02');
     await expect(page.locator('main')).toContainText('Die Minuten sind festgehalten');
-    await expect(page.locator('header')).toContainText('5 Min. an 1 Tag');
+    await expect(page.locator('main header')).toContainText('5 Min. an 1 Tag');
   });
 
   await test.step('Geld: Töpfe anlegen, Ausgaben per Satz und Bon, Stufenplan, Taschengeld', async () => {
@@ -634,7 +615,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F1EC');
-    await expect(page.getByRole('region', { name: 'Jetzt' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Aufgaben heute' })).toBeVisible();
     if (process.env.SCREENSHOTS) for (const t of ['light', 'dark']) {
       await page.evaluate((x) => { document.documentElement.dataset.theme = x; }, t);
       for (const [p, n] of [['/', 'heute'], ['/koerper', 'koerper'], ['/koerper/ruhe', 'ruhe'], ['/einstellungen', 'einstellungen'], ['/geld', 'geld'], ['/leben', 'leben'], ['/ziele', 'ziele'], ['/menschen', 'menschen'], ['/woche', 'woche'], ['/einstellungen/heute', 'anpassen'], ['/geld/monatlich', 'geld-monatlich'], ['/wochenstart', 'wochenstart'], ['/stand', 'stand'], ['/stand/1', 'stand-etappe']]) {
@@ -715,24 +696,27 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     const alt = page.viewportSize()!;
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    await expect(page.locator('.seitenleiste')).toBeVisible();
+    // 0.35: eine Zeile oben statt Seitenleiste und Werkzeugleiste
+    const leiste = page.locator('.kopfleiste');
+    await expect(leiste).toBeVisible();
+    await expect(page.locator('.seitenleiste, .werkzeugleiste, .tabpille')).toHaveCount(0);
+    await expect(leiste.getByRole('navigation', { name: 'Bereiche' }).getByRole('link')).toHaveText(['Heute', 'Plan', 'Leben', 'Logbuch']);
+    await expect(leiste.getByRole('link', { name: 'Heute', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(leiste.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute('href', '/einstellungen');
     await expect(page.locator('.tabbar')).toBeHidden();
-    // Heute, Richtung H (0.35): auch auf dem Mac eine Fläche, N klappt die Zeile Coach auf und springt ins Feld
-    await expect(page.locator('main.heute-blatt')).toBeVisible();
-    await expect(page.locator('.heute-spalten')).toHaveCount(0);
+    // 0.35: Übersicht links, rechts Woche und Coach. N springt ins Feld des Coachs
+    await expect(page.locator('main.heute .heute-raster')).toBeVisible();
     const panel = page.locator('.hb-coach');
     await expect(page.locator('.coach-leiste')).toHaveCount(0);
     await page.locator('h1').click();
     await page.keyboard.press('n');
     await expect(panel.getByLabel('Was geht dir durch den Kopf?')).toBeFocused();
     await page.locator('h1').click();
-    // Schmale Seitenleiste: Unterpunkte nur beim aktiven Bereich
-    await expect(page.locator('.seitenleiste').getByRole('link', { name: 'Körper' })).toHaveCount(0);
-    await page.locator('.seitenleiste').getByRole('link', { name: 'Leben', exact: true }).click();
+    // Unterpunkte stehen auf der Seite selbst, oben bleibt der Bereich markiert
+    await leiste.getByRole('link', { name: 'Leben', exact: true }).click();
     await page.waitForURL('/leben');
-    await page.locator('.seitenleiste').getByRole('link', { name: 'Körper' }).click();
-    await page.waitForURL('/koerper');
-    await expect(page.locator('.seitenleiste a[aria-current="page"]')).toHaveText('Körper');
+    await page.goto('/koerper');
+    await expect(leiste.locator('.kl-nav a[aria-current="page"]')).toHaveText('Leben');
     await page.keyboard.press('Meta+k');
     await page.waitForURL('/archiv');
     await expect(page.getByLabel('Suchen')).toBeFocused();
@@ -748,10 +732,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     }
     await page.setViewportSize({ width: 834, height: 1112 });
     await page.goto('/');
-    await expect(page.locator('.tabpille')).toBeVisible();
-    await page.getByRole('button', { name: 'Seitenleiste' }).click();
-    await expect(page.locator('.seitenleiste')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect(page.locator('.kopfleiste')).toBeVisible();
     await page.setViewportSize(alt);
   });
 
@@ -772,7 +753,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Zeit: Wenn-dann-Plan, Energie nach dem Abhaken, Zeit kaufen', async () => {
     await page.goto('/');
-    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    await page.getByRole('button', { name: /^Mehr: / }).first().click();
     const menue = page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' });
     await menue.getByRole('button', { name: 'Wenn …' }).click();
     await menue.getByRole('radiogroup', { name: 'Wann' }).getByRole('radio', { name: 'am Vormittag' }).click();
@@ -780,10 +761,9 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await menue.getByRole('button', { name: 'Plan setzen' }).click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.es-wenn')).toContainText('Wenn es am Vormittag ist und ich am Schreibtisch bin, dann:');
-    // „Erledigt heute“ steht seit 0.35 unter „Dein Tag“, die Energie kommt mit einem Tipp auf die Zeile
-    await page.getByRole('button', { name: /^Dein Tag/ }).click();
+    // „Erledigt heute“ steht unter der Liste, die Energie kommt mit einem Tipp auf die Zeile
     const erledigt = page.locator('section[aria-label="Erledigt heute"]');
-    await erledigt.locator('.jz-erl-zeile').first().click();
+    await erledigt.locator('.az-erl').first().click();
     await erledigt.getByRole('radio', { name: 'gab Kraft' }).first().click();
     await expect(erledigt.getByRole('radio', { name: 'gab Kraft' }).first()).toHaveAttribute('aria-checked', 'true');
     await page.goto('/woche');
@@ -1207,8 +1187,8 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   await test.step('Deep Work: ein Bildschirm mit Timer, Sache, Termin, Musik, Gedanke parken, Bewertung, Musiktest', async () => {
     // Von der einen Sache in den Modus, ohne Seitenleiste und Leiste
     await page.goto('/');
-    const sache = (await page.locator('section[aria-label="Jetzt"] .jz-titel').innerText()).trim();
-    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    const sache = (await page.locator('.hl-liste .az-titel').first().innerText()).trim();
+    await page.getByRole('button', { name: /^Mehr: / }).first().click();
     await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('link', { name: /Fokusblock/ }).click();
     await page.waitForURL(/\/fokus\?item=/);
     const dw = page.getByRole('main', { name: 'Fokus' });

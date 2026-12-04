@@ -4,15 +4,18 @@ Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https:
 
 ## [0.35.0] – 2026-12-04
 
-Heute, Richtung H „Eine Fläche“ (Peter, 4.12.2026). Nach acht Entwürfen (B bis H) wählte Peter die ruhigste: ein Blatt, eine Spalte, zwei Ebenen. Grundlage: unslop, apple-design, die Microinteractions-Regeln nach Dan Saffer und das Hick'sche Gesetz.
+Ein Rahmen, Heute als Übersicht, Fokus als eigener Bildschirm (Peter, 4.12.2026). Nach acht Entwürfen (B bis H) und dem Vergleich mit Quest, Bildschirm für Bildschirm: Ruhe kommt aus wenigen Regeln, die überall gelten. Lifes Farben und Zeichen bleiben.
 
 ### Geändert
-- **Heute ist eine Fläche.** Auf iPhone und Mac dieselbe Spalte auf weißem Papier (im Dunkeln Nachtblau), ohne Karten, ohne drei Spalten und ohne Coach-Säule. Oben ein schmaler Kopf mit Datum und einem Punkt, der grün wird, solange die Stoppuhr läuft.
-- **Ebene 1** zeigt nur Projekt, Aufgabe, Zeit und einen Knopf: „Beginnen“, beim Laufen „Abzeichnen“, nach der Pause „Weiter“. Daneben Pause oder Abzeichnen als Symbol und „…“ für Nicht heute, Wenn und Fokusblock.
-- **Abzeichnen statt Fertig:** Die Paraphe wird mit Tinte gezogen, während Life speichert, dann kommt die nächste Aufgabe. Mit „Bewegung reduzieren“ ohne Animation.
-- **Ebene 2:** Danach, Dein Tag und Coach als drei Zeilen am Fuß der Seite. Ein Tipp klappt eine an Ort und Stelle auf, die anderen gehen zu. Dein Tag enthält Erledigtes mit der echten Zeit, die drei Projekte mit Wochenstunden und den Engpass. Der Coach steht im Imperial-Blau ohne Verlauf.
-- **Check-in auf Ebene 1:** Ist der Morgen- oder Abend-Check-in fällig, steht er an der Stelle der Aufgabe. „Später“ gilt für den Rest des Tages in diesem Fenster. Der Wochenrückblick ist eine ruhige Zeile über den drei Zeilen.
-- Weg von Heute: Projektring im Kopf, Projektzeile, Engpass über der Aufgabe, Coach-Leiste unten, Mittelspalte auf dem Mac. Alles steht eine Ebene tiefer.
+- **Ein Rahmen:** Auf iPad und Mac steht oben eine Zeile mit Zeichen, Heute · Plan · Leben · Logbuch, Suche und Einstellungen. Seitenleiste, Pille und die Knöpfe Fokus und Festhalten entfallen. N hält fest, F öffnet den Fokusblock, ⌘K sucht. Auf dem iPhone bleibt die Leiste unten.
+- **Heute ist die Übersicht:** Titel mit Datum, rechts die Projektzeit von heute. Darunter die Aufgaben des Tages als gleiche Zeilen: Haken zum Abzeichnen, Titel, Projekt, Beginnen, „…“. Check-ins und der Wochenrückblick stehen als erste Zeile in derselben Form. Abgezeichnetes folgt mit der echten Zeit. Rechts (iPhone: darunter) die drei Projekte der Woche mit Engpass und der Coach zum Aufklappen.
+- **Fokus ist ein eigener Bildschirm:** Beginnen startet die Stoppuhr und zeigt nur noch Projekt, Aufgabe, die Zeit groß, Pause und Abzeichnen. H oder der Pfeil führt zur Übersicht, die Zeile läuft dort weiter. Beim Abzeichnen im Fokus zieht die Tinte eine Paraphe.
+- **Eine Akzentfarbe, ein gefüllter Knopf pro Bildschirm.** Der Lichtschein im Hintergrund entfällt.
+- **Fraunces nur noch für Seitentitel.** Alles andere läuft in der Systemschrift.
+- Weg von Heute: Projektring, Coach-Leiste, drei Spalten, „Nach vorn“ (jede Zeile lässt sich direkt beginnen).
+
+### Offen
+- Plan, Leben und Logbuch tragen noch ihre alten Karten und Breiten. Die gemeinsame Aufgabenzeile und die linke Kante kommen dort als nächster Schritt.
 
 ## [0.34.2] – 2026-12-04
 
