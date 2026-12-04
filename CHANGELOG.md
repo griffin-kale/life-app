@@ -2,6 +2,21 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.39.0] – 2026-12-04
+
+Life einrichten (Peter, 4.12.2026): einmal alles aufsetzen, danach einmal im Jahr die Lebenslinie prüfen.
+
+### Neu
+- **Einrichten unter `/einrichten`:** eine Frage pro Bildschirm, alles zum Antippen, ohne Leiste. „Später“ führt jederzeit zu Heute, gespeichert ist, was du bis dahin eingetragen hast.
+- **Lebenslinie:** Ziel in 20 Jahren, dann 5 Jahre, dieses Jahr, Saison und Woche. Pro Stufe ein Ziel und optional, was die Arbeit beiträgt. Ab der zweiten Stufe schlägt Claude ein Ziel aus der Stufe darüber vor, übernommen wird nur auf Tipp.
+- **Standort und Engpass:** fünf Lebensbereiche mit fünf Stufen zum Antippen, gespeichert als neue Baseline wie beim Standort-Check. Der Engpass ist ein Bereich plus ein Satz.
+- **Projekte:** private Projekte anlegen, höchstens drei.
+- **Verbinden:** Darstellung, Mitteilungen und der Stand von Claude, Kalender und WHOOP auf einer Seite.
+- **Heute:** Die Zeile „Life einrichten“ steht oben, bis du fertig bist. Ein Jahr später kommt „Lebenslinie prüfen“. Unter Einstellungen → Daten geht es jederzeit neu los.
+
+### Technik
+- Migration 16: Tabelle `lebenslinie` (additiv). `GET/PUT/POST /api/lebenslinie`, `GET/POST /api/einrichten`. Eigene Begrenzung für Vorschläge (`linie`, 30 in 15 Minuten).
+
 ## [0.38.0] – 2026-12-04
 
 Neues Aussehen nach dem „Life Prototyp“ (Peter, 4.12.2026): kalter Sommer mit kühlem Lamy-Rot. Erste Stufe des Umbaus, noch ohne neue Funktionen.
