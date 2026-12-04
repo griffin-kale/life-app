@@ -1389,6 +1389,38 @@ test('Passwort und Code: einrichten ohne QR, anmelden, Code gilt nur einmal', as
     await sql.end();
   });
 
+  await test.step('Claude-Schlüssel unter Einstellungen: nur mit Passwort und Code, geprüft, verschlüsselt, nie zurück', async () => {
+    const sql = postgres(TEST_ENV.DATABASE_URL, { max: 1, onnotice: () => {} });
+    const frischerCode = async () => { await sql`update settings set value = '0' where key = 'totp_last'`; return totp(secret); };
+    const NEU = 'sk-ant-erfundener-test-schluessel-' + 'x'.repeat(12) + 'Wxyz';
+    await page.goto('/einstellungen');
+    await expect(page.getByText('über den Schlüssel auf dem Server, endet auf …appe')).toBeVisible();
+    await page.getByRole('button', { name: 'Neuen Schlüssel eintragen' }).click();
+    await page.getByLabel('Claude-Schlüssel').fill(NEU);
+    await page.getByLabel('Dein Life-Passwort').fill(PW);
+    await page.getByLabel('Code aus der Authenticator-App').fill('000000');
+    await page.getByRole('button', { name: 'Prüfen und speichern' }).click();
+    await expect(page.locator('.toast')).toContainText('Passwort oder Code stimmt nicht');
+    await page.getByLabel('Code aus der Authenticator-App').fill(await frischerCode());
+    await page.getByRole('button', { name: 'Prüfen und speichern' }).click();
+    await expect(page.locator('.toast')).toContainText('Claude ist verbunden');
+    await expect(page.getByText('Schlüssel aus Life, endet auf …Wxyz')).toBeVisible();
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/claude-schluessel.png' });
+    // Verschlüsselt gespeichert, nie im Klartext, nie zurück an den Browser
+    const [roh] = await sql<{ value: string }[]>`select value from settings where key = 'claude_schluessel'`;
+    expect(roh.value).not.toContain('erfundener');
+    expect(JSON.stringify(await (await page.request.get('/api/claude-schluessel')).json())).not.toContain('erfundener');
+    // Mit dem neuen Schlüssel sortiert Life weiter
+    expect((await page.request.post('/api/heute', { headers: H })).status()).toBeLessThan(300);
+    // Falsche Form und fehlende Bestätigung gehen nicht
+    expect((await page.request.put('/api/claude-schluessel', { headers: H, data: { schluessel: 'kein-schluessel', passwort: PW, code: '123456' } })).status()).toBe(422);
+    expect((await page.request.put('/api/claude-schluessel', { headers: H, data: { schluessel: NEU } })).status()).toBe(422);
+    // Entfernen: danach gilt wieder der Schlüssel vom Server
+    const weg = await page.request.delete('/api/claude-schluessel', { headers: H, data: { passwort: PW, code: await frischerCode() } });
+    expect(await weg.json()).toMatchObject({ quelle: 'server', ende: 'appe' });
+    await sql.end();
+  });
+
   await test.step('Auf allen Geräten abmelden beendet auch die Sitzung auf dem anderen Gerät', async () => {
     const anderes = await browser.newContext();
     await anmelden(anderes);

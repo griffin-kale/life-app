@@ -1826,3 +1826,8 @@ button.hu-kachel { padding: 10px; align-content: space-between; }
 .jz-leer { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); color: var(--faint); font-size: .875rem; }
 .jz-leer a { color: var(--sky); text-decoration: none; }
 .jz-erl-zeile b { white-space: nowrap; }
+/* Claude-Schlüssel unter Einstellungen (0.34.1) */
+.cs { display: grid; gap: 10px; justify-items: start; margin-bottom: 8px; }
+.cs-form { display: grid; gap: 10px; width: 100%; }
+.cs-schritte { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.cs-knoepfe { display: flex; gap: 12px; align-items: center; }
