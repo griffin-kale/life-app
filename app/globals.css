@@ -2043,3 +2043,63 @@ button.az-uhr { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; bac
   .kl-profil { border-color: transparent; background: var(--panel); }
 }
 @media (hover: hover) and (min-width: 768px) { .kl-nav a:hover { color: var(--cap-on); } .kl-nav a[aria-current="page"]:hover { color: var(--cap); } }
+
+/* 0.39 Einrichten (Peter, 4.12.2026): eine Frage pro Bildschirm, ohne Leiste. Ein gefüllter Knopf unten, Fortschritt oben. */
+.ein { max-width: 640px; min-height: 100dvh; display: flex; flex-direction: column; padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.ein-laden { margin-top: 40vh; text-align: center; color: var(--muted); }
+.ein-kopf { display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.ein-fortschritt { flex: 1; height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.ein-fortschritt i { display: block; height: 100%; border-radius: 2px; background: var(--ink); transition: width 300ms var(--ease-out); }
+.ein-spaeter { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; color: var(--muted); text-decoration: none; font-size: .9375rem; }
+.ein-inhalt { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 28px 0 24px; }
+.ein-vor { margin: 0; font-size: .875rem; color: var(--muted); }
+.ein-titel { margin: 0 0 4px; font-size: 2rem; line-height: 1.1; font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
+.ein-text { margin: 0; color: var(--muted); line-height: 1.45; max-width: 36rem; }
+.ein-plan { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: ein; }
+.ein-plan li { counter-increment: ein; display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; column-gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--panel); }
+.ein-plan li::before { content: counter(ein); grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); font-size: .8125rem; font-weight: 600; }
+.ein-plan b { font-weight: 600; }
+.ein-plan span { color: var(--muted); font-size: .875rem; }
+.ein-oben { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--panel-2); display: grid; gap: 2px; font-size: .9375rem; }
+.ein-oben span { font-size: .75rem; color: var(--muted); }
+.ein-label { margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.ein-ta { width: 100%; min-height: 120px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--panel); color: var(--ink); font: inherit; font-size: 1.125rem; line-height: 1.4; resize: vertical; outline: 0; }
+.ein-feld { width: 100%; height: 50px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--panel); color: var(--ink); font: inherit; outline: 0; }
+.ein-ta:focus, .ein-feld:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ein-ta::placeholder, .ein-feld::placeholder { color: var(--faint); }
+.ein-claude { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1.5px dashed var(--faint); border-radius: 16px; background: none; color: var(--ink); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.ein-claude svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.ein-claude:disabled { color: var(--muted); cursor: default; }
+.ein-vorschlag { padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: 16px; display: grid; gap: 10px; }
+.ein-vorschlag p { margin: 0; font-size: 1.0625rem; line-height: 1.4; }
+.ein-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ein-skalen { display: grid; gap: 8px; margin-top: 8px; }
+.ein-skala { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 2px 8px; padding: 10px 12px 8px 16px; border-radius: 18px; background: var(--panel); }
+.ein-skala-name { font-weight: 500; }
+.ein-skala-wahl { display: flex; gap: 2px; justify-content: flex-end; }
+.ein-skala-wahl button { width: 40px; height: 44px; border: 0; border-radius: 12px; background: none; display: grid; place-items: end center; padding-bottom: 8px; cursor: pointer; }
+.ein-skala-wahl button i { width: 10px; border-radius: 3px; background: var(--panel-2); }
+.ein-skala-wahl button[aria-checked="true"] i { background: var(--ink); }
+.ein-skala-wahl button:has(~ button[aria-checked="true"]) i { background: rgb(var(--ink-rgb) / .35); }
+.ein-skala-wert { grid-column: 2; justify-self: end; font-size: .75rem; color: var(--muted); min-height: 1em; }
+.ein-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ein-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: .9375rem; cursor: pointer; }
+.ein-chip[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.ein-liste { margin: 4px 0 0; padding: 0; list-style: none; border-radius: 18px; background: var(--panel); }
+.ein-liste li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.ein-liste li:last-child { border-bottom: 0; }
+.ein-liste li span:last-child { color: var(--muted); text-align: right; }
+.ein-neu { display: grid; gap: 10px; justify-items: start; margin-top: 8px; }
+.ein-neu .ein-feld { width: 100%; }
+.ein-stati { border-radius: 18px; background: var(--panel); }
+.ein-status { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.ein-status:last-child { border-bottom: 0; }
+.ein-status span:first-child { flex: 1; }
+.ein-status span:nth-child(2) { color: var(--muted); font-size: .875rem; }
+.ein-status span.an { color: var(--ok); }
+.ein-status .chev { width: 14px; height: 14px; color: var(--faint); }
+.ein-zitat { margin: 8px 0; padding: 0; font-size: 1.375rem; line-height: 1.35; font-weight: 300; letter-spacing: -.01em; }
+.ein-fuss { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ein-weiter { min-width: 50%; height: 54px; padding: 0 28px; border: 0; border-radius: 18px; background: var(--akzent); color: var(--on-accent); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.ein-weiter:disabled { opacity: .6; }
+@media (min-width: 768px) { .ein { padding-top: 32px; } .ein-titel { font-size: 2.5rem; } }

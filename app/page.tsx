@@ -176,6 +176,7 @@ export default function Heute() {
     : st ? <Link href="/einstellungen" className="engpass-zeile leer">{zielscheibe}<span>Engpass festlegen</span>{Icon.chevronRight}</Link> : null;
   // Check-ins und Wochenrückblick stehen als erste Zeilen der Liste, in derselben Form wie Aufgaben
   const rituale = [
+    ...(ci.coach?.einrichten ? [{ href: '/einrichten', name: ci.coach.einrichten === 'neu' ? 'Life einrichten' : 'Lebenslinie prüfen', dauer: '15 Min' }] : []),
     ...(ci.zeige === 'morgen' ? [{ href: '/morgen', name: 'Morgen-Check-in', dauer: '2 Min' }] : []),
     ...(ci.zeige === 'abend' ? [{ href: '/abschluss', name: 'Abend-Check-in', dauer: '2 Min' }] : []),
     ...(ci.coach?.wochenstartOffen && !ci.zeige ? [{ href: '/wochenstart', name: 'Wochenrückblick', dauer: '10 Min' }] : []),

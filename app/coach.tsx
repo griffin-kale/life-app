@@ -7,7 +7,7 @@ import { useSprache } from './sprache';
 import type { Empfehlung } from '@/lib/tagesregeln';
 
 type CoachText = { text: string; geste?: string; warnungen: string[] } | null;
-type CoachStand = { morgen: CoachText; abend: CoachText; warnungen: string[]; offen?: string[]; empfehlung?: Empfehlung | null; wochenstartOffen?: boolean; standortEtappe?: number | null };
+type CoachStand = { morgen: CoachText; abend: CoachText; warnungen: string[]; offen?: string[]; empfehlung?: Empfehlung | null; wochenstartOffen?: boolean; standortEtappe?: number | null; einrichten?: 'neu' | 'jaehrlich' | null };
 type Zeile = { rolle: 'ich' | 'coach'; text: string; zeit: string; experte?: boolean };
 type Stand = { erledigt: Record<Bogen['art'], boolean>; aufgaben: string[]; who5: number | null };
 

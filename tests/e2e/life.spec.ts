@@ -366,8 +366,54 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.locator('.log li')).toHaveCount(1);
   });
 
+  await test.step('Einrichten: Lebenslinie mit Vorschlag, Standort, Engpass, fertig (0.39)', async () => {
+    await page.goto('/');
+    const zeile = page.getByRole('link', { name: /Life einrichten/ });
+    await expect(zeile).toBeVisible();
+    await zeile.click();
+    await page.waitForURL('/einrichten');
+    await expect(page.getByRole('heading', { name: 'Life einrichten' })).toBeVisible();
+    await expect(page.locator('.tabbar')).toHaveCount(0);
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/einrichten-start.png' });
+    await page.getByRole('button', { name: 'Los' }).click();
+    await expect(page.getByRole('heading', { name: 'Wie sieht dein Leben in 20 Jahren aus?' })).toBeVisible();
+    await page.getByLabel('Ziel').fill('Erfundener Hof an der Küste, drei freie Tage pro Woche.');
+    await page.getByLabel('Und die Arbeit?').fill('Erfundene Firma läuft ohne mich.');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    // Fünf Jahre: Claude leitet aus der Stufe darüber ab, übernommen wird nur auf Tipp
+    await expect(page.locator('.ein-oben')).toContainText('Erfundener Hof an der Küste');
+    await page.getByRole('button', { name: 'Vorschlag von Claude' }).click();
+    await expect(page.locator('.ein-vorschlag')).toContainText('Erfundenes Eigenkapital');
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/einrichten-vorschlag.png' });
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await expect(page.getByLabel('Ziel')).toHaveValue('Erfundenes Eigenkapital für den Hof steht.');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    for (let k = 0; k < 3; k++) await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('heading', { name: 'Wo stehst du gerade?' })).toBeVisible();
+    await page.getByRole('radiogroup', { name: 'Körper' }).getByRole('radio', { name: 'Gut', exact: true }).click();
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/einrichten-standort.png' });
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await page.getByRole('radiogroup', { name: 'Bereich' }).getByRole('radio', { name: 'Ruhe' }).click();
+    await page.getByLabel('Etwas dazu sagen').fill('erfundene Unruhe am Abend');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('heading', { name: 'Woran arbeitest du privat?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('heading', { name: 'Life an dich anpassen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.locator('.ein-zitat')).toContainText('Erfundener Hof');
+    await page.getByRole('button', { name: 'Zu Heute' }).click();
+    await page.waitForURL('/');
+    await expect(page.getByRole('link', { name: /Life einrichten/ })).toHaveCount(0);
+    const linie = (await (await page.request.get('/api/lebenslinie')).json()).linie;
+    expect(linie.map((s: { stufe: string }) => s.stufe)).toEqual(['zwanzig', 'fuenf', 'jahr', 'saison', 'woche']);
+    expect(linie[1].ziel).toBe('Erfundenes Eigenkapital für den Hof steht.');
+    expect(linie[0].arbeit).toBe('Erfundene Firma läuft ohne mich.');
+    expect((await (await page.request.get('/api/settings')).json()).kontext).toMatch(/^Engpass: Ruhe: erfundene Unruhe am Abend/m);
+    expect((await (await page.request.get('/api/einrichten')).json()).faellig).toBeNull();
+  });
+
   await test.step('Keine Seite scrollt seitlich auf 390 px', async () => {
-    for (const p of ['/', '/woche', '/koerper', '/koerper/training', '/koerper/ruhe', '/koerper/nacht', '/koerper/bewegung', '/koerper/essen', '/einstellungen/heute', '/geld', '/geld/monatlich', '/geld/sparen', '/menschen', '/leben', '/ziele', '/ziele/neu', '/projekte', '/fokus', '/morgen', '/abschluss', '/archiv', '/einstellungen', '/wochenstart', '/stand', '/stand/1']) {
+    for (const p of ['/', '/woche', '/koerper', '/koerper/training', '/koerper/ruhe', '/koerper/nacht', '/koerper/bewegung', '/koerper/essen', '/einstellungen/heute', '/geld', '/geld/monatlich', '/geld/sparen', '/menschen', '/leben', '/ziele', '/ziele/neu', '/projekte', '/fokus', '/morgen', '/abschluss', '/archiv', '/einstellungen', '/wochenstart', '/stand', '/stand/1', '/einrichten']) {
       await page.goto(p);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(390);
     }
@@ -1184,7 +1230,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await page.getByLabel('Wochenaufgaben: hinzufügen').fill('Erfundene Wochenaufgabe');
     await page.locator('section[aria-label="Wochenaufgaben"]').getByRole('button', { name: 'Dazu' }).click();
     await expect(page.locator('section[aria-label="Wochenaufgaben"]')).toContainText('Erfundene Wochenaufgabe');
-    await page.getByRole('radio', { name: 'Gut' }).click();
+    await page.getByRole('radio', { name: 'Gut', exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Gut' })).toHaveAttribute('aria-checked', 'true');
     // Kompass: Überblick, Gedanke, neue Fassung mit Abgleich
     await page.getByRole('button', { name: 'Kompass' }).click();

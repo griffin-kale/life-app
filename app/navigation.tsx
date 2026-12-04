@@ -48,7 +48,7 @@ export function Navigation() {
   const pfad = usePathname();
   const router = useRouter();
     // Deep Work zeigt nur sich selbst, ohne Seitenleiste und Werkzeuge
-  const aus = pfad.startsWith('/login') || pfad.startsWith('/setup') || pfad.startsWith('/fokus');
+  const aus = pfad.startsWith('/login') || pfad.startsWith('/setup') || pfad.startsWith('/fokus') || pfad.startsWith('/einrichten');
   const an = aktiverBereich(pfad);
 
   // Auf Heute öffnet Festhalten den Coach direkt, von anderen Seiten geht es dorthin
