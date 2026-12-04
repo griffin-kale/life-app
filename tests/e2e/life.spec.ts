@@ -706,13 +706,29 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(leiste.getByRole('link', { name: 'Heute', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(leiste.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute('href', '/einstellungen');
     await expect(page.locator('.tabbar')).toBeHidden();
-    // 0.35: Übersicht links, rechts Woche und Coach. N springt ins Feld des Coachs
+    // 0.35: Übersicht links, rechts Woche und Coach. N springt in die Festhalten-Zeile über der Liste
     await expect(page.locator('main.heute .heute-raster')).toBeVisible();
-    const panel = page.locator('.hb-coach');
     await expect(page.locator('.coach-leiste')).toHaveCount(0);
     await page.locator('h1').click();
     await page.keyboard.press('n');
-    await expect(panel.getByLabel('Was geht dir durch den Kopf?')).toBeFocused();
+    const fest = page.locator('form.az-fest').getByLabel('Festhalten');
+    await expect(fest).toBeFocused();
+    await fest.fill('Erfundene Zeile vom Mac');
+    await fest.press('Enter');
+    await expect(fest).toHaveValue('');
+    await expect(page.locator('.toast')).toContainText('Festgehalten');
+    // Die Aufgabe als eigene Ebene: der Titel öffnet sie über Heute, links Inhalt, rechts Angaben
+    const zeile = page.locator('section[aria-label="Aufgaben heute"] li.az a.az-titel').first();
+    if (await zeile.count()) {
+      await zeile.click();
+      await expect(page).toHaveURL('/');
+      const ebene = page.getByRole('dialog', { name: 'Aufgabe' });
+      await expect(ebene.locator('.ed-links h1')).toBeVisible();
+      await expect(ebene.locator('.ed-rechts')).toContainText('Einordnung');
+      if (process.env.SCREENSHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: 'test-results/design/mac-aufgabe.png' }); }
+      await page.keyboard.press('Escape');
+      await expect(ebene).toHaveCount(0);
+    }
     await page.locator('h1').click();
     // Unterpunkte stehen auf der Seite selbst, oben bleibt der Bereich markiert
     await leiste.getByRole('link', { name: 'Leben', exact: true }).click();
@@ -727,7 +743,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.locator('.mi-rechts')).toContainText('Einordnung');
     if (process.env.SCREENSHOTS) for (const [g, w, h] of [['mac', 1280, 800], ['ipad', 834, 1112]] as const) {
       await page.setViewportSize({ width: w, height: h });
-      for (const [p2, n] of [['/', 'heute'], ['/koerper', 'koerper'], ['/geld', 'geld'], ['/woche', 'woche'], ['/archiv', 'logbuch']]) {
+      for (const [p2, n] of [['/', 'heute'], ['/koerper', 'koerper'], ['/geld', 'geld'], ['/woche', 'woche'], ['/leben', 'leben'], ['/archiv', 'logbuch']]) {
         await page.goto(p2); await page.waitForTimeout(500);
         await page.screenshot({ path: `test-results/design/${g}-${n}.png` });
       }

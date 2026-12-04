@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, TabBar, TopBar, api, isPending, useBreit, useToast, type Item, type Stand } from './ui';
 import { Liste } from './liste';
 import { FrageOffen } from './frage-offen';
@@ -11,6 +11,7 @@ import { bausteineAus, type Baustein } from '@/lib/heute-bausteine';
 import { Tagesstreifen, useCockpit } from './cockpit';
 import { SaisonHeute, useHunderter } from './hunderter';
 import { DieseWoche, ErledigtZeit, HeuteListe, stunden } from './jetzt';
+import { EintragDetail } from './eintrag/detail';
 import { tagesSollMin } from '@/lib/projekte-regeln';
 
 /**
@@ -33,6 +34,12 @@ export default function Heute() {
   const [coachAuf, setCoachAuf] = useState(false);
   const [wartet, setWartet] = useState<string | null>(null);
   const [coachFokus, setCoachFokus] = useState(0);
+  // Festhalten als erste Zeile der Liste (0.35): Eingabe, Enter, fertig
+  const [fest, setFest] = useState('');
+  const festFeld = useRef<HTMLInputElement>(null);
+  const ausZeile = useRef(false);
+  // Die Aufgabe als eigene Ebene (0.35): ab 1000 px öffnet der Titel sie über Heute statt als Seite
+  const [offen, setOffen] = useState<string | null>(null);
   const [bausteine, setBausteine] = useState<Baustein[]>(() => bausteineAus(null));
   const breit = useBreit(1000);
   useEffect(() => { api<{ bausteine: Baustein[] }>('/api/heute/bausteine').then((r) => setBausteine(bausteineAus(r.bausteine))).catch(() => {}); }, []);
@@ -103,7 +110,9 @@ export default function Heute() {
         await Promise.all([load().catch(() => {}), chat.neuLaden().catch(() => {})]);
         setWartet(null);
         if (it?.an_coach) { setCoachModus('zu'); setCoachAuf(true); }
+        else if (ausZeile.current) setToast('Festgehalten');
         else setCoachModus((m) => { if (m === 'feld') { setToast('Festgehalten'); return 'zu'; } return m; });
+        ausZeile.current = false;
         return;
       }
       setTimeout(runde, 1200);
@@ -117,7 +126,20 @@ export default function Heute() {
   const jetzt = items.filter((i) => i.stapel === 'jetzt').sort(nachZeit);
 
   // Gedanke aus Schnellzugriff, Taste N oder ?festhalten=1: auf dem iPhone das kurze Feld, auf dem Mac klappt der Coach rechts auf und der Fokus springt ins Feld
-  const gedanke = useCallback(() => { if (breit) setCoachAuf(true); else setCoachModus('feld'); setCoachFokus((n) => n + 1); }, [breit]);
+  const gedanke = useCallback(() => { if (breit) festFeld.current?.focus(); else { setCoachModus('feld'); setCoachFokus((n) => n + 1); } }, [breit]);
+  async function festhalten(e: React.FormEvent) {
+    e.preventDefault();
+    const t = fest.trim();
+    if (!t || wartet) return;
+    ausZeile.current = true;
+    if (await senden(t)) setFest(''); else ausZeile.current = false;
+  }
+  useEffect(() => {
+    if (!offen) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOffen(null); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [offen]);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('festhalten') !== '1') return;
     window.history.replaceState(null, '', '/');
@@ -177,7 +199,18 @@ export default function Heute() {
       </header>
 
       <div className="heute-raster">
-        <div className="heute-links">
+        <div className="heute-links" onClickCapture={(e) => {
+          if (!breit) return;
+          const a = (e.target as HTMLElement).closest('a[href^="/eintrag/"]') as HTMLAnchorElement | null;
+          if (!a || e.metaKey || e.ctrlKey) return;
+          e.preventDefault();
+          setOffen(new URL(a.href).pathname.split('/')[2] ?? null);
+        }}>
+          <form className="az az-fest" onSubmit={festhalten}>
+            <span className="az-plus" aria-hidden="true">{Icon.plus}</span>
+            <input ref={festFeld} value={fest} onChange={(e) => setFest(e.target.value)} aria-label="Festhalten" placeholder="Festhalten" maxLength={8000} enterKeyHint="done" autoComplete="off" />
+            {wartet ? <span className="az-uhr" role="status">Claude ordnet ein …</span> : <kbd aria-hidden="true">N</kbd>}
+          </form>
           {st === null ? <div className="loading">Lädt …</div>
             : <HeuteListe jetzt={jetzt} projekte={projekte} block={st.block ?? null} server={st.jetzt} laeuft={st.laeuft} sortiertAm={st.sortiertAm} rituale={rituale}
                 onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
@@ -202,6 +235,13 @@ export default function Heute() {
         </aside>
       </div>
 
+      {offen ? <>
+        <button type="button" className="blatt-scrim" aria-label="Schließen" onClick={() => setOffen(null)} />
+        <div className="eb" role="dialog" aria-modal="true" aria-label="Aufgabe">
+          <div className="eb-kopf"><span>Aufgabe</span><button type="button" className="az-knopf" aria-label="Schließen" autoFocus onClick={() => setOffen(null)}>{Icon.close}</button></div>
+          <EintragDetail key={offen} id={offen} back={{ label: 'Heute', href: '/' }} eingebettet ebene onGeaendert={() => { load().catch(() => {}); }} onWeg={() => setOffen(null)} />
+        </div>
+      </> : null}
       {coachModus === 'feld' ? <CoachFeld stand={ci} onSenden={senden} wartet={!!wartet} onGespraech={() => { setCoachModus('zu'); setCoachAuf(true); }} onZu={() => setCoachModus('zu')} onFehler={(m) => setToast(m, 'err')} /> : null}
       {toast}
       <TabBar />

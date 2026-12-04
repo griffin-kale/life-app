@@ -6,7 +6,7 @@ import { ART, Icon, KAT, STAPEL, TYP, TabBar, TopBar, api, aufwandLabel, bodyTex
 const AKTIV = ['engpass', 'entscheidung', 'aufgabe', 'projekt', 'privat'];
 
 /** Alles zu einem Eintrag. Als eigene Seite auf dem iPhone, eingebettet als Inspektor auf iPad und Mac. */
-export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: string; back: { label: string; href: string }; eingebettet?: boolean; onGeaendert?: () => void }) {
+export function EintragDetail({ id, back, eingebettet, ebene, onGeaendert, onWeg }: { id: string; back: { label: string; href: string }; eingebettet?: boolean; ebene?: boolean; onGeaendert?: () => void; onWeg?: () => void }) {
   const router = useRouter();
   const [it, setIt] = useState<Item | null>(null);
   const [err, setErr] = useState('');
@@ -15,6 +15,8 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
   const [ziele, setZiele] = useState<string[]>([]);
   useEffect(() => { api<{ ziele: string; saisonZiele: string[] | null }>('/api/settings').then((s) => setZiele(s.saisonZiele ?? s.ziele.split('\n').map((z) => z.replace(/^[-•*\s]+/, '').trim()).filter(Boolean))).catch(() => {}); }, []);
 
+  const [projekte, setProjekte] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => { api<{ projekte: { id: number; name: string; status: string }[] }>('/api/projekte').then((r) => setProjekte(r.projekte.filter((x) => x.status === 'aktiv'))).catch(() => {}); }, []);
   const load = useCallback(() => api<Item>(`/api/items/${id}`).then(setIt), [id]);
   useEffect(() => { load().catch((e) => setErr(e.message)); }, [load]);
   // Während Claude neu einordnet: alle 2 Sekunden nachsehen.
@@ -34,12 +36,12 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
     } catch (e) { setToast((e as Error).message, 'err'); }
   }
   async function remove() {
-    try { await api(`/api/items/${id}`, { method: 'DELETE' }); onGeaendert?.(); if (!eingebettet) router.replace(back.href); }
+    try { await api(`/api/items/${id}`, { method: 'DELETE' }); onGeaendert?.(); onWeg?.(); if (!eingebettet) router.replace(back.href); }
     catch (e) { setToast((e as Error).message, 'err'); }
   }
 
   const shell = (content: React.ReactNode) => (eingebettet
-    ? <div className="inspektor-inhalt">{content}</div>
+    ? <div className={'inspektor-inhalt' + (ebene ? ' ed-ebene' : '')}>{content}</div>
     : <main className="wrap"><TopBar title="" back={back} />{content}<TabBar /></main>);
   if (err) return shell(<p className="err" role="alert">Eintrag nicht gefunden. {err}</p>);
   if (!it) return shell(<div className="loading">Lädt …</div>);
@@ -50,7 +52,9 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
   const heading = it.titel || (it.typ === 'zitat' ? 'Zitat' : text.slice(0, 90) || 'Eintrag');
   const showText = text && !(it.typ === 'gedanke' && !it.titel && text.length <= 90);
 
+  const erfasst = it.zeit_min ?? 0;
   return shell(<>
+     <div className="ed-links">
       <header className="head">
         <span className="eyebrow">{AKTIV.includes(it.kategorie ?? '') ? KAT[it.kategorie!] : TYP[it.typ] ?? it.typ} · {fWhen(it.created_at)}</span>
         <h1 className="big">{heading}</h1>
@@ -95,6 +99,8 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
         </section>
       ) : null}
 
+     </div>
+     <div className="ed-rechts">
       {AKTIV.includes(it.kategorie ?? '') && it.status !== 'archiv' ? (
         <section className="gsec">
           <h2 className="glabel">Priorität</h2>
@@ -112,11 +118,23 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
                       <option value="">keins</option>{ziele.map((z) => <option key={z} value={z}>{z}</option>)}
                     </select></label>
                 ) : null}
+                {projekte.length ? (
+                  <label className="cell"><span>Projekt</span><span className="val"><span>{projekte.find((x) => x.id === it.projekt_id)?.name ?? 'Nebenbei'}</span>{Icon.updown}</span>
+                    <select aria-label="Projekt" value={it.projekt_id ?? ''} onChange={(e) => patch({ projekt: e.target.value ? Number(e.target.value) : null }, 'Gespeichert')}>
+                      <option value="">Nebenbei</option>{projekte.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select></label>
+                ) : null}
                 {it.frist ? <div className="cell static"><span>Frist</span><span className={'val' + (fristLabel(it.frist)?.spaet ? ' spaet' : '')}><span>{fristLabel(it.frist)?.text}</span></span></div> : null}
                 {it.wer === 'delegieren' ? <div className="cell static"><span>Delegieren</span><span className="val"><span>{it.delegieren_an ?? 'jemand im Team'}</span></span></div> : null}
                 <button type="button" className="cell tint strong" onClick={() => patch({ erledigt: true }, 'Erledigt')}>Erledigt</button>
               </>}
           </div>
+        </section>
+      ) : null}
+
+      {erfasst > 0 ? (
+        <section className="gsec" aria-label="Erfasste Zeit">
+          <div className="group"><div className="cell static"><span>Erfasste Zeit</span><span className="val"><span className="num">{erfasst < 60 ? `${erfasst} Min` : `${(erfasst / 60).toLocaleString('de-DE', { maximumFractionDigits: 1 })} h`}</span></span></div></div>
         </section>
       ) : null}
 
@@ -160,6 +178,7 @@ export function EintragDetail({ id, back, eingebettet, onGeaendert }: { id: stri
         </div>
         {confirmDel ? <p className="gnote">Lässt sich nicht rückgängig machen.</p> : null}
       </section>
+     </div>
       {toast}
     </>);
 }

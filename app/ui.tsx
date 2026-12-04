@@ -10,7 +10,7 @@ export type Item = {
   ziel: string | null; hebel: number | null; aufwand_min: number | null; frist: string | null; wer: string | null; delegieren_an: string | null;
   stapel: string | null; rang: number | null; grund: string | null; sortiert_am: string | null; zeit: string | null; zeit_tag: string | null;
   erledigt_at: string | null; merged_into: string | null; manuell_tag: string | null; manuell_stapel: string | null;
-  projekt_id?: number | null;
+  projekt_id?: number | null; zeit_min?: number;
 };
 
 /** Antwort von /api/heute */
@@ -227,16 +227,20 @@ export function TaskRow({ it, big, from, onToggle, children, leaving }: { it: It
   const done = it.status === 'erledigt';
   const frist = done ? null : fristLabel(it.frist);
   return (
-    <li className={'task' + (big ? ' lead' : '') + (done ? ' done' : '') + (leaving ? ' leaving' : '')}>
-      {onToggle ? <button type="button" className="tick" aria-pressed={done} aria-label={done ? 'Wieder öffnen' : 'Erledigt'} onClick={onToggle}>{Icon.check}</button> : <span className="tick-space" />}
-      <div className="tbody">
-        <Link href={`/eintrag/${it.id}${from ? `?von=${from}` : ''}`} className="ttitle">{taskTitle(it)}</Link>
-        <div className="tmeta">
-          {frist ? <span className={frist.spaet ? 'spaet' : undefined}>{frist.text}</span> : null}
-          {it.wer === 'delegieren' && it.delegieren_an ? <span>an {it.delegieren_an}</span> : null}
+    <li className={'az task' + (big ? ' lead' : '') + (done ? ' done' : '') + (leaving ? ' leaving' : '')}>
+      <div className="az-kopf">
+        {onToggle ? <button type="button" className="az-haken" aria-pressed={done} aria-label={done ? 'Wieder öffnen' : 'Erledigt'} onClick={onToggle}>{Icon.check}</button> : null}
+        <div className="az-text">
+          <Link href={`/eintrag/${it.id}${from ? `?von=${from}` : ''}`} className="az-titel ttitle">{taskTitle(it)}</Link>
+          {frist || (it.wer === 'delegieren' && it.delegieren_an) ? (
+            <div className="tmeta">
+              {frist ? <span className={frist.spaet ? 'spaet' : undefined}>{frist.text}</span> : null}
+              {it.wer === 'delegieren' && it.delegieren_an ? <span>an {it.delegieren_an}</span> : null}
+            </div>
+          ) : null}
         </div>
-        {children ? <div className="tact">{children}</div> : null}
       </div>
+      {children ? <div className="az-fuss">{children}</div> : null}
     </li>
   );
 }

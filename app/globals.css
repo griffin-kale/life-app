@@ -1876,6 +1876,78 @@ button.az-uhr { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; bac
 .fo.zieht .fo-paraphe { animation: fo-ziehen 620ms cubic-bezier(.45, .05, .3, 1) forwards; }
 @keyframes fo-ziehen { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .fo.zieht .fo-paraphe { animation: none; stroke-dashoffset: 0; } .hz-pfeil, .kn, .az-knopf { transition: none; } }
+/* Sechs Regeln überall (0.35): gleiche linke Kante, ein Titel, ruhige Flächen, dieselbe Zeile */
+@media (min-width: 768px) {
+  .wrap:not(.breit):not(:has(.ruhekarte)) { margin-left: max(0px, calc(50% - 570px)); margin-right: auto; }
+}
+.title { font-size: min(2rem, 8.2vw); line-height: 1.05; }
+.title i { display: none; }
+.head .eyebrow { order: 2; margin-top: 4px; font-size: .875rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.glabel, .gnote { padding-inline: 0; }
+.glabel { font-weight: 500; color: var(--faint); }
+.group, .capture, .meilenstein, .kachel { box-shadow: none; }
+.group { border: 1px solid var(--line); border-radius: 12px; }
+
+/* Umschalter und Filter: leise, der Stand ist eine Stufe heller statt gefüllt */
+.plan-um { display: flex; gap: 4px; padding: 0; max-width: none; background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+.plan-um a, .plan-um button { min-height: 40px; padding: 0 12px; margin-bottom: -1px; border-radius: 0; border-bottom: 2px solid transparent; font-weight: 400; background: none; }
+.plan-um a[aria-current='page'], .plan-um button[aria-current='page'] { background: none; color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+.filters button { min-height: 32px; padding: 0 12px; border-radius: 8px; background: none; border: 1px solid var(--line); font-weight: 400; }
+.filters button[aria-pressed="true"] { background: var(--press); border-color: var(--hair); color: var(--ink); font-weight: 500; }
+.searchbox .search { border-radius: 8px; }
+
+/* Aufgabenzeile in Plan, Abschluss und Listen: dieselbe Form wie auf Heute */
+.tasks.group { display: grid; gap: 8px; background: none; border: 0; border-radius: 0; overflow: visible; }
+.az.task { display: flex; grid-template-columns: none; padding: 8px 8px 8px 20px; }
+.az.task::before, .az.task + .az.task::before { top: 12px; bottom: 12px; left: 8px; right: auto; width: 3px; border-top: 0; }
+.az .ttitle { padding: 0; line-height: 1.3; }
+.az-haken[aria-pressed="true"], .az.done .az-haken, .az.leaving .az-haken { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.az.done .az-titel { color: var(--faint); text-decoration: line-through; }
+.az-fuss .chipbtn, .az-weg { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--muted); font-size: .8125rem; font-weight: 400; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; white-space: nowrap; }
+.az-fuss .chipbtn.danger { color: var(--bad); background: none; }
+.az-fuss .chipbtn.set { color: var(--ink); border-color: var(--hair); background: none; }
+.az-fuss:has(.chipbtn), .az-fuss:has(.az-weg) { gap: 8px; padding-right: 8px; }
+@media (hover: hover) { .az-weg:hover, .az-fuss .chipbtn:hover { color: var(--ink); border-color: var(--hair); } }
+.ws-banner.az { box-shadow: none; border-radius: 12px; padding: 8px 16px 8px 20px; }
+.ws-banner.az { background: var(--panel); color: var(--ink); }
+.ws-banner.az span { display: inline; flex: none; }
+.ws-banner.az .az-titel { flex: 1; }
+.ws-banner.az svg { width: 14px; height: 14px; }
+.az-fest { margin-bottom: -12px; }
+
+/* Festhalten als erste Zeile */
+.az-fest { flex-wrap: nowrap; padding-right: 16px; border-style: dashed; background: none; }
+.az-fest::before { display: none; }
+.az-fest:focus-within { border-style: solid; border-color: var(--hair); }
+.az-plus { width: 28px; height: 28px; flex: none; display: grid; place-items: center; color: var(--faint); margin-left: -8px; }
+.az-plus svg { width: 16px; height: 16px; }
+.az-fest input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; outline: none; }
+.az-fest input::placeholder { color: var(--faint); }
+.az-fest kbd { padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); font: 500 .6875rem var(--sans); color: var(--faint); }
+@media (max-width: 767px) { .az-fest kbd { display: none; } .az-fest { padding-right: 12px; } }
+
+/* Leben: sechs Bereiche als Zeilen, rechts der Kompass */
+.lb-konto .lb-kopf { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; gap: 4px 12px; color: var(--ink); text-decoration: none; min-height: 40px; align-content: center; }
+.lb-konto .ck-name { color: var(--ink); font-size: 1rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.lb-konto .lb-text { font-size: .875rem; color: var(--muted); line-height: 1.35; }
+.lb-kompass { display: grid; gap: 12px; justify-items: start; color: var(--ink); text-decoration: none; }
+@media (max-width: 767px) { .lb-konto .lb-kopf { grid-template-columns: minmax(0, 1fr); } .lb-konto .az-fuss { padding-left: 0; padding-bottom: 4px; } }
+
+/* Die Aufgabe als eigene Ebene: links der Inhalt, rechts die Angaben */
+.ed-links, .ed-rechts { display: contents; }
+.eb { position: fixed; z-index: 50; top: 50%; left: 50%; width: min(1040px, calc(100vw - 64px)); max-height: min(760px, calc(100dvh - 64px)); transform: translate(-50%, -50%); display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; animation: eb-rein 220ms var(--ease-out); }
+@keyframes eb-rein { from { opacity: 0; transform: translate(-50%, -49%) scale(.985); } }
+.eb-kopf { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 8px 0 24px; border-bottom: 1px solid var(--line); font-size: .8125rem; font-weight: 500; color: var(--faint); }
+.eb .ed-ebene { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; min-height: 0; overflow: hidden; }
+.eb .ed-links, .eb .ed-rechts { display: grid; gap: 24px; align-content: start; padding: 24px; min-width: 0; overflow-y: auto; }
+.eb .ed-rechts { border-left: 1px solid var(--line); background: rgb(var(--tint-rgb) / .03); }
+.eb .ed-links .big { font: 500 1.5rem/1.25 var(--sans); letter-spacing: -.01em; margin: 0; }
+.eb .ed-links .group { border: 0; background: none; border-radius: 0; }
+.eb .ed-links .group.pad { padding: 0; }
+.eb .ed-rechts .group { background: none; }
+.eb .ed-ebene > .loading, .eb .ed-ebene > .err { padding: 24px; }
+@media (prefers-reduced-motion: reduce) { .eb { animation: none; } }
+
 /* Claude-Schlüssel unter Einstellungen (0.34.1) */
 .cs { display: grid; gap: 10px; justify-items: start; margin-bottom: 8px; }
 .cs-form { display: grid; gap: 10px; width: 100%; }

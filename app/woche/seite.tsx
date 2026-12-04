@@ -110,16 +110,13 @@ export function WocheSeite({ teil }: { teil?: string }) {
     <main className={'wrap' + (teil ? '' : ' breit')}>
       <TopBar title={teil ? TEILE[teil] : 'Plan'} back={teil ? { label: 'Plan', href: '/woche' } : undefined} profil={!teil} />
       <header className="head">
+        <h1 className="title">{teil ? TEILE[teil] : 'Plan'}</h1>
         <span className="eyebrow">KW {kw()}{st && !teil ? ` · ${st.erledigtWoche} erledigt` : ''}</span>
-        <h1 className="title">{teil ? TEILE[teil] : 'Plan'}<i>.</i></h1>
       </header>
       {!teil ? <PlanUmschalter an="woche" /> : null}
 
       {!teil && ws?.offen ? (
-        <Link href="/wochenstart" className="ws-banner">
-          <span><b>Wochenrückblick</b><small>Zehn Minuten</small></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-        </Link>
+        <Link href="/wochenstart" className="az az-ritual ws-banner"><span className="az-titel">Wochenrückblick</span><span className="az-uhr">10 Min</span>{Icon.chevronRight}</Link>
       ) : null}
 
       {!teil && fokus.length ? (

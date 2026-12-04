@@ -14,8 +14,17 @@ Ein Rahmen, Heute als Übersicht, Fokus als eigener Bildschirm (Peter, 4.12.2026
 - **Fraunces nur noch für Seitentitel.** Alles andere läuft in der Systemschrift.
 - Weg von Heute: Projektring, Coach-Leiste, drei Spalten, „Nach vorn“ (jede Zeile lässt sich direkt beginnen).
 
+- **Festhalten als erste Zeile auf Heute:** eine stille Eingabezeile über der Liste. N springt auf dem Mac hinein, Enter hält fest.
+- **Die Aufgabe als eigene Ebene:** Auf Mac und iPad öffnet der Titel die Aufgabe über Heute. Links Titel, nächster Schritt und Eintrag, rechts Stapel, Ziel, Projekt, erfasste Zeit, Einordnung und Löschen. Escape schließt. Auf dem iPhone bleibt es die eigene Seite.
+- **Plan, Leben und Logbuch nach denselben Regeln:** Titel links oben, die Zusatzzeile leise darunter, dieselbe linke Kante auf allen Seiten. Plan zeigt Aufgaben in derselben Zeile wie Heute, der Wochenrückblick ist eine Zeile statt eines Banners, der Umschalter Woche · Projekte · Saison ist eine leise Reihe. Leben zeigt die sechs Bereiche als Zeilen, rechts den Kompass. Im Logbuch sind die Filter umrandet statt gefüllt.
+- Karten tragen eine feine Linie statt Schatten. Der Punkt hinter den Seitentiteln entfällt.
+
+### Neu
+- `GET /api/items/[id]` liefert `zeit_min`: die erfasste Zeit aller Fokusblöcke und Stoppuhren dieser Aufgabe.
+
 ### Offen
-- Plan, Leben und Logbuch tragen noch ihre alten Karten und Breiten. Die gemeinsame Aufgabenzeile und die linke Kante kommen dort als nächster Schritt.
+- Unterseiten (Körper, Geld, Menschen, Saison, Projekte, Kompass, Einstellungen) haben Titel, Kante und Flächen übernommen, ihre Inhalte sind noch nicht einzeln durchgegangen.
+- Die Aufgabe lässt sich in der Ebene noch nicht umbenennen, Notizen und Wiederholungen gibt es nicht.
 
 ## [0.34.2] – 2026-12-04
 
