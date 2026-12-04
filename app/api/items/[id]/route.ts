@@ -6,7 +6,7 @@ import { getSetting } from '@/lib/db';
 import { begrenzt } from '@/lib/ratelimit';
 import { mitNutzer } from '@/lib/sitzung';
 import { zieleText } from '@/lib/saison';
-import { bewegen, zuordnen } from '@/lib/projekte';
+import { DAUER, bewegen, zuordnen } from '@/lib/projekte';
 import { oeffentlich } from '@/lib/fehler';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -17,7 +17,10 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const { id } = await params; if (!UUID.test(id)) return NextResponse.json({ error: 'nicht gefunden' }, { status: 404 });
   await ensureSchema();
   const [item] = await sql<Item[]>`select * from items where id = ${id} and user_id = ${uid}`;
-  return item ? NextResponse.json(item) : NextResponse.json({ error: 'nicht gefunden' }, { status: 404 });
+  if (!item) return NextResponse.json({ error: 'nicht gefunden' }, { status: 404 });
+  // Erfasste Zeit (0.35): Summe aller Fokusblöcke und Stoppuhren dieser Aufgabe
+  const [z] = await sql<{ min: number }[]>`select coalesce(sum(${sql.unsafe(DAUER)}), 0)::int as min from fokus_bloecke where user_id = ${uid} and item_id = ${id}`;
+  return NextResponse.json({ ...item, projekt_id: item.projekt_id ? Number(item.projekt_id) : null, zeit_min: z?.min ?? 0 });
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {

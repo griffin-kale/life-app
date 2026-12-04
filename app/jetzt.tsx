@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { Icon, api, fTime, taskTitle, type FokusBlock, type Item } from './ui';
 import { EnergieChips, WennChip } from './wenn';
 import { PROJEKT_FARBE } from './projekt-teile';
-import { Ring } from './ringe';
-import { FOKUS_LANG_MIN, dauer, stoppuhrSek, tagesSollMin, uhrLang, warteschlange } from '@/lib/projekte-regeln';
+import { FOKUS_LANG_MIN, dauer, stoppuhrSek, uhrLang, warteschlange } from '@/lib/projekte-regeln';
 
 type P = { id: number; name: string; stunden: number; minWoche: number };
 /** Stunden mit einer Nachkommastelle: „1,5“, „0“. */
-const stunden = (min: number) => String(Math.round(min / 6) / 10).replace('.', ',');
+export const stunden = (min: number) => String(Math.round(min / 6) / 10).replace('.', ',');
+const farbe = (aktive: number[], id: number | null | undefined) => { const i = id ? aktive.indexOf(id) : -1; return i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)'; };
+const ruhig = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tippt = (t: EventTarget | null) => { const e = t as HTMLElement | null; return !!e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || e.isContentEditable); };
 
 /** Sekundentakt mit der Uhr des Servers, damit die Stoppuhr auch nach dem Schlafen des iPhones stimmt. */
 function useUhr(server: number | undefined, an: boolean): number {
@@ -20,40 +22,52 @@ function useUhr(server: number | undefined, an: boolean): number {
   return jetzt + versatz;
 }
 
+/** Die Paraphe, die beim Abzeichnen im Fokus mit Tinte gezogen wird: Lifes eigener Moment. */
+const PARAPHE = 'M6 46 C 14 18, 26 10, 24 30 C 22 46, 30 50, 38 34 C 44 22, 50 22, 50 34 C 50 44, 58 44, 66 30 C 72 20, 80 18, 82 30 C 84 40, 96 40, 112 26 C 120 19, 132 17, 144 20';
+const haken = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg>;
+const mehr = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="18" cy="12" r="1.5" /></svg>;
+const zurueck = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>;
+
 /**
- * Heute nach Richtung B „Nur das Jetzt“ (Weniger gleichzeitig, 0.34, Peter 3.12.2026): eine Aufgabe mit Stoppuhr, Los und Fertig.
- * Fertig holt die nächste aus der Warteschlange: Projektaufgaben zuerst, dann Nebenbei. Der Rest des Tages liegt hinter „Tag“.
+ * Heute als Übersicht, Fokus als eigener Bildschirm (0.35, Peter 4.12.2026, nach dem Vergleich mit Quest).
+ * Die Liste zeigt die Aufgaben des Tages als gleiche Zeilen: Projektaufgaben zuerst, dann Nebenbei.
+ * Beginnen startet die Stoppuhr und öffnet den Fokus: Projekt, Aufgabe, große Zeit, Pause und Abzeichnen. Sonst nichts.
  * Niklas Steenfatt: nur die Aufgabe sichtbar, die gerade dran ist; Zeit messen; „es dauert, so lange es dauert“.
  */
-export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, sortiertAm, ohneTag, onNeuLaden, onSpaeter, onVor, onWenn, onFehler, onNeuSortieren }: {
-  /** Mac: der Tag steht in der Mittelspalte (TagSpalte), nicht hinter „Tag“ */
-  ohneTag?: boolean;
-  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; engpass: React.ReactNode; laeuft: boolean; sortiertAm: string | null;
-  onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onVor: (it: Item) => void; onWenn: (it: Item, w: string) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
+export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm, rituale, onNeuLaden, onSpaeter, onWenn, onFehler, onNeuSortieren }: {
+  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; laeuft: boolean; sortiertAm: string | null;
+  /** Check-ins und Wochenrückblick stehen als erste Zeilen in derselben Form */
+  rituale: { href: string; name: string; dauer: string }[];
+  onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onWenn: (it: Item, w: string) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [menue, setMenue] = useState(false);
+  const [menue, setMenue] = useState<Item | null>(null);
+  const [uebersicht, setUebersicht] = useState(false);
+  const [zieht, setZieht] = useState(false);
+  const [fertigText, setFertigText] = useState<string | null>(null);
+  const uhr = block?.stoppuhr ? block : null;
+  const now = useUhr(server, !!uhr && !uhr.pausiert);
+  const aktive = projekte.map((p) => p.id);
+  const schlange = warteschlange(jetzt.filter((i) => i.status !== 'erledigt'), aktive, uhr ? uhr.itemId : null);
+  const dran = uhr ? schlange.find((i) => i.id === uhr.itemId) ?? null : null;
+  const sek = uhr ? stoppuhrSek(uhr, now) : 0;
+  const fokusOffen = !!dran && !uebersicht;
+  const name = (it: Item) => (it.projekt_id ? projekte.find((p) => p.id === it.projekt_id)?.name : null) ?? 'Nebenbei';
+  useEffect(() => { if (!fertigText) return; const t = setTimeout(() => setFertigText(null), 4000); return () => clearTimeout(t); }, [fertigText]);
   useEffect(() => {
-    if (!menue) return;
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenue(false); };
+    if (!menue && !fokusOffen) return;
+    const f = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menue) setMenue(null);
+      else if (fokusOffen && !tippt(e.target) && (e.key === 'Escape' || e.key === 'h' || e.key === 'H')) setUebersicht(true);
+    };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [menue]);
-  const [tag, setTag] = useState(false);
-  const [fertigText, setFertigText] = useState<string | null>(null);
-  const uhrLaeuft = !!block?.stoppuhr && !block.pausiert;
-  const now = useUhr(server, uhrLaeuft);
-  const aktive = projekte.map((p) => p.id);
-  const offen = jetzt.filter((i) => i.status !== 'erledigt');
-  const schlange = warteschlange(offen, aktive, block?.stoppuhr ? block.itemId : null);
-  const eins = schlange[0] ?? null;
-  const danach = schlange.slice(1);
-  const meinBlock = block?.stoppuhr && eins && block.itemId === eins.id ? block : null;
-  const fremderBlock = block && !meinBlock ? block : null;
-  const sek = meinBlock ? stoppuhrSek(meinBlock, now) : 0;
-  const pIndex = eins?.projekt_id ? aktive.indexOf(eins.projekt_id) : -1;
-  const projekt = pIndex >= 0 ? projekte[pIndex] : null;
-  useEffect(() => { if (!fertigText) return; const t = setTimeout(() => setFertigText(null), 2600); return () => clearTimeout(t); }, [fertigText]);
+  }, [menue, fokusOffen]);
+  useEffect(() => {
+    if (!fokusOffen) return;
+    const alt = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = alt; };
+  }, [fokusOffen]);
 
   async function fokus(body: Record<string, unknown>) {
     setBusy(true);
@@ -61,108 +75,116 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, so
     catch (e) { onFehler((e as Error).message); return null; }
     finally { await onNeuLaden().catch(() => {}); setBusy(false); }
   }
-  async function fertig() {
-    if (!eins) return;
-    const titel = taskTitle(eins);
-    if (meinBlock) {
-      const r = await fokus({ aktion: 'uhr-ende', id: meinBlock.id, erledigt: true });
-      if (r) setFertigText(`${titel} · ${dauer(r.minuten ?? 0)}`);
-      return;
-    }
+  async function beginnen(it: Item) { setUebersicht(false); await fokus({ aktion: 'uhr-start', itemId: it.id }); }
+  /** Im Fokus läuft die Paraphe, während Life speichert. Erst wenn beides fertig ist, geht es zurück zur Übersicht. */
+  async function abzeichnen(it: Item, mitParaphe: boolean) {
+    if (busy) return;
+    const titel = taskTitle(it);
     setBusy(true);
-    try { await api(`/api/items/${eins.id}`, { method: 'PATCH', body: JSON.stringify({ erledigt: true }) }); setFertigText(titel); }
-    catch (e) { onFehler((e as Error).message); }
-    finally { await onNeuLaden().catch(() => {}); setBusy(false); }
+    const bewegt = mitParaphe && !ruhig();
+    if (bewegt) { setZieht(true); try { navigator.vibrate?.(10); } catch { /* iOS kennt kein vibrate */ } }
+    const warten = new Promise((r) => setTimeout(r, bewegt ? 750 : 0));
+    try {
+      if (uhr && uhr.itemId === it.id) {
+        const r = await api<{ minuten?: number }>('/api/fokus', { method: 'POST', body: JSON.stringify({ aktion: 'uhr-ende', id: uhr.id, erledigt: true }) });
+        setFertigText(`${titel} abgezeichnet · ${dauer(r.minuten ?? 0)}`);
+      } else {
+        await api(`/api/items/${it.id}`, { method: 'PATCH', body: JSON.stringify({ erledigt: true }) });
+        setFertigText(`${titel} abgezeichnet`);
+      }
+      await warten;
+    } catch (e) { onFehler((e as Error).message); }
+    finally { await onNeuLaden().catch(() => {}); setZieht(false); setBusy(false); }
   }
 
   return (
-    <section className="jz" aria-label="Jetzt">
-      <div className="jz-oben">
-        {engpass}
-        {projekte.length ? (
-          <Link href="/projekte" className="jz-projekte" aria-label="Projekte diese Woche">
-            {projekte.map((p, i) => <span key={p.id} style={{ '--pj': PROJEKT_FARBE[i % 3] } as React.CSSProperties}><i />{p.name} <b>{stunden(p.minWoche)}/{String(p.stunden).replace('.', ',')} h</b></span>)}
-          </Link>
-        ) : <Link href="/projekte" className="jz-projekte leer">Drei Projekte festlegen {Icon.chevronRight}</Link>}
-      </div>
-
-      {fertigText ? <p className="jz-geschafft" role="status">{Icon.check} {fertigText}</p> : null}
-
-      {eins ? (
-        <div className={'jz-karte' + (meinBlock ? ' laeuft' : '')} style={{ '--pj': projekt ? PROJEKT_FARBE[pIndex % 3] : 'var(--faint)' } as React.CSSProperties}>
-          <div className="jz-kopf"><span>{projekt ? projekt.name : 'Nebenbei'}</span>{projekt ? <span>{dauer(projekt.minWoche)} von {String(projekt.stunden).replace('.', ',')} h</span> : null}</div>
-          <h2 className="jz-titel"><Link href={`/eintrag/${eins.id}`}>{taskTitle(eins)}</Link></h2>
-          {eins.wenn ? <p className="es-wenn">{eins.wenn}</p> : null}
-          <div className="jz-uhr" aria-live="off" aria-label={meinBlock ? `Stoppuhr ${uhrLang(sek)}` : 'Stoppuhr steht'}>{uhrLang(sek)}</div>
-          <p className="jz-sub">{meinBlock?.pausiert ? 'Pause · die Zeit zählt nicht' : meinBlock ? 'Läuft · es dauert, so lange es dauert' : 'Stoppuhr · startet mit Los'}</p>
-          {meinBlock && sek >= FOKUS_LANG_MIN * 60 && !meinBlock.pausiert ? <p className="jz-hinweis">Seit {dauer(sek / 60)} am Stück. Zeit für eine Pause, dann zurück zum Plan.</p> : null}
-          {fremderBlock ? <p className="jz-hinweis">Ein Fokusblock läuft schon. <Link href="/fokus">Zum Fokus</Link></p> : null}
-          <div className="jz-knoepfe">
-            {meinBlock
-              ? <button type="button" className="btn" disabled={busy} onClick={() => fokus({ aktion: 'uhr-pause', id: meinBlock.id, pause: !meinBlock.pausiert })}>{meinBlock.pausiert ? <>{Icon.play} Weiter</> : <>{Icon.pause} Pause</>}</button>
-              : <button type="button" className="btn primary" disabled={busy || !!fremderBlock} onClick={() => fokus({ aktion: 'uhr-start', itemId: eins.id })}>{Icon.play} Los</button>}
-            <button type="button" className="btn jz-fertig" disabled={busy} onClick={fertig}>{Icon.check} Fertig</button>
-          </div>
-          <button type="button" className="linkbtn jz-spaeter" aria-haspopup="dialog" onClick={() => setMenue(true)}>Mehr zu dieser Aufgabe</button>
-        </div>
-      ) : (
-        <div className="jz-karte leer">
+    <section className="hl" aria-label="Aufgaben heute">
+      <p className="sr-only hl-status" role="status">{fertigText ?? ''}</p>
+      <ol className="hl-liste">
+        {rituale.map((r) => (
+          <li key={r.href}><Link href={r.href} className="az az-ritual"><span className="az-titel">{r.name}</span><span className="az-uhr">{r.dauer}</span>{Icon.chevronRight}</Link></li>
+        ))}
+        {schlange.map((it) => {
+          const meins = uhr?.itemId === it.id ? uhr : null;
+          const titel = taskTitle(it);
+          return (
+            <li key={it.id} className={'az' + (meins ? ' laeuft' : '')} style={{ '--pj': farbe(aktive, it.projekt_id) } as React.CSSProperties}>
+              <div className="az-kopf">
+                <button type="button" className="az-haken" disabled={busy} aria-label={`Abzeichnen: ${titel}`} onClick={() => abzeichnen(it, false)}>{haken}</button>
+                <span className="az-text"><Link href={`/eintrag/${it.id}`} className="az-titel">{titel}</Link>{it.wenn ? <span className="es-wenn">{it.wenn}</span> : null}</span>
+              </div>
+              <div className="az-fuss">
+                <span className="az-chip"><i aria-hidden="true" />{name(it)}</span>
+                {meins ? <>
+                  <button type="button" className="az-uhr an" aria-label={`Fokus öffnen: ${titel}`} onClick={() => setUebersicht(false)}>{uhrLang(sek)}{meins.pausiert ? ' · Pause' : ''}</button>
+                  <button type="button" className="az-knopf" disabled={busy} aria-label={meins.pausiert ? `Weiter: ${titel}` : `Pause: ${titel}`} onClick={() => fokus({ aktion: 'uhr-pause', id: meins.id, pause: !meins.pausiert })}>{meins.pausiert ? Icon.play : Icon.pause}</button>
+                </> : <button type="button" className="az-knopf" disabled={busy || !!block} aria-label={`Beginnen: ${titel}`} onClick={() => beginnen(it)}>{Icon.play}</button>}
+                <button type="button" className="az-knopf still" aria-label={`Mehr: ${titel}`} aria-haspopup="dialog" onClick={() => setMenue(it)}>{mehr}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {!schlange.length ? (
+        <div className="hl-leer">
           {laeuft ? <p className="note working">Claude legt die Reihenfolge für heute fest …</p>
-            : <><p className="muted">{jetzt.length ? 'Alles für heute erledigt.' : 'Für heute ist nichts gesetzt.'}</p><button type="button" className="linkbtn" onClick={onNeuSortieren}>Neu sortieren</button></>}
+            : <><p>{jetzt.length ? 'Alles abgezeichnet.' : 'Für heute ist nichts gesetzt.'}</p><button type="button" className="linkbtn" onClick={onNeuSortieren}>Neu sortieren</button></>}
         </div>
-      )}
+      ) : null}
+      {block && !uhr ? <p className="hl-hinweis">Ein Fokusblock läuft schon. <Link href="/fokus">Zum Fokus</Link></p> : null}
 
-      {menue && eins ? <>
-        <button type="button" className="blatt-scrim" aria-label="Schließen" onClick={() => setMenue(false)} />
+      {menue ? <>
+        <button type="button" className="blatt-scrim" aria-label="Schließen" onClick={() => setMenue(null)} />
         <div className="blatt es-blatt" role="dialog" aria-modal="true" aria-label="Mehr zu dieser Aufgabe">
           <span className="blatt-griff" aria-hidden="true" />
-          <h2 className="blatt-titel">{taskTitle(eins)}</h2>
+          <h2 className="blatt-titel">{taskTitle(menue)}</h2>
           <div className="es-aktionen">
-            {!meinBlock ? <button type="button" className="chipbtn" onClick={() => { setMenue(false); onSpaeter(eins); }}>Nicht heute</button> : null}
-            <WennChip aufgabe={taskTitle(eins)} wert={eins.wenn} onSetzen={(w) => onWenn(eins, w)} />
-            {!block ? <Link href={`/fokus?item=${eins.id}`} className="chipbtn">{Icon.play}Fokusblock mit Musik</Link> : null}
+            {uhr?.itemId !== menue.id ? <button type="button" className="chipbtn" onClick={() => { const it = menue; setMenue(null); onSpaeter(it); }}>Nicht heute</button> : null}
+            <WennChip aufgabe={taskTitle(menue)} wert={menue.wenn} onSetzen={(w) => onWenn(menue, w)} />
+            {!block ? <Link href={`/fokus?item=${menue.id}`} className="chipbtn">{Icon.play}Fokusblock mit Musik</Link> : null}
           </div>
           <p className="gnote flush">
             {laeuft ? <span className="working">Claude sortiert …</span> : sortiertAm ? `Sortiert um ${fTime(sortiertAm)}` : 'Noch nicht sortiert'}
-            {' · '}<button type="button" className="linkbtn" onClick={() => { setMenue(false); onNeuSortieren(); }} disabled={laeuft}>Neu sortieren</button>
+            {' · '}<button type="button" className="linkbtn" onClick={() => { setMenue(null); onNeuSortieren(); }} disabled={laeuft}>Neu sortieren</button>
           </p>
         </div>
       </> : null}
 
-      {danach.length && !ohneTag ? (
-        <button type="button" className="jz-danach" aria-expanded={tag} onClick={() => setTag(!tag)}>
-          <span>Danach: {taskTitle(danach[0])}{danach.length > 1 ? ` · noch ${danach.length}` : ''}</span><span className="jz-tag">Tag {Icon.chevronRight}</span>
-        </button>
-      ) : null}
-      {tag && danach.length && !ohneTag ? (
-        <ol className="jz-liste group">
-          {danach.map((it) => {
-            const i = it.projekt_id ? aktive.indexOf(it.projekt_id) : -1;
-            return <li key={it.id} style={{ '--pj': i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)' } as React.CSSProperties}><i /><span>{taskTitle(it)}</span>{i < 0 ? <small>Nebenbei</small> : null}
-              {!meinBlock ? <button type="button" className="chipbtn" aria-label={`Nach vorn: ${taskTitle(it)}`} onClick={() => onVor(it)}>{Icon.up}</button> : null}</li>;
-          })}
-          <li className="jz-ganz"><Link href="/woche#liste">Ganze Liste {Icon.chevronRight}</Link></li>
-        </ol>
+      {fokusOffen && dran && uhr ? (
+        <div className={'fo' + (zieht ? ' zieht' : '')} role="dialog" aria-modal="true" aria-label="Fokus" style={{ '--pj': farbe(aktive, dran.projekt_id) } as React.CSSProperties}>
+          <button type="button" className="fo-zurueck" aria-label="Zur Übersicht" onClick={() => setUebersicht(true)}>{zurueck}</button>
+          <div className="fo-mitte">
+            <span className="fo-chip"><i aria-hidden="true" />{name(dran)}</span>
+            <h2 className="fo-titel">{taskTitle(dran)}</h2>
+            {dran.wenn ? <p className="fo-wenn">{dran.wenn}</p> : null}
+            <div className="fo-uhr" role="timer" aria-label={`Stoppuhr ${uhrLang(sek)}`}>{uhrLang(sek)}</div>
+            <p className="fo-stand">{uhr.pausiert ? 'Pause' : 'läuft'}{!uhr.pausiert && sek >= FOKUS_LANG_MIN * 60 ? ` · seit ${dauer(sek / 60)} am Stück, Zeit für eine Pause` : ''}</p>
+            <div className="fo-knoepfe">
+              <button type="button" className="kn" disabled={busy} onClick={() => fokus({ aktion: 'uhr-pause', id: uhr.id, pause: !uhr.pausiert })}>{uhr.pausiert ? <>{Icon.play}Weiter</> : <>{Icon.pause}Pause</>}</button>
+              <button type="button" className="kn voll" disabled={busy} onClick={() => abzeichnen(dran, true)}>{haken}Abzeichnen</button>
+            </div>
+            <svg className="fo-paraphe" viewBox="0 0 150 60" aria-hidden="true"><path d={PARAPHE} /></svg>
+          </div>
+        </div>
       ) : null}
     </section>
   );
 }
 
-/** Done-Liste statt To-do-Liste: was heute geschafft ist, mit der echten Zeit. */
-export function ErledigtZeit({ items, zeiten, onEnergie }: { items: Item[]; zeiten: Record<string, number>; onEnergie: (it: Item, n: number) => void }) {
+/** Done-Liste statt To-do-Liste: was heute abgezeichnet ist, mit der echten Zeit, in derselben Zeilenform. */
+export function ErledigtZeit({ items, zeiten, projekte, onEnergie }: { items: Item[]; zeiten: Record<string, number>; projekte: P[]; onEnergie: (it: Item, n: number) => void }) {
   const [offen, setOffen] = useState<string | null>(null);
   if (!items.length) return null;
-  const summe = items.reduce((a, i) => a + (zeiten[i.id] ?? 0), 0);
-  const gemessen = items.some((i) => i.id in zeiten);
+  const aktive = projekte.map((p) => p.id);
   const zeit = (m: number) => (m < 1 ? 'unter 1 Min' : dauer(m));
   return (
-    <section className="gsec" aria-label="Erledigt heute">
-      <div className="li-kopf"><h2 className="glabel">Erledigt heute</h2><span className="li-stand">{items.length}{gemessen ? ` · ${zeit(summe)}` : ''}</span></div>
-      <ul className="jz-erledigt group">
+    <section className="hl" aria-label="Erledigt heute">
+      <h2 className="hl-label">Abgezeichnet <span className="li-stand">{items.length}</span></h2>
+      <ul className="hl-liste">
         {items.map((i) => (
-          <li key={i.id}>
-            <button type="button" className="jz-erl-zeile" aria-expanded={offen === i.id} onClick={() => setOffen(offen === i.id ? null : i.id)}>
-              <span>{taskTitle(i)}</span>{i.id in zeiten ? <b>{zeit(zeiten[i.id])}</b> : null}
+          <li key={i.id} className="az fertig" style={{ '--pj': farbe(aktive, i.projekt_id) } as React.CSSProperties}>
+            <button type="button" className="az-erl" aria-expanded={offen === i.id} onClick={() => setOffen(offen === i.id ? null : i.id)}>
+              <span className="az-titel">{taskTitle(i)}</span>{i.id in zeiten ? <span className="az-uhr">{zeit(zeiten[i.id])}</span> : null}
             </button>
             {offen === i.id ? <EnergieChips wert={i.energie} onSetzen={(n) => onEnergie(i, n)} /> : null}
           </li>
@@ -172,46 +194,22 @@ export function ErledigtZeit({ items, zeiten, onEnergie }: { items: Item[]; zeit
   );
 }
 
-/** Ring oben rechts: Projektstunden heute gegen ein Fünftel der Wochenstunden. Nebenbei zählt nicht. */
-export function ProjektRing({ min, projekte }: { min: number | undefined; projekte: P[] | undefined }) {
-  if (!projekte?.length || min === undefined) return null;
-  const soll = tagesSollMin(projekte.map((p) => p.stunden));
+/** Die drei Projekte mit ihren Wochenstunden und der Engpass. Steht auf dem Mac rechts, auf dem iPhone unter der Liste. */
+export function DieseWoche({ projekte, engpass }: { projekte: P[]; engpass: React.ReactNode }) {
   return (
-    <span className="jz-ring" title="Projektzeit heute">
-      <Ring wert={soll ? min / soll : null} farbe="var(--ok)" groesse={46} dicke={6} label={`${dauer(min)} Projektzeit von ${dauer(soll)} heute`} />
-      <b>{dauer(min)}</b>
-    </span>
-  );
-}
-
-/**
- * Mac (0.34.1): Die Mittelspalte zeigt den Tag offen, Danach in Reihenfolge und Erledigt mit Zeit.
- * So bleibt sie nie leer, und auf dem großen Bildschirm muss niemand „Tag“ aufklappen.
- */
-export function TagSpalte({ jetzt, projekte, block, erledigt, zeiten, onVor, onEnergie }: {
-  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; erledigt: Item[]; zeiten: Record<string, number>;
-  onVor: (it: Item) => void; onEnergie: (it: Item, n: number) => void;
-}) {
-  const aktive = projekte.map((p) => p.id);
-  const danach = warteschlange(jetzt.filter((i) => i.status !== 'erledigt'), aktive, block?.stoppuhr ? block.itemId : null).slice(1);
-  const laeuft = !!block?.stoppuhr;
-  return (
-    <>
-      <section className="gsec" aria-label="Danach">
-        <div className="li-kopf"><h2 className="glabel">Danach</h2><span className="li-stand">{danach.length || ''}</span></div>
-        {danach.length ? (
-          <ol className="jz-liste group">
-            {danach.map((it) => {
-              const i = it.projekt_id ? aktive.indexOf(it.projekt_id) : -1;
-              return <li key={it.id} style={{ '--pj': i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)' } as React.CSSProperties}><i /><span>{taskTitle(it)}</span>{i < 0 ? <small>Nebenbei</small> : null}
-                {!laeuft ? <button type="button" className="chipbtn" aria-label={`Nach vorn: ${taskTitle(it)}`} onClick={() => onVor(it)}>{Icon.up}</button> : null}</li>;
-            })}
-            <li className="jz-ganz"><Link href="/woche#liste">Ganze Liste {Icon.chevronRight}</Link></li>
-          </ol>
-        ) : <p className="jz-leer">Danach ist für heute nichts gesetzt. <Link href="/woche#liste">Zur Liste</Link></p>}
-      </section>
-      {erledigt.length ? <ErledigtZeit items={erledigt} zeiten={zeiten} onEnergie={onEnergie} />
-        : <section className="gsec" aria-label="Erledigt heute"><div className="li-kopf"><h2 className="glabel">Erledigt heute</h2></div><p className="jz-leer">Was du heute schaffst, steht hier mit der echten Zeit.</p></section>}
-    </>
+    <section className="hw" aria-label="Projekte diese Woche">
+      <h2 className="hl-label">Diese Woche</h2>
+      {projekte.length ? (
+        <ul className="hw-projekte">
+          {projekte.map((p, i) => (
+            <li key={p.id} style={{ '--pj': PROJEKT_FARBE[i % 3], '--anteil': `${Math.min(100, (p.minWoche / Math.max(1, p.stunden * 60)) * 100)}%` } as React.CSSProperties}>
+              <i aria-hidden="true" /><span>{p.name}</span><b>{stunden(p.minWoche)} von {String(p.stunden).replace('.', ',')} h</b>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link href="/projekte" className="hw-link">{projekte.length ? 'Projekte' : 'Drei Projekte festlegen'} {Icon.chevronRight}</Link>
+      {engpass}
+    </section>
   );
 }

@@ -1,26 +1,25 @@
 'use client';
 import Link from 'next/link';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, TabBar, TopBar, api, isPending, useBreit, useToast, type Item, type Stand } from './ui';
 import { Liste } from './liste';
 import { FrageOffen } from './frage-offen';
-import { RitualKarte } from './rituale';
-import { CoachBlatt, CoachFeld, CoachInhalt, CoachLeiste, useCheckins, useCoachChat, type Spur } from './coach';
+import { CoachFeld, CoachInhalt, useCheckins, useCoachChat, type Spur } from './coach';
 import { KalenderHeute } from './kalender';
 
 import { bausteineAus, type Baustein } from '@/lib/heute-bausteine';
 import { Tagesstreifen, useCockpit } from './cockpit';
-import { SaisonHeute, Tagesring, useHunderter } from './hunderter';
-import { ErledigtZeit, JetztKarte, ProjektRing, TagSpalte } from './jetzt';
+import { SaisonHeute, useHunderter } from './hunderter';
+import { DieseWoche, ErledigtZeit, HeuteListe, stunden } from './jetzt';
+import { EintragDetail } from './eintrag/detail';
+import { tagesSollMin } from '@/lib/projekte-regeln';
 
 /**
- * Heute nach MAYA (0.33, Richtung B, Peter 23.11.2026): Kopf mit Tagesring, Check-in nur wenn fällig, die eine Sache,
- * Saison heute, Als Nächstes, Liste. Fünf Blöcke statt zehn.
- * iPad und kleiner Mac: links alles, rechts Coach mit Als Nächstes. Mac ab 1400 px: zwei Spalten plus Coach. Die Seite scrollt nicht, jede Spalte für sich (Peter, 31.10.2026).
+ * Heute als Übersicht (0.35, Peter 4.12.2026, nach dem Vergleich mit Quest): Titel mit Datum, die Aufgaben des Tages als gleiche Zeilen,
+ * darunter Abgezeichnetes mit der echten Zeit. Rechts (iPhone: darunter) die drei Projekte der Woche und der Coach.
+ * Der Fokus ist ein eigener Bildschirm in `HeuteListe`: läuft die Stoppuhr, bleibt nur die Aufgabe.
  */
-// Rechts unter dem Coach nur „Als Nächstes“ (Peter, 31.10.2026), der ganze Kalender stand dem Coach im Weg (0.33.1)
-const RECHTS: Baustein[] = ['streifen'];
-const LINKS_MAC: Baustein[] = ['fragebogen', 'jetzt', 'kalender'];
+const AUF_EBENE_ZWEI: Baustein[] = ['fragebogen', 'jetzt', 'erledigt'];
 const uhrBerlin = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 const nachZeit = (a: Item, b: Item) => (a.zeit && b.zeit ? a.zeit.localeCompare(b.zeit) : a.zeit ? -1 : b.zeit ? 1 : (a.rang ?? 99) - (b.rang ?? 99));
@@ -31,13 +30,18 @@ export default function Heute() {
   const [toast, setToast] = useToast();
   const ci = useCheckins();
   const chat = useCoachChat();
-  const [coachModus, setCoachModus] = useState<'zu' | 'feld' | 'blatt'>('zu');
+  const [coachModus, setCoachModus] = useState<'zu' | 'feld'>('zu');
+  const [coachAuf, setCoachAuf] = useState(false);
   const [wartet, setWartet] = useState<string | null>(null);
   const [coachFokus, setCoachFokus] = useState(0);
+  // Festhalten als erste Zeile der Liste (0.35): Eingabe, Enter, fertig
+  const [fest, setFest] = useState('');
+  const festFeld = useRef<HTMLInputElement>(null);
+  const ausZeile = useRef(false);
+  // Die Aufgabe als eigene Ebene (0.35): ab 1000 px öffnet der Titel sie über Heute statt als Seite
+  const [offen, setOffen] = useState<string | null>(null);
   const [bausteine, setBausteine] = useState<Baustein[]>(() => bausteineAus(null));
-  const breit = useBreit(768);
-  // Drei Spalten erst ab 1400 px: auf Peters Mac (1288 px) wurden Spalten mit 270 px zu schmal (0.33.1)
-  const mac = useBreit(1400);
+  const breit = useBreit(1000);
   useEffect(() => { api<{ bausteine: Baustein[] }>('/api/heute/bausteine').then((r) => setBausteine(bausteineAus(r.bausteine))).catch(() => {}); }, []);
   const { c: cockpit, laden: cockpitLaden } = useCockpit();
   const fehler = useCallback((m: string) => setToast(m, 'err'), [setToast]);
@@ -105,8 +109,10 @@ export default function Heute() {
       if (fertig || n > 16) {
         await Promise.all([load().catch(() => {}), chat.neuLaden().catch(() => {})]);
         setWartet(null);
-        if (it?.an_coach) setCoachModus((m) => (m === 'zu' ? m : 'blatt'));
+        if (it?.an_coach) { setCoachModus('zu'); setCoachAuf(true); }
+        else if (ausZeile.current) setToast('Festgehalten');
         else setCoachModus((m) => { if (m === 'feld') { setToast('Festgehalten'); return 'zu'; } return m; });
+        ausZeile.current = false;
         return;
       }
       setTimeout(runde, 1200);
@@ -119,9 +125,21 @@ export default function Heute() {
   const items = st?.items ?? [];
   const jetzt = items.filter((i) => i.stapel === 'jetzt').sort(nachZeit);
 
-  // Gedanke aus Schnellzugriff, Taste N oder ?festhalten=1: Coach mit Feld öffnen
-  // Auf dem Mac steht das Feld schon rechts, dort springt der Fokus hinein
-  const gedanke = useCallback(() => { if (!breit) setCoachModus('feld'); setCoachFokus((n) => n + 1); }, [breit]);
+  // Gedanke aus Schnellzugriff, Taste N oder ?festhalten=1: auf dem iPhone das kurze Feld, auf dem Mac klappt der Coach rechts auf und der Fokus springt ins Feld
+  const gedanke = useCallback(() => { if (breit) festFeld.current?.focus(); else { setCoachModus('feld'); setCoachFokus((n) => n + 1); } }, [breit]);
+  async function festhalten(e: React.FormEvent) {
+    e.preventDefault();
+    const t = fest.trim();
+    if (!t || wartet) return;
+    ausZeile.current = true;
+    if (await senden(t)) setFest(''); else ausZeile.current = false;
+  }
+  useEffect(() => {
+    if (!offen) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOffen(null); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [offen]);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('festhalten') !== '1') return;
     window.history.replaceState(null, '', '/');
@@ -137,7 +155,7 @@ export default function Heute() {
     setToast(r === 'morgen' ? 'Der Tag steht. Der Coach meldet sich gleich.' : 'Der Tag ist zu. Gute Nacht.');
   }, [setToast]);
   // „Coach“ im Schnellmenü der Mitte öffnet das Gespräch ohne Tastatur
-  useEffect(() => { const f = () => setCoachModus('blatt'); window.addEventListener('life-coach', f); return () => window.removeEventListener('life-coach', f); }, []);
+  useEffect(() => { const f = () => setCoachAuf(true); window.addEventListener('life-coach', f); return () => window.removeEventListener('life-coach', f); }, []);
   const spuren: Spur[] = [...(st?.zuletzt ?? [])].reverse()
     .map((it) => ({ id: it.id, text: it.roh || it.text, zeit: uhrBerlin(it.created_at), titel: it.titel, laeuft: isPending(it) }));
   const coachInhalt = <CoachInhalt stand={ci} chat={chat} spuren={spuren} onSenden={senden} wartet={!!wartet} fokus={coachFokus > 0 && coachModus !== 'feld'} key={coachFokus} kompakt onFehler={(m) => setToast(m, 'err')} />;
@@ -147,59 +165,84 @@ export default function Heute() {
   const engpassZeile = st?.engpass
     ? <Link href="/einstellungen" className="engpass-zeile" aria-label={`Engpass: ${st.engpass}`}>{zielscheibe}<span>{st.engpass}</span></Link>
     : st ? <Link href="/einstellungen" className="engpass-zeile leer">{zielscheibe}<span>Engpass festlegen</span>{Icon.chevronRight}</Link> : null;
-  const bloecke: Record<Baustein, React.ReactNode> = {
-    fragebogen: (
-<><RitualKarte art={ci.zeige === 'morgen' || ci.zeige === 'abend' ? ci.zeige : null} wochenrunde={!!ci.coach?.wochenstartOffen && !ci.zeige} /><FrageOffen /></>
-    ),
-    // Richtung B „Nur das Jetzt“ (0.34): eine Aufgabe, Stoppuhr, Fertig holt die nächste
-    jetzt: (
-      <div className="eins-bereich">
-        {st === null ? <div className="loading">Lädt …</div>
-          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft} sortiertAm={st.sortiertAm} ohneTag={breit && mac}
-              onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
-              onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
-        {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
-      </div>
-    ),
+  // Check-ins und Wochenrückblick stehen als erste Zeilen der Liste, in derselben Form wie Aufgaben
+  const rituale = [
+    ...(ci.zeige === 'morgen' ? [{ href: '/morgen', name: 'Morgen-Check-in', dauer: '2 Min' }] : []),
+    ...(ci.zeige === 'abend' ? [{ href: '/abschluss', name: 'Abend-Check-in', dauer: '2 Min' }] : []),
+    ...(ci.coach?.wochenstartOffen && !ci.zeige ? [{ href: '/wochenstart', name: 'Wochenrückblick', dauer: '10 Min' }] : []),
+  ];
+  const coachHat = !!(ci.coach && (ci.coach.warnungen.length || ci.coach.offen?.length));
+  const projekte = st?.projekte ?? [];
+  const heuteMin = st?.projektHeuteMin ?? 0;
+  const sollMin = tagesSollMin(projekte.map((p) => p.stunden));
+  // Bausteine, die Peter in den Einstellungen dazuschaltet, stehen unter den drei Zeilen
+  const extra: Record<Exclude<Baustein, 'fragebogen' | 'jetzt' | 'erledigt'>, React.ReactNode> = {
     saison: <SaisonHeute h={challenge} tun={challengeTun} />,
     streifen: <Tagesstreifen c={cockpit} jetzt={minuten} />,
     liste: <Liste jetzt={jetzt} eins={null} erledigtHeute={st?.erledigtHeute ?? []} zuletzt={st?.zuletzt ?? []} woche={items.filter((i) => i.stapel === 'woche').length} geparkt={items.filter((i) => i.stapel === 'geparkt').length} leaving={leaving} onToggle={toggle} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} />,
-    erledigt: <ErledigtZeit items={st?.erledigtHeute ?? []} zeiten={st?.zeiten ?? {}} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} />,
     kalender: <KalenderHeute />,
   };
-  const zeige = (liste: Baustein[]) => liste.map((b) => <Fragment key={b}>{bloecke[b]}</Fragment>);
-  const coachSpalte = <aside className="hero coach coach-panel" aria-label="Coach">{coachInhalt}</aside>;
+
+  const coach = <div className="hero coach hb-coach">{coachInhalt}</div>;
 
   return (
-    <main className={'wrap breit' + (breit ? ' heute-desk' : '')}>
+    <main className="wrap breit heute">
       <TopBar title="Heute" profil />
-      <header className="head">
-        <span className="eyebrow">{today}</span>
-        <div className="titel-zeile"><h1 className="title">Heute<i>.</i></h1>{st?.projekte?.length ? <ProjektRing min={st.projektHeuteMin} projekte={st.projekte} /> : <Tagesring h={challenge} />}</div>
+      <header className="head heute-kopf">
+        <h1 className="title"><span className="sr-only">Heute, </span>{today}</h1>
+        {projekte.length ? (
+          <p className="hk-zeit" aria-label={`${stunden(heuteMin)} Stunden Projektzeit heute von ${stunden(sollMin)}`}>
+            <b>{stunden(heuteMin)} h</b> heute
+            <span className="hk-balken" aria-hidden="true"><i style={{ width: `${Math.min(100, sollMin ? (heuteMin / sollMin) * 100 : 0)}%` }} /></span>
+          </p>
+        ) : null}
       </header>
 
-      {breit && mac ? (
-        <div className="heute-spalten drei">
-          <div className="spalte">{zeige(bausteine.filter((b) => LINKS_MAC.includes(b)))}</div>
-          <div className="spalte">
-            {st ? <TagSpalte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} erledigt={st.erledigtHeute ?? []} zeiten={st.zeiten ?? {}}
-              onVor={(it) => act(() => patch(it.id, { eineSache: true }))} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} /> : null}
-            {zeige(bausteine.filter((b) => !LINKS_MAC.includes(b) && b !== 'erledigt'))}
-          </div>
-          <div className="spalte spalte-rechts">{coachSpalte}</div>
+      <div className="heute-raster">
+        <div className="heute-links" onClickCapture={(e) => {
+          if (!breit) return;
+          const a = (e.target as HTMLElement).closest('a[href^="/eintrag/"]') as HTMLAnchorElement | null;
+          if (!a || e.metaKey || e.ctrlKey) return;
+          e.preventDefault();
+          setOffen(new URL(a.href).pathname.split('/')[2] ?? null);
+        }}>
+          <form className="az az-fest" onSubmit={festhalten}>
+            <span className="az-plus" aria-hidden="true">{Icon.plus}</span>
+            <input ref={festFeld} value={fest} onChange={(e) => setFest(e.target.value)} aria-label="Festhalten" placeholder="Festhalten" maxLength={8000} enterKeyHint="done" autoComplete="off" />
+            {wartet ? <span className="az-uhr" role="status">Claude ordnet ein …</span> : <kbd aria-hidden="true">N</kbd>}
+          </form>
+          {st === null ? <div className="loading">Lädt …</div>
+            : <HeuteListe jetzt={jetzt} projekte={projekte} block={st.block ?? null} server={st.jetzt} laeuft={st.laeuft} sortiertAm={st.sortiertAm} rituale={rituale}
+                onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
+                onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
+          {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
+          <FrageOffen />
+          {st ? <ErledigtZeit items={st.erledigtHeute ?? []} zeiten={st.zeiten ?? {}} projekte={projekte} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} /> : null}
         </div>
-      ) : breit ? (
-        <div className="heute-spalten">
-          <div className="spalte">{zeige(bausteine.filter((b) => !RECHTS.includes(b)))}</div>
-          <div className="spalte spalte-rechts">{coachSpalte}{zeige(bausteine.filter((b) => RECHTS.includes(b)))}</div>
-        </div>
-      ) : <>
-        {zeige(bausteine)}
-        <CoachLeiste stand={ci} onOeffnen={gedanke} />
-        {coachModus === 'feld' ? <CoachFeld stand={ci} onSenden={senden} wartet={!!wartet} onGespraech={() => setCoachModus('blatt')} onZu={() => setCoachModus('zu')} onFehler={(m) => setToast(m, 'err')} /> : null}
-        {coachModus === 'blatt' ? <CoachBlatt onZu={() => setCoachModus('zu')}>{coachInhalt}</CoachBlatt> : null}
-      </>}
+        <aside className="heute-rechts" aria-label="Woche und Coach">
+          {st ? <DieseWoche projekte={projekte} engpass={engpassZeile} /> : null}
+          {(
+            <div className={'hz-zeile' + (coachAuf ? ' auf' : '')}>
+              <button type="button" className="hz-knopf" aria-expanded={coachAuf} onClick={() => setCoachAuf((x) => !x)}>
+                <span className="hz-titel">Coach</span>
+                {coachHat ? <span className="hz-punkt" role="img" aria-label="Der Coach hat etwas für dich" /> : null}
+                <svg className="hz-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              {coachAuf ? coach : null}
+            </div>
+          )}
+          {bausteine.filter((b) => !AUF_EBENE_ZWEI.includes(b)).map((b) => <Fragment key={b}>{extra[b as keyof typeof extra]}</Fragment>)}
+        </aside>
+      </div>
 
+      {offen ? <>
+        <button type="button" className="blatt-scrim" aria-label="Schließen" onClick={() => setOffen(null)} />
+        <div className="eb" role="dialog" aria-modal="true" aria-label="Aufgabe">
+          <div className="eb-kopf"><span>Aufgabe</span><button type="button" className="az-knopf" aria-label="Schließen" autoFocus onClick={() => setOffen(null)}>{Icon.close}</button></div>
+          <EintragDetail key={offen} id={offen} back={{ label: 'Heute', href: '/' }} eingebettet ebene onGeaendert={() => { load().catch(() => {}); }} onWeg={() => setOffen(null)} />
+        </div>
+      </> : null}
+      {coachModus === 'feld' ? <CoachFeld stand={ci} onSenden={senden} wartet={!!wartet} onGespraech={() => { setCoachModus('zu'); setCoachAuf(true); }} onZu={() => setCoachModus('zu')} onFehler={(m) => setToast(m, 'err')} /> : null}
       {toast}
       <TabBar />
     </main>

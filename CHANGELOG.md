@@ -2,13 +2,37 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.35.0] – 2026-12-04
+
+Ein Rahmen, Heute als Übersicht, Fokus als eigener Bildschirm (Peter, 4.12.2026). Nach acht Entwürfen (B bis H) und dem Vergleich mit Quest, Bildschirm für Bildschirm: Ruhe kommt aus wenigen Regeln, die überall gelten. Lifes Farben und Zeichen bleiben.
+
+### Geändert
+- **Ein Rahmen:** Auf iPad und Mac steht oben eine Zeile mit Zeichen, Heute · Plan · Leben · Logbuch, Suche und Einstellungen. Seitenleiste, Pille und die Knöpfe Fokus und Festhalten entfallen. N hält fest, F öffnet den Fokusblock, ⌘K sucht. Auf dem iPhone bleibt die Leiste unten.
+- **Heute ist die Übersicht:** Titel mit Datum, rechts die Projektzeit von heute. Darunter die Aufgaben des Tages als gleiche Zeilen: Haken zum Abzeichnen, Titel, Projekt, Beginnen, „…“. Check-ins und der Wochenrückblick stehen als erste Zeile in derselben Form. Abgezeichnetes folgt mit der echten Zeit. Rechts (iPhone: darunter) die drei Projekte der Woche mit Engpass und der Coach zum Aufklappen.
+- **Fokus ist ein eigener Bildschirm:** Beginnen startet die Stoppuhr und zeigt nur noch Projekt, Aufgabe, die Zeit groß, Pause und Abzeichnen. H oder der Pfeil führt zur Übersicht, die Zeile läuft dort weiter. Beim Abzeichnen im Fokus zieht die Tinte eine Paraphe.
+- **Eine Akzentfarbe, ein gefüllter Knopf pro Bildschirm.** Der Lichtschein im Hintergrund entfällt.
+- **Fraunces nur noch für Seitentitel.** Alles andere läuft in der Systemschrift.
+- Weg von Heute: Projektring, Coach-Leiste, drei Spalten, „Nach vorn“ (jede Zeile lässt sich direkt beginnen).
+
+- **Festhalten als erste Zeile auf Heute:** eine stille Eingabezeile über der Liste. N springt auf dem Mac hinein, Enter hält fest.
+- **Die Aufgabe als eigene Ebene:** Auf Mac und iPad öffnet der Titel die Aufgabe über Heute. Links Titel, nächster Schritt und Eintrag, rechts Stapel, Ziel, Projekt, erfasste Zeit, Einordnung und Löschen. Escape schließt. Auf dem iPhone bleibt es die eigene Seite.
+- **Plan, Leben und Logbuch nach denselben Regeln:** Titel links oben, die Zusatzzeile leise darunter, dieselbe linke Kante auf allen Seiten. Plan zeigt Aufgaben in derselben Zeile wie Heute, der Wochenrückblick ist eine Zeile statt eines Banners, der Umschalter Woche · Projekte · Saison ist eine leise Reihe. Leben zeigt die sechs Bereiche als Zeilen, rechts den Kompass. Im Logbuch sind die Filter umrandet statt gefüllt.
+- Karten tragen eine feine Linie statt Schatten. Der Punkt hinter den Seitentiteln entfällt.
+
+### Neu
+- `GET /api/items/[id]` liefert `zeit_min`: die erfasste Zeit aller Fokusblöcke und Stoppuhren dieser Aufgabe.
+
+### Offen
+- Unterseiten (Körper, Geld, Menschen, Saison, Projekte, Kompass, Einstellungen) haben Titel, Kante und Flächen übernommen, ihre Inhalte sind noch nicht einzeln durchgegangen.
+- Die Aufgabe lässt sich in der Ebene noch nicht umbenennen, Notizen und Wiederholungen gibt es nicht.
+
 ## [0.34.2] – 2026-12-04
 
 ### Geändert
 - **Einstellungen in vier Tabs** (Peters Wahl): Claude · Alltag · Geräte · Daten. Vorher standen elf Blöcke auf einer Seite, der Claude-Schlüssel ganz unten. Jetzt steht er als erstes im Tab Claude, dazu Engpass, Ziele, Team, geschützte Namen und „Was der Coach weiß“. Alltag: Darstellung, Heute anpassen, Mitteilungen, Kalender. Geräte: Anmeldung und Aktionstaste. Daten: Export, Abmelden, Rückmeldung. Der Tab steht in der Adresse (`/einstellungen?tab=alltag`).
 - Die Fußzeile nennt die echte Version statt 0.16.0.
 
- – 2026-12-04
+## [0.34.1] – 2026-12-04
 
 Nach Peters Screenshot vom Mac (4.12.2026).
 
@@ -20,7 +44,7 @@ Nach Peters Screenshot vom Mac (4.12.2026).
 - Der Pfeil hinter „Drei Projekte festlegen“ sitzt auf einer Linie mit dem Text.
 - **Ungültiger Claude-Schlüssel** meldet sich mit eigenem Satz statt „Claude hat einen Fehler gemeldet“. Ins Log kommt nur der Statuscode von Anthropic.
 
- – 2026-12-03
+## [0.34.0] – 2026-12-03
 
 Weniger gleichzeitig: höchstens drei Projekte, eine Aufgabe auf Heute, Zeit messen (Peter, 3.12.2026). Grundlage: Peters Auftrag „Weniger gleichzeitig“, Niklas Steenfatts sechs Prinzipien aus seinem Video zu Quest und das Hick'sche Gesetz. Entwürfe „Life Weniger gleichzeitig Entwuerfe“, Richtung B „Nur das Jetzt“.
 

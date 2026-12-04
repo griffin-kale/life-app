@@ -22,7 +22,9 @@ export function useCheckins() {
     const [c, k] = await Promise.all([api<Stand>('/api/checkin'), api<CoachStand>('/api/coach')]);
     setSt(c); setCoach(k);
   }, []);
-  useEffect(() => { laden().catch(() => {}); }, [laden]);
+  // Heute wartet auf den ersten Stand, damit kein Check-in nach der Aufgabe aufspringt (0.35)
+  const [bereit, setBereit] = useState(false);
+  useEffect(() => { laden().catch(() => {}).finally(() => setBereit(true)); }, [laden]);
   // Nach dem Absenden schreibt Claude im Hintergrund. Ein paar Mal nachsehen.
   useEffect(() => {
     if (!warten) return;
@@ -36,7 +38,7 @@ export function useCheckins() {
     else if (!st.erledigt.abend && h >= 17) zeige = 'abend';
   }
   return {
-    zeige, aufgaben: st?.aufgaben ?? [], coach, warten: warten > 0, who5: st?.who5 ?? null,
+    zeige, bereit, aufgaben: st?.aufgaben ?? [], coach, warten: warten > 0, who5: st?.who5 ?? null,
     fertig: () => { setSt((s) => s && zeige ? { ...s, erledigt: { ...s.erledigt, [zeige]: true } } : s); setWarten(10); },
   };
 }

@@ -30,30 +30,31 @@ export default function Leben() {
   const f = c?.woche.fokus;
   const text = (k: Konto['konto']) => (k === 'geschaeft' ? (f ? `${f.erledigt} von ${f.von} Dingen der Woche erledigt` : c?.woche.wochenziel ? `Woche: ${c.woche.wochenziel}` : '') : c?.konten.find((x) => x.konto === k)?.text ?? '');
   return (
-    <main className="wrap">
+    <main className="wrap breit">
       <TopBar title="Leben" profil />
-      <header className="head"><span className="eyebrow">Sechs Bereiche, einer für alles</span><h1 className="title lb-titel" onPointerDown={los} onPointerUp={stopp} onPointerLeave={stopp} onPointerCancel={stopp} onContextMenu={(e) => e.preventDefault()}>Leben<i>.</i></h1></header>
-      <section className="lb-konten" aria-label="Lebensbereiche">
-        {KONTEN.map((k) => (
-          <div key={k.href} className="lb-konto" style={{ '--c': k.farbe } as React.CSSProperties}>
-            <Link href={k.href} className="lb-kopf">
-              <span className="ck-name">{k.name}</span>
-              {k.konto === 'koerper' && c?.erholung != null ? <b className="num">{c.erholung}<small>% Erholung</small></b> : null}
-              <span className="lb-text">{text(k.konto) || 'Noch nichts für heute'}</span>
-            </Link>
-            <Link href={k.aktion[1]} className="chipbtn lb-aktion">{k.aktion[0]}</Link>
-          </div>
-        ))}
-      </section>
-      <section className="gsec">
-        <div className="group">
-          <Link className="cell" href="/stand">
-            <span className="lbl">Kompass<small>Wochenringe, Engpass, Richtung</small></span>
-            <span className="val">{ringe ? <MiniRinge ringe={ringe} anzeige /> : null}{Icon.chevronRight}</span>
+      <header className="head"><h1 className="title lb-titel" onPointerDown={los} onPointerUp={stopp} onPointerLeave={stopp} onPointerCancel={stopp} onContextMenu={(e) => e.preventDefault()}>Leben</h1></header>
+      <div className="heute-raster">
+        <section className="hl" aria-label="Lebensbereiche">
+          <ul className="hl-liste">
+            {KONTEN.map((k) => (
+              <li key={k.href} className="az lb-konto" style={{ '--pj': k.farbe } as React.CSSProperties}>
+                <Link href={k.href} className="az-kopf lb-kopf">
+                  <span className="ck-name">{k.name}</span>
+                  <span className="lb-text">{k.konto === 'koerper' && c?.erholung != null ? `${c.erholung} % Erholung · ` : ''}{text(k.konto) || 'Noch nichts für heute'}</span>
+                </Link>
+                <div className="az-fuss"><Link href={k.aktion[1]} className="az-weg">{k.aktion[0]}</Link></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <aside className="heute-rechts" aria-label="Kompass">
+          <Link className="lb-kompass" href="/stand">
+            <span className="hl-label">Kompass</span>
+            {ringe ? <MiniRinge ringe={ringe} anzeige /> : null}
+            <span className="hw-link">Wochenringe, Engpass, Richtung {Icon.chevronRight}</span>
           </Link>
-          <Link className="cell" href="/einstellungen"><span className="lbl">Einstellungen</span>{Icon.chevronRight}</Link>
-        </div>
-      </section>
+        </aside>
+      </div>
       <TabBar />
     </main>
   );
