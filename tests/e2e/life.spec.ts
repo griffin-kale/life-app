@@ -107,6 +107,15 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Einstellungen: Engpass, Ziele, Team', async () => {
     await page.goto('/einstellungen');
+    // Vier Tabs (0.34.2): Claude zuerst, der Schlüssel ganz oben
+    const tabs = page.getByRole('navigation', { name: 'Bereich der Einstellungen' });
+    await expect(tabs.getByRole('button')).toHaveText(['Claude', 'Alltag', 'Geräte', 'Daten']);
+    await expect(tabs.getByRole('button', { name: 'Claude' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: 'Claude-Schlüssel' })).toBeVisible();
+    await tabs.getByRole('button', { name: 'Alltag' }).click();
+    await expect(page).toHaveURL(/\/einstellungen\?tab=alltag$/);
+    await expect(page.getByRole('radiogroup', { name: 'Darstellung' })).toBeVisible();
+    await tabs.getByRole('button', { name: 'Claude' }).click();
     await expect(page.getByRole('button', { name: /Gespeichert/ }).first()).toBeVisible();
     await page.fill('#ktx', 'Engpass: Zu wenige Leute auf der Plattform, Content hochfahren\nPrioritäten: Projekte, Plattform, Boutique');
     await page.fill('#ziele', 'Projekte\nPlattform\nBoutique\nPrivat');
@@ -559,7 +568,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   });
 
   await test.step('Rückmeldung: klickbar, wird GitHub-Aufgabe mit Platzhaltern', async () => {
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=daten');
     const r = page.locator('section[aria-label="Rückmeldung"]');
     await expect(r.getByRole('button', { name: 'Melden' })).toBeDisabled();
     await r.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Fehler' }).click();
@@ -595,7 +604,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   });
 
   await test.step('Darstellung: Hell wählen, bleibt nach dem Neuladen, Dunkel zurück', async () => {
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     const wahl = page.getByRole('radiogroup', { name: 'Darstellung' });
     await expect(wahl.getByRole('radio', { name: 'Dunkel' })).toHaveAttribute('aria-checked', 'true');
     await wahl.getByRole('radio', { name: 'Hell' }).click();
@@ -612,7 +621,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
         await page.screenshot({ path: `test-results/design/${n}-${t}.png`, fullPage: true });
       }
     }
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
@@ -777,12 +786,12 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     expect((await page.request.put('/api/push', { headers: H, data: { verpasst: false, nachmittag: true, wochenstart: true } })).status()).toBe(200);
     const e = (await (await page.request.get('/api/push')).json()).einstellungen;
     expect([e.verpasst, e.nachmittag, e.wochenstart]).toEqual([false, true, true]);
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     await expect(page.locator('main')).toContainText('Mitteilungen');
   });
 
   await test.step('Kalender: iCloud lesen, Familie geschützt, Coach sieht nur Platzhalter', async () => {
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     const k = page.locator('section[aria-label="Kalender"]');
     await k.getByRole('button', { name: 'Kalender suchen' }).click();
     await expect(page.locator('.toast')).toContainText('2 Kalender');
@@ -815,12 +824,12 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     expect(mitDatum).toEqual([]);
     expect(letzter).not.toContain('Carlotta');
     // Ausgeschaltet zählt der Kalender nicht mehr
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     await page.getByRole('switch', { name: 'Familie Gneuß einbeziehen' }).click();
     await expect(page.getByRole('switch', { name: 'Familie Gneuß einbeziehen' })).toHaveAttribute('aria-checked', 'false');
     await page.goto('/');
     await expect(page.locator('section[aria-label="Heute im Kalender"]')).not.toContainText('Laternenumzug');
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=alltag');
     await page.getByRole('switch', { name: 'Familie Gneuß einbeziehen' }).click();
     await expect(page.locator('.toast')).toContainText('Termine abgeglichen');
   });
@@ -1233,7 +1242,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   await test.step('Abmelden sperrt die Daten, auch für ein kopiertes Cookie, Face ID öffnet sie wieder', async () => {
     const alt = (await context.cookies()).find((c) => c.name === 'life_session')?.value;
     expect(alt).toBeTruthy();
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=daten');
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
     await page.waitForURL('/login');
     expect((await page.request.get('/api/items')).status()).toBe(401);
@@ -1296,7 +1305,7 @@ test('Passwort und Code: einrichten ohne QR, anmelden, Code gilt nur einmal', as
   });
 
   await test.step('Einstellungen zeigen den Status', async () => {
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=geraete');
     await expect(page.locator('.cell', { hasText: 'Passwort und Code' }).first()).toContainText('an');
   });
 
@@ -1425,7 +1434,7 @@ test('Passwort und Code: einrichten ohne QR, anmelden, Code gilt nur einmal', as
     const anderes = await browser.newContext();
     await anmelden(anderes);
     expect((await anderes.request.get('/api/items')).status()).toBe(200);
-    await page.goto('/einstellungen');
+    await page.goto('/einstellungen?tab=geraete');
     await page.getByRole('button', { name: 'Auf allen Geräten abmelden' }).click();
     await page.waitForURL('/login');
     expect((await anderes.request.get('/api/items')).status()).toBe(401);
