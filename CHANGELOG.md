@@ -15,7 +15,7 @@ Life einrichten (Peter, 4.12.2026): einmal alles aufsetzen, danach einmal im Jah
 - **Heute:** Die Zeile „Life einrichten“ steht oben, bis du fertig bist. Ein Jahr später kommt „Lebenslinie prüfen“. Unter Einstellungen → Daten geht es jederzeit neu los.
 
 ### Technik
-- Migration 16: Tabelle `lebenslinie` (additiv). `GET/PUT/POST /api/lebenslinie`, `GET/POST /api/einrichten`. Eigene Begrenzung für Vorschläge (`linie`, 30 in 15 Minuten).
+- Migration 16: Tabelle `lebenslinie` (additiv). `GET/PUT/POST /api/lebenslinie`, `GET/POST /api/einrichten`. Eigene Begrenzungen: Vorschläge (`linie`, 30 in 15 Minuten) und Speichern (`einrichten_schreiben`, 60 pro Minute, getrennt von der allgemeinen Schreibgrenze).
 
 ## [0.38.0] – 2026-12-04
 
