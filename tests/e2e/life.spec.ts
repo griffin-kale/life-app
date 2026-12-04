@@ -531,6 +531,8 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await page.getByLabel('Einnahmen: Name').fill('Gehalt');
     await page.getByLabel('Einnahmen: Betrag').fill('5000');
     await page.locator('section[aria-label="Monatlich"]').getByRole('button', { name: 'Hinzufügen' }).first().click();
+    // Das Feld leert sich erst, wenn der Server gespeichert hat. Ohne Warten bricht der Seitenwechsel die Anfrage ab.
+    await expect(page.getByLabel('Einnahmen: Name')).toHaveValue('');
     await page.goto('/geld/plan');
     await expect(page.locator('section[aria-label="Stufenplan"]')).toContainText('Stufe 3 von 7');
     await page.goto('/geld/taschengeld');
