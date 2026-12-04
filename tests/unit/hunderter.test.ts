@@ -104,9 +104,9 @@ test('Challenge: neue Challenge wird gegen feste Listen geprüft', () => {
   }
   assert.match(pruefeFormat({ name: 'X', tage: 66, standards: [{ name: 'Lesen' }] }) as string, /Namen/);
   assert.match(pruefeFormat({ name: 'Winter', tage: 50, standards: [{ name: 'Lesen' }] }) as string, /Länge/);
-  assert.match(pruefeFormat({ name: 'Winter', tage: 30, standards: [] }) as string, /1 bis 6/);
+  assert.match(pruefeFormat({ name: 'Winter', tage: 30, standards: [] }) as string, /1 bis 3/);
   assert.match(pruefeStandards([{ name: 'Lesen' }, { name: 'lesen' }]) as string, /gleich/);
-  assert.match(pruefeStandards(Array.from({ length: 7 }, (_, i) => ({ name: `Std ${i}` }))) as string, /1 bis 6/);
+  assert.match(pruefeStandards(Array.from({ length: 4 }, (_, i) => ({ name: `Std ${i}` }))) as string, /1 bis 3/);
   // Unbekannte Art wird Fokus, fremde Schlüssel werden ersetzt
   const p = pruefeStandards([{ key: 'DROP TABLE', name: 'Training', art: 'sql' }]);
   assert.ok(typeof p !== 'string' && p[0].key === 's1' && p[0].art === 'fokus');

@@ -4,6 +4,7 @@ import { askJson, MODEL } from './claude';
 import { ensureSchema, getSetting, proNutzer, setSetting, sql, type Item } from './db';
 import { oeffentlich } from './fehler';
 import { saisonZeilen, zieleText } from './saison';
+import { projektZeilen } from './projekte';
 
 export const STAPEL = ['jetzt', 'woche', 'delegieren', 'geparkt', 'streichen'] as const;
 export type Stapel = (typeof STAPEL)[number];
@@ -26,6 +27,8 @@ export async function offene(uid: string): Promise<Item[]> {
     select * from items
     where user_id = ${uid} and status = 'sortiert' and merged_into is null
       and (kategorie in ${sql([...AKTIV])} or (kategorie = 'idee' and parken_bis < now()))
+      -- Aufgaben geparkter, abgegebener oder fertiger Projekte tauchen nicht in Jetzt und Woche auf (0.34)
+      and (projekt_id is null or projekt_id in (select id from projekte where user_id = ${uid} and status = 'aktiv'))
     order by created_at desc limit 80`;
 }
 
@@ -53,9 +56,12 @@ async function lauf(modus: 'tag' | 'nachtrag', uid: string): Promise<void> {
   const gestern = abend?.p ? [abend.p.aufgabe, abend.p.notiz].filter(Boolean).join(' / ') : '';
   const alter = (d: string) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 864e5));
   const saison = await saisonZeilen(uid).catch(() => [] as string[]);
+  const projektListe = await sql<{ id: string; name: string }[]>`select id::text as id, name from projekte where user_id = ${uid} and status = 'aktiv'`.catch(() => [] as { id: string; name: string }[]);
+  const projektName = (id: unknown) => projektListe.find((p) => p.id === String(id))?.name;
+  const pz = await projektZeilen(uid).catch(() => [] as string[]);
   const zeilen = items.map((it, n) => {
     const manuell = it.manuell_tag === tag ? ` | HEUTE VON PETER GESETZT: ${it.manuell_stapel} (nicht ändern)` : '';
-    return `${n}. ${it.schritt || it.titel || it.text.slice(0, 120)}${fokus.includes(it.id) ? ' | DREI DINGE DER WOCHE (Peter)' : ''} | Eintrag: ${it.text.slice(0, 220).replace(/\n/g, ' ')} | Kategorie: ${it.kategorie} | Ziel: ${it.ziel || '-'} | Hebel: ${it.hebel ?? '-'} | Aufwand: ${AUFWAND(it.aufwand_min)} | Frist: ${fristRelativ(it.frist, tag)} | Wer: ${it.wer === 'delegieren' ? `delegieren${it.delegieren_an ? ' an ' + it.delegieren_an : ''}` : 'Peter'} | Bisher: ${it.stapel || 'neu'} | Alter: ${alter(it.created_at)} Tage${manuell}`;
+    return `${n}. ${it.schritt || it.titel || it.text.slice(0, 120)}${fokus.includes(it.id) ? ' | DREI DINGE DER WOCHE (Peter)' : ''} | Eintrag: ${it.text.slice(0, 220).replace(/\n/g, ' ')} | Kategorie: ${it.kategorie} | Projekt: ${projektName(it.projekt_id) ?? 'keins (Nebenbei)'} | Ziel: ${it.ziel || '-'} | Hebel: ${it.hebel ?? '-'} | Aufwand: ${AUFWAND(it.aufwand_min)} | Frist: ${fristRelativ(it.frist, tag)} | Wer: ${it.wer === 'delegieren' ? `delegieren${it.delegieren_an ? ' an ' + it.delegieren_an : ''}` : 'Peter'} | Bisher: ${it.stapel || 'neu'} | Alter: ${alter(it.created_at)} Tage${manuell}`;
   });
   const prompt = [
     'SORTIERLAUF',
@@ -64,11 +70,12 @@ async function lauf(modus: 'tag' | 'nachtrag', uid: string): Promise<void> {
     'Was gerade zählt (von Peter, mit Engpass, Prioritäten, Leitsatz):\n' + (kontext || 'nicht angegeben'),
     'Peters Ziele:\n' + (ziele || 'nicht angegeben'),
     saison.length ? 'Peters Saison (zwölf Wochen, Ziele mit Routinen). Was eine Routine trägt, kommt nach vorn:\n' + saison.join('\n') : '',
+    pz.length ? pz.join('\n') : '',
     stand.length ? 'Aus Peters Standortbestimmung (Quartalsziele, Wochenziel, was liegen bleibt):\n' + stand.join('\n') : '',
     team ? 'Wem Peter etwas geben kann:\n' + team : 'Team: nicht angegeben. Schlage "delegieren" nur vor, wenn der Eintrag selbst eine Person nennt.',
     [
       'Regeln:',
-      '1. Engpass zuerst. Was den Engpass verkleinert, kommt vor allem anderen. Hebel 3 heißt: wirkt direkt auf den Engpass. Was Peter als „Drei Dinge der Woche“ gewählt hat, kommt in dieser Woche bevorzugt nach „jetzt“, nie nach „geparkt“ oder „streichen“. Was aufs Wochenziel einzahlt, kommt ebenfalls nach vorn. Was Peter in diesem Quartal bewusst liegen lässt, kommt nach „geparkt“.',
+      '1. Engpass zuerst. Was den Engpass verkleinert, kommt vor allem anderen. Aufgaben aktiver Projekte kommen vor Aufgaben ohne Projekt; „Nebenbei“ füllt „jetzt“ nur, wenn für die Projekte nichts Sinnvolles offen ist. Hebel 3 heißt: wirkt direkt auf den Engpass. Was Peter als „Drei Dinge der Woche“ gewählt hat, kommt in dieser Woche bevorzugt nach „jetzt“, nie nach „geparkt“ oder „streichen“. Was aufs Wochenziel einzahlt, kommt ebenfalls nach vorn. Was Peter in diesem Quartal bewusst liegen lässt, kommt nach „geparkt“.',
       `2. "jetzt": höchstens ${JETZT_MAX} Einträge für heute. Bevorzuge Frist heute oder morgen, hohen Hebel und Schritte, die andere freischalten. Höchstens ein halber Tag unter den dreien. Am Wochenende nur, was wirklich heute sein muss, gern Privates.`,
       '3. "woche": sinnvoll in dieser Woche. "delegieren": jemand anderes kann es gut. "geparkt": nicht diese Woche, aber behalten. "streichen": zahlt auf kein Ziel ein, ist veraltet oder doppelt erledigt. Streichen sparsam vorschlagen.',
       '4. Was Peter heute selbst gesetzt hat, bleibt genau dort.',

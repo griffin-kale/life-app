@@ -149,13 +149,19 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await warteBisRuhig(page);
     await page.reload();
     await warteBisRuhig(page);
-    // The ONE Thing: eine Sache groß, die anderen zwei in der Liste mit Fortschritt und Fokus (0.27)
-    await expect(page.locator('section[aria-label="Die eine Sache"] .es-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
-    const liste = page.locator('section[aria-label="Liste"]');
-    await expect(liste.locator('.li-stand').first()).toHaveText('0 von 3 geschafft');
-    await expect(liste.locator('.task')).toHaveCount(2);
-    await expect(liste.getByRole('link', { name: /^Fokus/ })).toHaveCount(2);
-    await expect(page.locator('section[aria-label="Die eine Sache"]').getByRole('link', { name: /^Fokus starten/ })).toBeVisible();
+    // Weniger gleichzeitig (0.34, Richtung B): eine Aufgabe mit Stoppuhr, die anderen zwei hinter „Tag“
+    const jz = page.locator('section[aria-label="Jetzt"]');
+    await expect(jz.locator('.jz-titel')).toContainText(/Newsletter|Behörden-Geschichten/);
+    await expect(jz.getByRole('button', { name: 'Los' })).toBeVisible();
+    await expect(jz.locator('.jz-uhr')).toHaveText('0:00');
+    await expect(jz.locator('.jz-danach')).toContainText('noch 2');
+    await jz.locator('.jz-danach').click();
+    await expect(jz.locator('.jz-liste li:not(.jz-ganz)')).toHaveCount(2);
+    await jz.locator('.jz-danach').click();
+    await expect(jz.locator('.jz-liste')).toHaveCount(0);
+    await expect(jz.getByRole('link', { name: 'Drei Projekte festlegen' })).toHaveAttribute('href', '/projekte');
+    await expect(page.locator('section[aria-label="Liste"]')).toHaveCount(0);
+    await expect(page.locator('section[aria-label="Als Nächstes"]')).toHaveCount(0);
     // MAYA (0.33): höchstens fünf Blöcke, kein Cockpit, keine Konten, keine Schnellzugriffe mehr auf Heute
     await expect(page.locator('section[aria-label="Cockpit"]')).toHaveCount(0);
     await expect(page.locator('section[aria-label="Konten heute"]')).toHaveCount(0);
@@ -167,26 +173,46 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-iphone.png' });
   });
 
-  await test.step('Nicht heute und Rückgängig', async () => {
-    const sache = page.locator('section[aria-label="Die eine Sache"]');
-    const erste = (await sache.locator('.es-titel').innerText()).trim();
-    await sache.getByRole('button', { name: 'Mehr zu dieser Sache' }).click();
-    await page.getByRole('dialog', { name: 'Mehr zu dieser Sache' }).getByRole('button', { name: 'Nicht heute' }).click();
+  await test.step('Nicht heute und Rückgängig, eine andere Aufgabe nach vorn', async () => {
+    const jz = page.locator('section[aria-label="Jetzt"]');
+    const erste = (await jz.locator('.jz-titel').innerText()).trim();
+    await jz.getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('button', { name: 'Nicht heute' }).click();
     await expect(page.locator('.toast')).toContainText('In die Woche geschoben');
     await page.locator('.toast button').click();
-    await expect(sache.locator('.es-titel')).toHaveText(erste);
-    // Eine andere Sache nach vorn holen und wieder zurück
-    const zweite = (await page.locator('section[aria-label="Liste"] .ttitle').first().innerText()).trim();
-    await page.locator('section[aria-label="Liste"] .task').first().getByRole('button', { name: 'Zur einen Sache' }).click();
-    await expect(sache.locator('.es-titel')).toHaveText(zweite);
-    await page.locator('section[aria-label="Liste"] .task', { hasText: erste }).getByRole('button', { name: 'Zur einen Sache' }).click();
-    await expect(sache.locator('.es-titel')).toHaveText(erste);
+    await expect(jz.locator('.jz-titel')).toHaveText(erste);
+    // Hinter „Tag“ holt ein Tipp eine andere Aufgabe nach vorn
+    await jz.locator('.jz-danach').click();
+    const zweite = (await jz.locator('.jz-liste li:not(.jz-ganz) span').first().innerText()).trim();
+    await jz.locator('.jz-liste li').first().getByRole('button', { name: /^Nach vorn/ }).click();
+    await expect(jz.locator('.jz-titel')).toHaveText(zweite);
+    await jz.locator('.jz-liste li', { hasText: erste }).getByRole('button', { name: /^Nach vorn/ }).click();
+    await expect(jz.locator('.jz-titel')).toHaveText(erste);
   });
 
-  await test.step('Abhaken', async () => {
-    await page.locator('section[aria-label="Die eine Sache"]').getByRole('button', { name: 'Erledigt' }).click();
-    await expect(page.locator('.toast')).toContainText('Erledigt');
-    await expect(page.locator('section[aria-label="Liste"] .li-stand').first()).toHaveText('1 von 3 geschafft');
+  await test.step('Stoppuhr: Los, Pause, Weiter, Fertig holt die nächste, Erledigt mit Zeit', async () => {
+    const jz = page.locator('section[aria-label="Jetzt"]');
+    const erste = (await jz.locator('.jz-titel').innerText()).trim();
+    await jz.getByRole('button', { name: 'Los' }).click();
+    await expect(jz.locator('.jz-karte.laeuft')).toBeVisible();
+    await expect(jz.locator('.jz-uhr')).not.toHaveText('0:00', { timeout: 4000 });
+    // Während die Stoppuhr läuft, bietet der Fokus keinen zweiten Block an: er führt zurück nach Heute
+    expect((await (await page.request.post('/api/fokus', { headers: H, data: { aktion: 'start', minuten: 25, pause: 5, musik: 'stille' } })).json()).error).toContain('läuft schon');
+    await jz.getByRole('button', { name: 'Pause' }).click();
+    await expect(jz.locator('.jz-sub')).toContainText('Pause');
+    await jz.getByRole('button', { name: 'Weiter' }).click();
+    await expect(jz.locator('.jz-sub')).toContainText('Läuft');
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-stoppuhr.png' });
+    await jz.getByRole('button', { name: 'Fertig' }).click();
+    await expect(jz.locator('.jz-geschafft')).toContainText(erste);
+    await expect(jz.locator('.jz-titel')).not.toHaveText(erste);
+    await expect(jz.locator('.jz-danach')).toContainText('Danach');
+    const erledigt = page.locator('section[aria-label="Erledigt heute"]');
+    await expect(erledigt).toContainText(erste);
+    await expect(erledigt.locator('.li-stand')).toContainText('1 ·');
+    const h = await (await page.request.get('/api/heute')).json();
+    expect(h.block).toBeNull();
+    expect(Object.values(h.zeiten as Record<string, number>).length).toBe(1);
   });
 
   await test.step('Woche: Kalender, Rhythmen, Stapel, Doppelte zusammengeführt', async () => {
@@ -215,6 +241,70 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     expect((await page.request.get('/woche/gibtsnicht')).status()).toBe(404);
   });
 
+  await test.step('Projekte: drei aktiv, ein viertes nur per Tausch, geparkte Aufgaben verschwinden, Fertig', async () => {
+    await page.goto('/projekte');
+    await expect(page.getByRole('navigation', { name: 'Zeitraum' }).getByRole('link', { name: 'Projekte' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.eyebrow')).toHaveText('0 von 3 aktiv');
+    for (const [name, h] of [['Erfundenes Gartenhaus', '6'], ['Erfundener Halbmarathon', '4'], ['Erfundenes Buchkapitel', '2']]) {
+      await page.getByRole('button', { name: /^Neues Projekt/ }).click();
+      const b = page.getByRole('dialog', { name: 'Neues Projekt' });
+      await b.getByLabel('Name').fill(name);
+      await b.getByRole('radio', { name: h, exact: true }).click();
+      await b.getByLabel('Nächster Schritt (frei)').fill('Ersten Schritt machen');
+      await b.getByRole('button', { name: 'Projekt anlegen' }).click();
+      await expect(page.locator('.toast')).toContainText('Projekt ist aktiv');
+    }
+    await expect(page.locator('.pj-karte')).toHaveCount(3);
+    await expect(page.locator('.eyebrow')).toHaveText('3 von 3 aktiv');
+    // Das vierte geht nur per Tausch, auch an der Schnittstelle vorbei nicht
+    const viertes = await page.request.post('/api/projekte', { headers: H, data: { aktion: 'neu', name: 'Erfundenes viertes' } });
+    expect(viertes.status()).toBe(409);
+    expect((await viertes.json()).error).toContain('Drei Projekte sind aktiv');
+    await page.getByRole('button', { name: /^Neues Projekt \(nur per Tausch\)/ }).click();
+    const neu = page.getByRole('dialog', { name: 'Neues Projekt' });
+    await neu.getByLabel('Name').fill('Erfundener Podcast');
+    await neu.getByRole('button', { name: 'Anlegen und tauschen' }).click();
+    const tausch = page.getByRole('dialog', { name: 'Tauschen' });
+    await expect(tausch.getByRole('button', { name: 'Tauschen' })).toBeDisabled();
+    await tausch.getByRole('radio', { name: 'Erfundenes Buchkapitel' }).click();
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/projekte-tausch.png' });
+    await tausch.getByRole('button', { name: 'Tauschen' }).click();
+    await expect(page.locator('.toast')).toContainText('Erfundener Podcast');
+    await expect(page.locator('.pj-karte')).toHaveCount(3);
+    await expect(page.locator('.pj-karte', { hasText: 'Erfundener Podcast' })).toBeVisible();
+    await page.getByRole('button', { name: /^Geparkt · 1/ }).click();
+    await expect(page.locator('.pj-liste')).toContainText('Erfundenes Buchkapitel');
+    const ps: { id: number; name: string; status: string }[] = (await (await page.request.get('/api/projekte')).json()).projekte;
+    expect(ps.filter((p) => p.status === 'aktiv').length).toBe(3);
+    const garten = ps.find((p) => p.name === 'Erfundenes Gartenhaus')!;
+    // Eine Aufgabe gehört zum Gartenhaus: geparkt verschwindet sie aus Heute, aktiv kommt sie in die Woche zurück
+    const h0 = await (await page.request.get('/api/heute')).json();
+    const aufgabe = (h0.items as { id: string; stapel: string; text: string }[]).find((i) => i.text.includes('Messe-Notizen'))!;
+    expect((await page.request.patch(`/api/items/${aufgabe.id}`, { headers: H, data: { projekt: garten.id } })).status()).toBe(200);
+    expect((await page.request.patch(`/api/projekte/${garten.id}`, { headers: H, data: { status: 'geparkt' } })).status()).toBe(200);
+    expect(((await (await page.request.get('/api/heute')).json()).items as { id: string }[]).some((i) => i.id === aufgabe.id)).toBe(false);
+    // Zwei aktiv, Platz frei: zurückholen geht direkt
+    expect((await page.request.patch(`/api/projekte/${garten.id}`, { headers: H, data: { status: 'aktiv' } })).status()).toBe(200);
+    const zurueck = ((await (await page.request.get('/api/heute')).json()).items as { id: string; stapel: string; projekt_id: number }[]).find((i) => i.id === aufgabe.id);
+    expect(zurueck?.projekt_id).toBe(garten.id);
+    // Fremde Projekte gibt es nicht, kaputte Status auch nicht
+    expect((await page.request.patch('/api/projekte/999999', { headers: H, data: { status: 'aktiv' } })).status()).toBe(409);
+    expect((await page.request.patch(`/api/projekte/${garten.id}`, { headers: H, data: { status: 'weg' } })).status()).toBe(409);
+    // Heute zeigt die drei als eine Zeile mit Stunden
+    await page.goto('/');
+    await expect(page.locator('.jz-projekte span')).toHaveCount(3);
+    await expect(page.locator('.jz-ring')).toBeVisible();
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-projekte.png' });
+    // Fertig bekommt einen eigenen Moment
+    await page.goto('/projekte');
+    await page.locator('.pj-karte', { hasText: 'Erfundener Podcast' }).getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Projekt fertig' })).toContainText('Erfundener Podcast');
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/projekt-fertig.png' });
+    await page.getByRole('alertdialog', { name: 'Projekt fertig' }).getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.locator('.pj-karte')).toHaveCount(2);
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/projekte.png', fullPage: true });
+  });
+
   await test.step('Claude: abgeschnittene Antwort wird mit mehr Platz wiederholt', async () => {
     const r = await (await page.request.post('/api/items', { headers: H, data: { text: 'Langer diktierter Gedanke zum ABSCHNEIDEN, Umfrage seitenweise statt scrollen' } })).json();
     await expect.poll(async () => { const it = await (await page.request.get(`/api/items/${r.id}`)).json(); return it.status === 'neu' && !it.fehler ? 'wartet' : (it.fehler ?? 'ok'); }, { timeout: 15000 }).toBe('ok');
@@ -222,7 +312,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Eintrag öffnen und zurück', async () => {
     await page.goto('/');
-    await page.locator('section[aria-label="Die eine Sache"] .es-titel').click();
+    await page.locator('section[aria-label="Jetzt"] .jz-titel a').click();
     await expect(page.locator('main')).toContainText('Priorität');
     await expect(page.locator('.back')).toContainText('Heute');
     await page.locator('.back').click();
@@ -236,7 +326,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   });
 
   await test.step('Keine Seite scrollt seitlich auf 390 px', async () => {
-    for (const p of ['/', '/woche', '/koerper', '/koerper/training', '/koerper/ruhe', '/koerper/nacht', '/koerper/bewegung', '/koerper/essen', '/einstellungen/heute', '/geld', '/geld/monatlich', '/geld/sparen', '/menschen', '/leben', '/ziele', '/ziele/neu', '/fokus', '/morgen', '/abschluss', '/archiv', '/einstellungen', '/wochenstart', '/stand', '/stand/1']) {
+    for (const p of ['/', '/woche', '/koerper', '/koerper/training', '/koerper/ruhe', '/koerper/nacht', '/koerper/bewegung', '/koerper/essen', '/einstellungen/heute', '/geld', '/geld/monatlich', '/geld/sparen', '/menschen', '/leben', '/ziele', '/ziele/neu', '/projekte', '/fokus', '/morgen', '/abschluss', '/archiv', '/einstellungen', '/wochenstart', '/stand', '/stand/1']) {
       await page.goto(p);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(390);
     }
@@ -287,10 +377,12 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   await test.step('Heute: Als Nächstes, Saison heute, Coach zum Ansprechen', async () => {
     await page.goto('/');
     // MAYA (0.33, Richtung B): Als Nächstes als eine Zeile, ohne Challenge ein leiser Einstieg statt der Karte
-    await expect(page.locator('section[aria-label="Als Nächstes"]')).toBeVisible();
+    // Weniger gleichzeitig (0.34): Als Nächstes und Saison heute sind keine Standard-Blöcke mehr, der Fokusblock liegt im Blatt
+    await expect(page.locator('section[aria-label="Als Nächstes"]')).toHaveCount(0);
     await expect(page.locator('section[aria-label="Empfohlen für dich"]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Challenge starten' })).toHaveAttribute('href', '/ziele/neu?format=challenge');
-    await expect(page.locator('section[aria-label="Die eine Sache"]').getByRole('link', { name: /^Fokus starten/ })).toHaveAttribute('href', /^\/fokus/);
+    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    await expect(page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('link', { name: /Fokusblock/ })).toHaveAttribute('href', /^\/fokus/);
+    await page.keyboard.press('Escape');
     const ck = await (await page.request.get('/api/heute/cockpit')).json();
     expect(ck.konten.map((k: { konto: string }) => k.konto)).toEqual(['zeit', 'koerper', 'mental', 'sozial', 'geld']);
     // Ein normaler Gedanke im kurzen Feld: festgehalten, das Feld geht zu
@@ -511,7 +603,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F1EC');
-    await expect(page.getByRole('region', { name: 'Als Nächstes' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Jetzt' })).toBeVisible();
     if (process.env.SCREENSHOTS) for (const t of ['light', 'dark']) {
       await page.evaluate((x) => { document.documentElement.dataset.theme = x; }, t);
       for (const [p, n] of [['/', 'heute'], ['/koerper', 'koerper'], ['/koerper/ruhe', 'ruhe'], ['/einstellungen', 'einstellungen'], ['/geld', 'geld'], ['/leben', 'leben'], ['/ziele', 'ziele'], ['/menschen', 'menschen'], ['/woche', 'woche'], ['/einstellungen/heute', 'anpassen'], ['/geld/monatlich', 'geld-monatlich'], ['/wochenstart', 'wochenstart'], ['/stand', 'stand'], ['/stand/1', 'stand-etappe']]) {
@@ -527,21 +619,22 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Heute anpassen: sieben Bausteine, Kalender dazu und nach oben, Standard zurück', async () => {
     await page.goto('/einstellungen/heute');
-    await expect(page.getByRole('switch', { name: 'Die eine Sache anzeigen' })).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Jetzt anzeigen' })).toBeDisabled();
     await expect(page.locator('section[aria-label="Angezeigt"]')).not.toContainText('Coach');
-    await expect(page.locator('section[aria-label="Ausgeblendet"] .schalter')).toHaveCount(2);
+    // Weniger gleichzeitig (0.34): drei im Standard, vier zum Zuschalten
+    await expect(page.locator('section[aria-label="Ausgeblendet"] .schalter')).toHaveCount(4);
     await page.getByRole('switch', { name: 'Kalender anzeigen' }).click();
     await expect(page.locator('section[aria-label="Angezeigt"]')).toContainText('Kalender');
     await page.getByRole('button', { name: 'Kalender nach oben' }).click();
     // Ohne verbundenen Kalender bleibt der Baustein leer, gespeichert ist er trotzdem
     // Speichern läuft im Hintergrund, deshalb warten statt einmal fragen (in CI war das ein Wettlauf)
-    await expect.poll(async () => (await (await page.request.get('/api/heute/bausteine')).json()).bausteine).toEqual(['fragebogen', 'jetzt', 'saison', 'streifen', 'kalender', 'liste']);
+    await expect.poll(async () => (await (await page.request.get('/api/heute/bausteine')).json()).bausteine).toEqual(['fragebogen', 'jetzt', 'kalender', 'erledigt']);
     // Alte Bausteine (Cockpit, Konten, Schnellzugriffe) gibt es nicht mehr und fallen raus
     const r = await page.request.put('/api/heute/bausteine', { headers: H, data: { bausteine: ['coach', 'cockpit', '<script>', 'liste', 'liste'] } });
     expect((await r.json()).bausteine).toEqual(['fragebogen', 'jetzt', 'liste']);
     await page.goto('/einstellungen/heute');
     await page.getByRole('button', { name: 'Zurück zum Standard' }).click();
-    await expect(page.locator('section[aria-label="Angezeigt"]')).toContainText('Saison heute');
+    await expect(page.locator('section[aria-label="Angezeigt"]')).toContainText('Erledigt heute');
     await expect(page.locator('section[aria-label="Angezeigt"]')).not.toContainText('Kalender');
   });
 
@@ -648,20 +741,17 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
 
   await test.step('Zeit: Wenn-dann-Plan, Energie nach dem Abhaken, Zeit kaufen', async () => {
     await page.goto('/');
-    await page.locator('section[aria-label="Die eine Sache"]').getByRole('button', { name: 'Mehr zu dieser Sache' }).click();
-    const menue = page.getByRole('dialog', { name: 'Mehr zu dieser Sache' });
+    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    const menue = page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' });
     await menue.getByRole('button', { name: 'Wenn …' }).click();
     await menue.getByRole('radiogroup', { name: 'Wann' }).getByRole('radio', { name: 'am Vormittag' }).click();
     await menue.getByRole('radiogroup', { name: 'Wo' }).getByRole('radio', { name: 'am Schreibtisch' }).click();
     await menue.getByRole('button', { name: 'Plan setzen' }).click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.es-wenn')).toContainText('Wenn es am Vormittag ist und ich am Schreibtisch bin, dann:');
-    // „Heute erledigt“ mit Energie-Bilanz ist seit MAYA (0.33) kein Standard mehr, lässt sich aber dazuschalten
-    const vorher = (await (await page.request.get('/api/heute/bausteine')).json()).bausteine;
-    await page.request.put('/api/heute/bausteine', { headers: H, data: { bausteine: [...vorher, 'erledigt'] } });
-    await page.reload();
-    const erledigt = page.locator('section[aria-label="Heute erledigt"]');
-    await erledigt.locator('.ak-zeile').click();
+    // „Erledigt heute“ steht seit 0.34 im Standard, die Energie kommt mit einem Tipp auf die Zeile
+    const erledigt = page.locator('section[aria-label="Erledigt heute"]');
+    await erledigt.locator('.jz-erl-zeile').first().click();
     await erledigt.getByRole('radio', { name: 'gab Kraft' }).first().click();
     await expect(erledigt.getByRole('radio', { name: 'gab Kraft' }).first()).toHaveAttribute('aria-checked', 'true');
     await page.goto('/woche');
@@ -1088,8 +1178,9 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
   await test.step('Deep Work: ein Bildschirm mit Timer, Sache, Termin, Musik, Gedanke parken, Bewertung, Musiktest', async () => {
     // Von der einen Sache in den Modus, ohne Seitenleiste und Leiste
     await page.goto('/');
-    const sache = (await page.locator('section[aria-label="Die eine Sache"] .es-titel').innerText()).trim();
-    await page.locator('section[aria-label="Die eine Sache"]').getByRole('link', { name: /^Fokus starten/ }).click();
+    const sache = (await page.locator('section[aria-label="Jetzt"] .jz-titel').innerText()).trim();
+    await page.locator('section[aria-label="Jetzt"]').getByRole('button', { name: 'Mehr zu dieser Aufgabe' }).click();
+    await page.getByRole('dialog', { name: 'Mehr zu dieser Aufgabe' }).getByRole('link', { name: /Fokusblock/ }).click();
     await page.waitForURL(/\/fokus\?item=/);
     const dw = page.getByRole('main', { name: 'Fokus' });
     await expect(dw.locator('h1.dw-sache')).toHaveText(sache);
@@ -1115,7 +1206,8 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(dw.getByRole('button', { name: 'Aufgabe ist erledigt' })).toHaveAttribute('aria-pressed', 'false');
     await dw.getByRole('button', { name: 'Fertig' }).click();
     await expect(page.locator('.toast')).toContainText('Festgehalten: im Fluss');
-    await expect(dw.locator('.dw-kopf')).toContainText('Heute 1 Block');
+    // Die Stoppuhr von Heute zählt als Block mit (0.34)
+    await expect(dw.locator('.dw-kopf')).toContainText('Heute 2 Blöcke');
     expect((await page.request.post('/api/fokus', { headers: H, data: { aktion: 'start', minuten: 30, pause: 5, musik: 'stille' } })).status()).toBe(409);
     expect((await page.request.post('/api/fokus', { headers: H, data: { aktion: 'start', minuten: 25, pause: 5, musik: 'techno' } })).status()).toBe(400);
     // Musiktest: Life wählt, erst Klassik, dann Fokus-Welle
@@ -1423,9 +1515,8 @@ test('Challenge (früher die Hunderter): Format wählen, Standards, Leben, Joker
   // Ein Lauf auf frischer Datenbank startet heute, sonst läuft die Challenge schon
   const vorher = await (await page.request.get('/api/hunderter')).json();
   if (!vorher.heute) {
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Challenge starten' }).click();
-    await page.waitForURL('/ziele/neu?format=challenge');
+    // Seit 0.34 steht „Saison heute“ nicht mehr im Standard von Heute: Einstieg über Plan → Saison → Neue Saison
+    await page.goto('/ziele/neu?format=challenge');
     await expect(page.getByRole('radiogroup', { name: 'Format' }).getByRole('radio', { name: /^Challenge/ })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Weiter' }).click();
     // Name zum Antippen, Länge, Start, Standards mit Art: ein Fokus-Standard und ein Haken
@@ -1436,33 +1527,30 @@ test('Challenge (früher die Hunderter): Format wählen, Standards, Leben, Joker
     await page.getByLabel('Eigener Standard').fill('Plattform bauen');
     await page.getByLabel('Eigener Standard').press('Enter');
     await expect(page.getByRole('list', { name: 'Standards' }).locator('li')).toHaveCount(3);
-    // Sechs Standards wie bei Peter, damit Kacheln auch voll in schmale Spalten passen müssen
-    for (const n of ['Akquise', 'Content', 'Schreiben']) await page.getByRole('button', { name: `+ ${n}` }).click();
-    await expect(page.getByRole('list', { name: 'Standards' }).locator('li')).toHaveCount(6);
-    await expect(page.getByRole('button', { name: '+ Training' })).toBeDisabled();
+    // Weniger gleichzeitig (0.34): höchstens drei Standards
+    await expect(page.getByRole('button', { name: '+ Akquise' })).toBeDisabled();
     await page.getByRole('button', { name: 'Challenge starten' }).click();
     await page.waitForURL('/ziele');
     await expect(page.locator('.sz-saison').first()).toContainText('Winter-Challenge');
     await expect(page.locator('.sz-saison').first()).toContainText('66 Tage');
   }
+  // „Saison heute“ lässt sich zuschalten
+  await page.request.put('/api/heute/bausteine', { headers: { origin: TEST_ENV.PUBLIC_ORIGIN }, data: { bausteine: ['fragebogen', 'jetzt', 'saison', 'erledigt'] } });
   await page.goto('/');
   const karte = page.getByRole('region', { name: 'Saison heute' });
   await expect(karte.getByText(/Winter-Challenge · Tag 1 von 66/)).toBeVisible();
   await expect(karte.getByText('25 Liegestütze in zwei Sätzen')).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Tageswert 0 Prozent/ })).toBeVisible();
   // Haken zählt per Tipp, Fokus-Standards tragen von Hand nach
   await karte.getByRole('button', { name: /^Lesen: offen/ }).click();
   await expect(karte.getByRole('button', { name: /^Lesen: Hälfte/ })).toBeVisible();
-  await karte.getByRole('button', { name: /^Content: offen/ }).click();
-  for (const b of ['Fokus Arbeit', 'Plattform bauen', 'Akquise', 'Schreiben']) {
+  for (const b of ['Fokus Arbeit', 'Plattform bauen']) {
     await karte.getByRole('button', { name: `${b}: eine Phase nachtragen` }).click();
     await expect(karte.getByRole('link', { name: new RegExp(`^${b}: 1 von 2`) })).toBeVisible();
   }
   await expect(karte.getByText(/fehlt: 5 Leben-Aufgaben/)).toBeVisible();
-  await expect(karte.locator('.hu-kachel')).toHaveCount(6);
+  await expect(karte.locator('.hu-kachel')).toHaveCount(3);
   for (const l of await karte.locator('.hu-haken').all()) { await l.click(); await expect(l).toHaveAttribute('aria-pressed', 'true'); }
   await expect(karte.getByText('Der Tag zählt. Alles darüber ist Bonus.')).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Tageswert 80 Prozent, der Tag zählt/ })).toBeVisible();
   if (process.env.SCREENSHOTS) await page.screenshot({ path: 'test-results/design/heute-saison.png', fullPage: true });
   // Fokus mit Standard startet mit 50 + 10
   await karte.getByRole('link', { name: /^Plattform bauen: 1 von 2/ }).click();

@@ -14,6 +14,7 @@ import { createItem, enrich } from './enrich';
 import { kalenderKurz } from './kalender';
 import { oeffentlich } from './fehler';
 import { fristRelativ, jetztBerlin } from './zeit';
+import { aendern as projektAendern, musterZeilen, projektZeilen, projekte as projekteLesen } from './projekte';
 
 export { warnsignale };
 
@@ -56,6 +57,7 @@ async function grundlage(userId: string) {
   const [lage, stand, kalender, saison] = await Promise.all([tageslage(userId).catch(() => null), standZeilenLesen(userId).catch(() => [] as string[]), kalenderKurz(userId).catch(() => [] as string[]), saisonZeilen(userId).catch(() => [] as string[])]);
   const zk = await sql<{ was: string }[]>`select was from zeit_kaufen where user_id = ${userId} and status = 'idee' limit 5`.catch(() => [] as { was: string }[]);
   const merk = await merkzettel(userId).catch(() => [] as Merkpunkt[]);
+  const [projektText, musterText] = await Promise.all([projektZeilen(userId).catch(() => [] as string[]), musterZeilen(userId).catch(() => [] as string[])]);
   const warnungen = [...k.warnungen, ...(g?.warnungen ?? []), ...warnsignale(items)];
   const koerper = koerperZusammenfassung({ naechte: k.naechte.slice(0, 7), erholung: k.tage.slice(0, 7).map((t) => t.erholung), ruhepuls: k.tage.slice(0, 14).map((t) => t.ruhepuls),
     kraft: k.kraft, kraftSoll: k.stand.einheitenSoll, zone2: k.zone2, intervall: k.intervall, proteinGestern: k.proteinGestern, proteinZiel: k.proteinZiel, ruheMin: k.ruheMin, ruheTage: k.ruheTage });
@@ -72,6 +74,8 @@ async function grundlage(userId: string) {
     merk.length ? 'Dein Merkzettel (was Peter dir früher gesagt hat und weiter gilt, nummeriert; nutze es, ohne es aufzuzählen):\n' + merk.map((m, i) => `${i + 1}. ${m.text}`).join('\n') : 'Dein Merkzettel ist noch leer.',
     'Engpass: ' + (engpassAus(kontext) || 'nicht festgelegt'),
     stand.length ? 'Peters Stand aus der Standortbestimmung:\n' + stand.join('\n') : '',
+    projektText.length ? projektText.join('\n') : 'Peter hat noch keine aktiven Projekte. Höchstens drei sind erlaubt (Plan → Projekte).',
+    musterText.length ? musterText.join('\n') : '',
     saison.length ? 'Peters Saison (zwölf Wochen, Ziele mit Routinen und Wenn-dann-Plänen). Bezieh Rat auf diese Ziele, wenn es passt:\n' + saison.join('\n') : '',
     lage?.standortEtappe ? `Peter hat die Standortbestimmung noch nicht abgeschlossen (Etappe ${lage.standortEtappe} von 3 ist offen). Geht es um Richtung, Prioritäten oder den Engpass, schlag ihm diese Etappe vor: zwölf Minuten, frei erzählt.` : '',
     ...kalender,
@@ -158,6 +162,7 @@ export async function coachChat(nachricht: string, userId: string, experte = fal
   const [{ zeilen, merk }, gespraech, spar, saison] = await Promise.all([grundlage(userId), gespraechWoche(userId),
     sql<{ name: string }[]>`select name from geld_toepfe where haushalt_id = ${h} and art = 'spar' and aktiv order by sortierung, id`.catch(() => [] as { name: string }[]),
     aktuelleSaison(userId).catch(() => null)]);
+  const ps = await projekteLesen(userId).catch(() => []);
   const sparziele = spar.map((x) => x.name);
   const prompt = [
     experte ? 'COACH EXPERTENMEINUNG' : 'COACH CHAT',
@@ -176,9 +181,9 @@ export async function coachChat(nachricht: string, userId: string, experte = fal
     type A = { text?: unknown; aktionen?: unknown; aktion?: unknown };
     const a = experte ? await askJsonTief<A>(prompt, 2000) : entscheidend(text) ? await askJsonTief<A>(prompt, 900) : await askJson<A>(prompt, MODEL(), 900);
     antwort = typeof a.text === 'string' ? a.text.trim().slice(0, experte ? 1800 : 600) : '';
-    for (const ak of aktionenPruefen(a, sparziele, { merkzettel: merk.length, saisonLaeuft: !!saison })) {
+    for (const ak of aktionenPruefen(a, sparziele, { merkzettel: merk.length, saisonLaeuft: !!saison, projekte: ps.map((p) => ({ name: p.name, status: p.status })) })) {
       if ('fehler' in ak) { nachtraege.push(`Nicht geändert: ${ak.fehler}`); continue; }
-      nachtraege.push(await ausfuehren(ak, h, userId, merk).then(() => bestaetigung(ak)).catch(() => 'Nicht geändert: Das Speichern hat nicht geklappt.'));
+      nachtraege.push(await ausfuehren(ak, h, userId, merk, ps).then(() => bestaetigung(ak)).catch((e) => `Nicht geändert: ${e instanceof Error && e.name === 'Hinweis' ? e.message : 'Das Speichern hat nicht geklappt.'}`));
     }
   } catch (e) { antwort = `Ich komme gerade nicht an Claude ran (${oeffentlich(e, 'keine Verbindung', 'coach')}). Versuch es gleich nochmal.`; }
   if (antwort) await sql`insert into coach_chat (user_id, tag, rolle, text, experte) values (${userId}, ${tag}, 'coach', ${antwort}, ${experte})`;
@@ -187,7 +192,12 @@ export async function coachChat(nachricht: string, userId: string, experte = fal
 }
 
 /** Führt eine geprüfte Aktion aus. Geld nur im eigenen Haushalt, alles andere nur für den Menschen der Sitzung. */
-async function ausfuehren(a: CoachAktion, h: string, userId: string, merk: Merkpunkt[]): Promise<void> {
+async function ausfuehren(a: CoachAktion, h: string, userId: string, merk: Merkpunkt[], ps: { id: number; name: string }[] = []): Promise<void> {
+  // Projekte gehen über aendern(): dort prüft Life die Grenze in einer Transaktion noch einmal
+  if (a.art === 'projekt_parken' || a.art === 'projekt_aktivieren') {
+    const p = ps.find((x) => x.name === a.name); if (!p) throw new Error('kein Projekt');
+    await projektAendern(p.id, { status: a.art === 'projekt_parken' ? 'geparkt' : 'aktiv' }, userId); return;
+  }
   if (a.art === 'merken') { await sql`insert into coach_merken (user_id, text) values (${userId}, ${a.text})`; return; }
   if (a.art === 'vergessen') { const p = merk[a.nr - 1]; if (!p || !(await merkpunktWeg(p.id, userId))) throw new Error('kein Punkt'); return; }
   if (a.art === 'festhalten') { const id = await createItem(a.text, userId); enrich(id).catch(() => {}); return; }

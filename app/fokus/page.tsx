@@ -50,7 +50,8 @@ export default function DeepWork() {
   const { c } = useCockpit();
   const wach = useRef<{ release: () => Promise<void> } | null>(null);
 
-  const laden = useCallback(() => api<Antwort>('/api/fokus').then((x) => { setD(x); setVersatz(x.jetzt - Date.now()); return x; }), []);
+  // Eine laufende Stoppuhr gehört zu Heute (0.34): dort zurück, damit hier kein Block als „fertig“ erscheint
+  const laden = useCallback(() => api<Antwort>('/api/fokus').then((x) => { if ((x.block as { stoppuhr?: boolean } | null)?.stoppuhr) { window.location.replace('/'); return x; } setD(x); setVersatz(x.jetzt - Date.now()); return x; }), []);
   const heuteLaden = useCallback(() => api<Stand>('/api/heute').then(setSt).catch(() => {}), []);
   useEffect(() => {
     laden().catch((e) => setToast((e as Error).message, 'err'));

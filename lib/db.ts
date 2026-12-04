@@ -49,6 +49,8 @@ export type Item = {
   wenn?: string | null;
   an_coach?: boolean;
   energie?: number | null;
+  /** Projekt (0.34), null = Nebenbei */
+  projekt_id?: number | null;
 };
 
 /** Fester Schlüssel für `pg_advisory_lock`: Startet Life zweimal gleichzeitig, wartet die zweite Instanz. */

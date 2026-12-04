@@ -170,13 +170,13 @@ test('Tagesring: je ein Drittel für Morgen, Abend und drei Aufgaben; künftige 
 test('Heute-Bausteine: unbekannte raus, doppelte raus, feste immer dabei, leer heißt Standard', async () => {
   const { bausteineAus, STANDARD, nachruesten, STAND } = await import('../../lib/heute-bausteine.ts');
   assert.deepEqual(bausteineAus(null), STANDARD);
-  assert.deepEqual(STANDARD, ['fragebogen', 'jetzt', 'saison', 'streifen', 'liste']);
+  assert.deepEqual(STANDARD, ['fragebogen', 'jetzt', 'erledigt']);
   // Unbekannte und doppelte fallen raus, Check-in und die eine Sache sind immer dabei
   assert.deepEqual(bausteineAus(['coach', 'coach', 'hack', '<b>']), STANDARD);
   assert.deepEqual(bausteineAus(['liste', 'liste']), ['fragebogen', 'jetzt', 'liste']);
   assert.deepEqual(bausteineAus(['saison', 'jetzt', 'cockpit', 'kalender']), ['fragebogen', 'saison', 'jetzt', 'kalender']);
-  // MAYA (0.33): alte Listen bekommen einmal den neuen Standard, Kalender und Erledigt bleiben, wenn sie an waren
-  assert.deepEqual(nachruesten(['cockpit', 'schnell', 'jetzt', 'streifen', 'liste', 'fragebogen', 'konten', 'erledigt'], 10)?.liste, [...STANDARD, 'erledigt']);
+  // Weniger gleichzeitig (0.34): alte Listen bekommen einmal den neuen Standard, der Kalender bleibt, wenn er an war
+  assert.deepEqual(nachruesten(['cockpit', 'schnell', 'jetzt', 'streifen', 'liste', 'fragebogen', 'konten', 'erledigt'], 11)?.liste, STANDARD);
   assert.deepEqual(nachruesten(['kompass', 'kalender', 'jetzt'], 4)?.liste, [...STANDARD, 'kalender']);
   assert.equal(nachruesten(['jetzt', 'fragebogen'], STAND), null);
 });

@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TabBar, TopBar, api, useToast } from '../../ui';
 import { Blaetter, type BlaetterSteuerung } from '../../blaetter';
-import { BEREICH_TITEL, BEREICHE_S, HINDERNISSE, ZIEL_IDEEN, plusTage, wennDannSatz, type SBereich, type Vorschlag } from '@/lib/saison-regeln';
+import { BEREICH_TITEL, BEREICHE_S, ZIELE_MAX, HINDERNISSE, ZIEL_IDEEN, plusTage, wennDannSatz, type SBereich, type Vorschlag } from '@/lib/saison-regeln';
 import type { HunderterHeute } from '@/lib/hunderter';
 import { ChallengeNeu } from './challenge';
 
@@ -181,8 +181,8 @@ export default function NeueSaison() {
         <li>Leitsatz: {leitsatz.trim() || 'keiner'}</li>
         {gewaehlt.map((b) => <li key={b}><b>{BEREICH_TITEL[b]}:</b> {wahl[b].titel}{wahl[b].zielwert ? ` (Ziel ${wahl[b].zielwert})` : ''} · {wahl[b].hebel.length} {wahl[b].hebel.length === 1 ? 'Routine' : 'Routinen'}</li>)}
       </ul>
-      <button type="button" className="btn primary wide" onClick={anlegen} disabled={busy || !gewaehlt.length || !start}>{busy ? 'Speichert …' : 'Saison anlegen'}</button>
-      {!gewaehlt.length ? <p className="muted small">Wähl mindestens ein Ziel.</p> : null}
+      <button type="button" className="btn primary wide" onClick={anlegen} disabled={busy || !gewaehlt.length || gewaehlt.length > ZIELE_MAX || !start}>{busy ? 'Speichert …' : 'Saison anlegen'}</button>
+      {!gewaehlt.length ? <p className="muted small">Wähl mindestens ein Ziel.</p> : gewaehlt.length > ZIELE_MAX ? <p className="muted small">Höchstens {ZIELE_MAX} Ziele: ein Hauptziel am Engpass und zwei weitere. Nimm eines raus.</p> : null}
     </div>,
   ] : [];
 

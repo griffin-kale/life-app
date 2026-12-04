@@ -17,6 +17,7 @@ export const LIMITS = {
   pin: { max: 30, windowMs: 15 * 60_000 },         // PIN der Ablage; die eigentliche Sperre greift nach 5 Fehlversuchen pro Mensch
   erfassen: { max: 60, windowMs: 60_000 },         // Kurzbefehl
   schreiben: { max: 120, windowMs: 60_000 },       // Einträge und Änderungen aus der App
+  projekte: { max: 60, windowMs: 60_000 },         // Projekte anlegen, tauschen, ändern (eigener Zähler, 0.34)
   sortieren: { max: 10, windowMs: 15 * 60_000 },   // Sortierlauf auf Knopfdruck, jeder Lauf kostet Claude-Aufrufe
 } as const;
 

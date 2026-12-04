@@ -18,10 +18,14 @@ export type CoachAktion =
   | { art: 'vergessen'; nr: number }
   | { art: 'festhalten'; text: string }
   | { art: 'wochenziel'; text: string }
-  | { art: 'saison_vorschlag'; ziele: { bereich: SaisonBereich; text: string }[] };
+  | { art: 'saison_vorschlag'; ziele: { bereich: SaisonBereich; text: string }[] }
+  | { art: 'projekt_parken'; name: string }
+  | { art: 'projekt_aktivieren'; name: string };
 
 /** Was der Coach zum Prüfen wissen muss: wie viel auf dem Merkzettel steht und ob eine Saison läuft. */
-export type AktionKontext = { merkzettel: number; saisonLaeuft: boolean };
+export type AktionKontext = { merkzettel: number; saisonLaeuft: boolean; projekte?: { name: string; status: string }[] };
+/** Höchstens drei aktive Projekte, wie GRENZE in projekte-regeln (der Test prüft das). */
+export const PROJEKT_GRENZE = 3;
 export const MERK_MAX = 60;
 const AKTIONEN_MAX = 3;
 
@@ -32,6 +36,8 @@ export const AKTIONEN_TEXT = [
   '- {"art": "festhalten", "text": Text} – einen Gedanken oder eine Aufgabe in Peters Logbuch schreiben, wenn er dich darum bittet („schreib auf …“, „erinner mich …“). Life ordnet ihn ein wie jeden Eintrag.',
   '- {"art": "wochenziel", "text": ein Satz} – das Wochenziel setzen, wenn Peter es dir nennt oder einem Vorschlag von dir zustimmt',
   '- {"art": "saison_vorschlag", "ziele": [{"bereich": "geschaeft"|"zeit"|"koerper"|"mental"|"sozial"|"geld", "text": Ziel in höchstens 8 Wörtern}]} – Ziele für die nächste Saison vorschlagen, höchstens eins pro Bereich, nur wenn keine Saison läuft und Peter darüber spricht. Life legt sie ins Blatt „Neue Saison“, Peter wählt dort selbst.',
+  '- {"art": "projekt_parken", "name": Name genau aus der Liste der aktiven Projekte} – ein aktives Projekt parken, wenn Peter es sagt oder deinem Vorschlag zustimmt',
+  '- {"art": "projekt_aktivieren", "name": Name eines geparkten Projekts} – ein Projekt wieder aktiv machen. Geht nur, wenn weniger als drei aktiv sind; sonst sag Peter, dass er zuerst eines parken muss (Plan → Projekte).',
   '- {"art": "sparziel_ziel", "ziel": Name genau aus der Liste der Sparziele, "euro": Zielsumme} – die Zielsumme eines Sparziels setzen',
   '- {"art": "ruecklage", "euro": Betrag} – den Stand der Rücklage auf dem Tagesgeld setzen',
   '- {"art": "sparrate", "euro": Betrag} – die Sparrate pro Monat setzen',
@@ -51,7 +57,7 @@ const MAX_CENT = 1_000_000_000; // 10 Mio. €
 /** Prüft den Vorschlag von Claude. null: keine Aktion. fehler: Claude wollte etwas, das nicht geht. */
 export function aktionPruefen(roh: unknown, sparziele: string[], k: AktionKontext = { merkzettel: 0, saisonLaeuft: false }): CoachAktion | { fehler: string } | null {
   if (!roh || typeof roh !== 'object') return null;
-  const a = roh as { art?: unknown; ziel?: unknown; euro?: unknown; text?: unknown; nr?: unknown; ziele?: unknown };
+  const a = roh as { art?: unknown; ziel?: unknown; euro?: unknown; text?: unknown; nr?: unknown; ziele?: unknown; name?: unknown };
   const art = typeof a.art === 'string' ? a.art : '';
   if (art === 'merken') {
     const text = klartext(a.text, 200);
@@ -83,6 +89,19 @@ export function aktionPruefen(roh: unknown, sparziele: string[], k: AktionKontex
     }
     return ziele.length ? { art: 'saison_vorschlag', ziele } : null;
   }
+  if (art === 'projekt_parken' || art === 'projekt_aktivieren') {
+    const ps = k.projekte ?? [];
+    const wunsch = klartext(a.name ?? (a as { ziel?: unknown }).ziel, 60).toLowerCase();
+    const p = ps.find((x) => x.name.toLowerCase() === wunsch);
+    if (art === 'projekt_parken') {
+      if (!p || p.status !== 'aktiv') return { fehler: ps.some((x) => x.status === 'aktiv') ? `Ein aktives Projekt mit diesem Namen gibt es nicht. Aktiv: ${ps.filter((x) => x.status === 'aktiv').map((x) => x.name).join(', ')}.` : 'Gerade ist kein Projekt aktiv.' };
+      return { art, name: p.name };
+    }
+    if (!p) return { fehler: 'Ein Projekt mit diesem Namen gibt es nicht. Leg es unter Plan → Projekte an.' };
+    if (p.status === 'aktiv') return { fehler: `„${p.name}“ ist schon aktiv.` };
+    if (ps.filter((x) => x.status === 'aktiv').length >= PROJEKT_GRENZE) return { fehler: 'Drei Projekte sind aktiv. Park zuerst eines unter Plan → Projekte.' };
+    return { art, name: p.name };
+  }
   if (!['sparziel_ziel', 'ruecklage', 'sparrate'].includes(art)) return null;
   const zahl = typeof a.euro === 'number' ? a.euro : Number(String(a.euro ?? '').replace(/\./g, '').replace(',', '.'));
   const cent = Math.round(zahl * 100);
@@ -102,10 +121,13 @@ export function aktionenPruefen(roh: { aktionen?: unknown; aktion?: unknown }, s
   const liste = Array.isArray(roh.aktionen) ? roh.aktionen : roh.aktion ? [roh.aktion] : [];
   const aus: (CoachAktion | { fehler: string })[] = [];
   let merk = k?.merkzettel ?? 0;
+  // Jede Aktion sieht den Stand nach der vorigen, damit drei Aktionen die Grenze nicht gemeinsam überspringen
+  const ps = (k?.projekte ?? []).map((p) => ({ ...p }));
   for (const x of liste.slice(0, AKTIONEN_MAX)) {
-    const a = aktionPruefen(x, sparziele, { merkzettel: merk, saisonLaeuft: k?.saisonLaeuft ?? false });
+    const a = aktionPruefen(x, sparziele, { merkzettel: merk, saisonLaeuft: k?.saisonLaeuft ?? false, projekte: ps });
     if (!a) continue;
     if ('art' in a && a.art === 'merken') merk++;
+    if ('art' in a && (a.art === 'projekt_parken' || a.art === 'projekt_aktivieren')) { const p = ps.find((x) => x.name === a.name); if (p) p.status = a.art === 'projekt_parken' ? 'geparkt' : 'aktiv'; }
     aus.push(a);
   }
   return aus;
@@ -118,6 +140,8 @@ export function bestaetigung(a: CoachAktion): string {
   if (a.art === 'festhalten') return `✓ Im Logbuch festgehalten: ${a.text.length > 80 ? a.text.slice(0, 79) + '…' : a.text}`;
   if (a.art === 'wochenziel') return `✓ Wochenziel gesetzt: ${a.text}`;
   if (a.art === 'saison_vorschlag') return `✓ ${a.ziele.length} ${a.ziele.length === 1 ? 'Ziel liegt' : 'Ziele liegen'} im Blatt „Neue Saison“ bereit: Plan → Saison → Neue Saison anlegen.`;
+  if (a.art === 'projekt_parken') return `✓ Geparkt: „${a.name}“. Die Aufgaben liegen unter Plan → Projekte.`;
+  if (a.art === 'projekt_aktivieren') return `✓ Aktiv: „${a.name}“.`;
   if (a.art === 'sparziel_ziel') return `✓ Gespeichert: Ziel für „${a.ziel}“ ist jetzt ${euro(a.cent)}.`;
   if (a.art === 'ruecklage') return `✓ Gespeichert: Rücklage steht jetzt bei ${euro(a.cent)}.`;
   return `✓ Gespeichert: Sparrate ist jetzt ${euro(a.cent)} pro Monat.`;

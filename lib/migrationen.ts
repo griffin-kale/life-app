@@ -139,6 +139,29 @@ export const MIGRATIONEN: Migration[] = [
       await tx`alter table hunderter add column if not exists standards jsonb`;
     },
   },
+  {
+    nr: 13, name: 'Weniger gleichzeitig: Projekte, Stoppuhr, Challenge endet (0.34)',
+    run: async (tx) => {
+      // Höchstens drei aktive Projekte, Stunden pro Woche als Ziel. Nichts wird gelöscht, Status wechselt nur.
+      await tx`create table if not exists projekte (
+        id bigserial primary key, user_id text not null, name text not null, bereich text not null default 'geschaeft',
+        status text not null default 'aktiv' check (status in ('aktiv', 'geparkt', 'abgegeben', 'fertig')),
+        schritt text not null default '', stunden numeric(4,1) not null default 4, prozent int,
+        achtzig_gefragt boolean not null default false, abgegeben_an text,
+        bewegt timestamptz not null default now(), erstellt timestamptz not null default now(), fertig_am timestamptz)`;
+      await tx`create index if not exists projekte_user on projekte (user_id, status)`;
+      await tx`alter table items add column if not exists projekt_id bigint references projekte(id) on delete set null`;
+      await tx`create index if not exists items_projekt on items (projekt_id) where projekt_id is not null`;
+      // Stoppuhr ohne festes Ende (Niklas: „es dauert, so lange es dauert“), pausierbar, Zeit zählt aufs Projekt
+      await tx`alter table fokus_bloecke add column if not exists projekt_id bigint references projekte(id) on delete set null`;
+      await tx`alter table fokus_bloecke add column if not exists stoppuhr boolean not null default false`;
+      await tx`alter table fokus_bloecke add column if not exists pausiert timestamptz`;
+      await tx`alter table fokus_bloecke add column if not exists pause_sek int not null default 0`;
+      // Peters Wahl: die laufende Challenge endet sofort. Tage, Haken und Joker bleiben in der Datenbank.
+      await tx`alter table hunderter add column if not exists beendet date`;
+      await tx`update hunderter set beendet = (now() at time zone 'Europe/Berlin')::date where beendet is null`;
+    },
+  },
 ];
 
 /** Welche Schritte noch fehlen, in aufsteigender Reihenfolge. Prüft, dass jede Nummer nur einmal vorkommt. */

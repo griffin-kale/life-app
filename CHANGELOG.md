@@ -2,6 +2,38 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.34.0] – 2026-12-03
+
+Weniger gleichzeitig: höchstens drei Projekte, eine Aufgabe auf Heute, Zeit messen (Peter, 3.12.2026). Grundlage: Peters Auftrag „Weniger gleichzeitig“, Niklas Steenfatts sechs Prinzipien aus seinem Video zu Quest und das Hick'sche Gesetz. Entwürfe „Life Weniger gleichzeitig Entwuerfe“, Richtung B „Nur das Jetzt“.
+
+### Neu
+- **Projekte** unter Plan → Projekte: höchstens drei aktiv, jedes mit Stunden pro Woche als Ziel und einem nächsten Schritt. Ein viertes geht nur per Tausch (eines parken oder abgeben). Darunter Geparkt, Abgegeben und Fertig zum Aufklappen. Ohne Projekte schlägt Claude aus dem Engpass bis zu drei vor, Peter bestätigt per Haken.
+- **Heute „Nur das Jetzt“:** eine Aufgabe groß mit Stoppuhr, Los, Pause und Fertig. Fertig holt die nächste: Projektaufgaben zuerst, dann Nebenbei. Der Rest des Tages liegt hinter „Tag“. Oben Engpass und die drei Projekte mit Stunden, im Kopf ein Ring für die Projektzeit heute.
+- **Erledigt heute** mit der echten Zeit (Done-Liste). Ein Tipp auf eine Zeile fragt nach der Energie.
+- **Stoppuhr** ohne festes Ende: Pausen zählen nicht, die Zeit zählt aufs Projekt, sie läuft weiter, wenn das iPhone schläft. Ab 120 Minuten am Stück erinnert Life an eine Pause.
+- **Projekt-Check im Wochenrückblick:** Projektstunden der letzten Woche gegen das Ziel, pro Projekt Weiter, Parken, Abgeben oder Fertig, Stunden für die nächste Woche, geschätzter Fortschritt. Danach die Ideen aus Irgendwann, deren 72 Stunden um sind: Projekt (nur mit freiem Platz), weiter warten oder streichen.
+- **Abschließen:** ab 80 % fragt Life einmal, wer das fertig macht (ich, jemand anderes, bewusst so lassen). Fertig bekommt einen eigenen Moment mit Ring. Ein Projekt ohne Bewegung seit zehn Tagen meldet der Coach mit einem Schritt von fünf Minuten.
+- **Muster-Melder:** Der Coach erkennt die Neue-Idee-Brille, dreimal verschobene Aufgaben, Zeitblindheit und Hyperfokus und spricht höchstens eines freundlich an.
+- **Coach-Aktionen** `projekt_parken` und `projekt_aktivieren`, nur innerhalb der Grenze.
+
+### Geändert
+- Claude ordnet beim Einsortieren jede Aufgabe einem aktiven Projekt zu oder keinem. Aufgaben geparkter, abgegebener oder fertiger Projekte erscheinen nicht in Jetzt und Woche, abgegebene liegen unter Delegieren.
+- Der Sortierlauf kennt die Projekte und stellt ihre Aufgaben vor Nebenbei.
+- Heute hat im Standard drei Blöcke: Check-in, Jetzt, Erledigt. Liste, Als Nächstes, Saison heute und Kalender lassen sich zuschalten. Gespeicherte Listen bekommen den neuen Standard einmal, der Kalender bleibt.
+- **Die laufende Challenge endet.** Tage, Haken und Joker bleiben gespeichert. Neue Challenges haben höchstens drei Standards, neue Saisons höchstens drei Ziele (ein Hauptziel und zwei weitere).
+- Plan hat drei Ansichten: Woche, Projekte, Saison.
+- Fokusblöcke mit Musik starten aus „Mehr zu dieser Aufgabe“. Läuft eine Stoppuhr, führt /fokus zurück nach Heute.
+
+### Technik
+- Migration 13: Tabelle `projekte`, `projekt_id` an `items` und `fokus_bloecke`, Spalten `stoppuhr`, `pausiert`, `pause_sek`, `hunderter.beendet`.
+- `lib/projekte-regeln.ts` ohne Datenbank mit Tests (`tests/unit/projekte.test.ts`): Grenze, Tausch, 80-%-Frage, Stillstand, Warteschlange, Stoppuhr, Muster.
+- Ende-zu-Ende: Stoppuhr, Projekte mit Tausch, geparkte Aufgaben verschwinden, Fertig-Moment.
+
+## [0.33.2] – 2026-11-23
+
+### Repariert
+- **Saison heute beginnt auf einer Höhe mit den Karten daneben** (Peter, 23.11.2026: „die Bubble ist so leicht runtergesetzt“). Name, Tag und Joker stehen jetzt oben in der Karte statt darüber. Genauso steht der Engpass jetzt in der Karte der einen Sache.
+
 ## [0.33.1] – 2026-11-23
 
 Heute auf Peters Mac repariert (Peter, 23.11.2026, Screenshot bei 1288 × 728: „das geht so nicht“).
