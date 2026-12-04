@@ -2,7 +2,13 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
-## [0.34.1] – 2026-12-04
+## [0.34.2] – 2026-12-04
+
+### Geändert
+- **Einstellungen in vier Tabs** (Peters Wahl): Claude · Alltag · Geräte · Daten. Vorher standen elf Blöcke auf einer Seite, der Claude-Schlüssel ganz unten. Jetzt steht er als erstes im Tab Claude, dazu Engpass, Ziele, Team, geschützte Namen und „Was der Coach weiß“. Alltag: Darstellung, Heute anpassen, Mitteilungen, Kalender. Geräte: Anmeldung und Aktionstaste. Daten: Export, Abmelden, Rückmeldung. Der Tab steht in der Adresse (`/einstellungen?tab=alltag`).
+- Die Fußzeile nennt die echte Version statt 0.16.0.
+
+ – 2026-12-04
 
 Nach Peters Screenshot vom Mac (4.12.2026).
 

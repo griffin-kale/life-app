@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const { aus, uid } = await mitNutzer(); if (aus) return aus;
   const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
   const b = await req.json().catch(() => ({}));
-  if (b.probe) return NextResponse.json({ gesendet: await senden({ title: 'Life', body: 'So sehen Mitteilungen von Life aus.', url: '/einstellungen', tag: 'probe' }, uid) });
+  if (b.probe) return NextResponse.json({ gesendet: await senden({ title: 'Life', body: 'So sehen Mitteilungen von Life aus.', url: '/einstellungen?tab=alltag', tag: 'probe' }, uid) });
   const a = b.abo;
   if (!a || typeof a.endpoint !== 'string' || !endpointOk(a.endpoint) || typeof a.keys?.p256dh !== 'string' || typeof a.keys?.auth !== 'string' || a.keys.p256dh.length > 200 || a.keys.auth.length > 100)
     return NextResponse.json({ error: 'Ungültige Anmeldung' }, { status: 400 });

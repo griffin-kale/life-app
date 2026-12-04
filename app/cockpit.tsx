@@ -72,7 +72,7 @@ export function Tagesstreifen({ c, jetzt }: { c: Cockpit | null; jetzt: number |
             );
           })}
         </ul>
-      ) : <p className="ck-leer">{c.kalender ? 'Heute steht nichts mehr an. Der Rest des Tages gehört dir.' : <>Noch kein Kalender verbunden. <Link href="/einstellungen">Kalender verbinden</Link></>}</p>}
+      ) : <p className="ck-leer">{c.kalender ? 'Heute steht nichts mehr an. Der Rest des Tages gehört dir.' : <>Noch kein Kalender verbunden. <Link href="/einstellungen?tab=alltag">Kalender verbinden</Link></>}</p>}
     </section>
   );
 }

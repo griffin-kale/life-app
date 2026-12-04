@@ -1831,3 +1831,4 @@ button.hu-kachel { padding: 10px; align-content: space-between; }
 .cs-form { display: grid; gap: 10px; width: 100%; }
 .cs-schritte { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .cs-knoepfe { display: flex; gap: 12px; align-items: center; }
+.ein-tabs { margin-bottom: 4px; }
