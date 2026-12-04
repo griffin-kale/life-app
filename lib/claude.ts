@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { ensureSchema, getSetting, proNutzer, setSetting, sql } from './db';
 import { maskieren, namenAus, zurueck, type Name } from './pseudonym';
 import { Hinweis, zwangAbgelehnt } from './fehler';
+import { aktuellerSchluessel } from './claude-schluessel';
 
 /**
  * Claude über die Anthropic-API (Entscheidung Peter, 25.10.2026).
@@ -9,7 +10,14 @@ import { Hinweis, zwangAbgelehnt } from './fehler';
  * verlassen den Server nur als Platzhalter. Anthropic löscht API-Daten nach 30 Tagen und trainiert nicht damit.
  */
 let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 90_000 }));
+let clientFuer: string | null = null;
+/** Client mit dem aktuellen Schlüssel (aus Life oder der .env). Wechselt der Schlüssel, entsteht ein neuer Client. */
+async function getClient(): Promise<Anthropic> {
+  const k = await aktuellerSchluessel();
+  if (!k) throw new Hinweis('Claude ist noch nicht verbunden. Trag unter Einstellungen einen Claude-Schlüssel ein.');
+  if (!client || clientFuer !== k) { client = new Anthropic({ apiKey: k, maxRetries: 2, timeout: 90_000 }); clientFuer = k; }
+  return client;
+}
 
 // Alte Bedrock-Namen aus der .env (eu.anthropic.…) funktionieren weiter: das Präfix fällt weg.
 const ohnePraefix = (m: string | undefined) => m?.replace(/^(?:eu\.|us\.|apac\.)?anthropic\./, '') || '';
@@ -17,7 +25,7 @@ export const MODEL_FAST = () => ohnePraefix(process.env.CLAUDE_MODEL_FAST) || 'c
 export const MODEL = () => ohnePraefix(process.env.CLAUDE_MODEL) || 'claude-sonnet-5-5';
 /** Für Momente, in denen es zählt: Morgen-Coach, Wochenrunde, Entscheidungen im Gespräch (Peter, 26.10.2026). */
 export const MODEL_DEEP = () => ohnePraefix(process.env.CLAUDE_MODEL_DEEP) || 'claude-opus-5-5';
-export const claudeBereit = () => !!process.env.ANTHROPIC_API_KEY;
+export const claudeBereit = async () => !!(await aktuellerSchluessel());
 
 /** Alle Namen, die Claude nie sieht: Peters Liste, das Team und was Claude früher selbst als Namen erkannt hat. */
 export async function geschuetzteNamen(): Promise<Name[]> {
@@ -63,7 +71,7 @@ const ohneZwang = new Set<string>();
 async function senden(content: Inhalt, model: string, tokens: number): Promise<Anthropic.Messages.Message> {
   const zwang = !ohneZwang.has(model);
   try {
-    return await getClient().messages.create({
+    return await (await getClient()).messages.create({
       model, max_tokens: tokens,
       system: 'Antworte ausschließlich, indem du das Werkzeug „ergebnis“ genau einmal aufrufst. Schreib keinen Text davor oder danach.',
       tools: [{ name: 'ergebnis', description: 'Gib das Ergebnis genau im verlangten JSON-Format zurück.', input_schema: { type: 'object', additionalProperties: true } }],
@@ -71,6 +79,10 @@ async function senden(content: Inhalt, model: string, tokens: number): Promise<A
       messages: [{ role: 'user', content }],
     });
   } catch (e) {
+    // Ins Log nur der Statuscode, nie Inhalte. Ein ungültiger Schlüssel bekommt einen eigenen Satz, damit Peter weiß, was zu tun ist (0.34.1).
+    const status = (e as { status?: unknown })?.status;
+    if (typeof status === 'number') console.warn('[claude] Anthropic antwortet mit', status, { model });
+    if (status === 401 || status === 403) throw new Hinweis('Der Claude-Schlüssel gilt nicht mehr. Trag unter Einstellungen einen neuen ein.');
     if (!zwang || !zwangAbgelehnt(e)) throw e;
     ohneZwang.add(model);
     console.warn('[claude] Werkzeug nicht erzwingbar, weiter mit auto', { model });
@@ -100,7 +112,7 @@ async function anfragen(content: Inhalt, model: string, maxTokens: number): Prom
 }
 
 export async function askJson<T>(prompt: string, model = MODEL_FAST(), maxTokens = 900): Promise<T> {
-  if (!claudeBereit()) throw new Hinweis('Claude ist noch nicht verbunden (ANTHROPIC_API_KEY fehlt)');
+  if (!(await claudeBereit())) throw new Hinweis('Claude ist noch nicht verbunden. Trag unter Einstellungen einen Claude-Schlüssel ein.');
   const { text: maskiert, zuordnung } = maskieren(prompt, await geschuetzteNamen());
   return zurueck((await anfragen(maskiert, model, maxTokens)) as T, zuordnung);
 }
@@ -117,7 +129,7 @@ export async function askJsonTief<T>(prompt: string, maxTokens = 900): Promise<T
 
 /** Wie askJson, dazu ein Foto (JPEG, im Browser verkleinert und ohne Ortsdaten). Der Text wird genauso pseudonymisiert. */
 export async function askJsonBild<T>(prompt: string, jpegBase64: string, model = MODEL(), maxTokens = 600): Promise<T> {
-  if (!claudeBereit()) throw new Hinweis('Claude ist noch nicht verbunden (ANTHROPIC_API_KEY fehlt)');
+  if (!(await claudeBereit())) throw new Hinweis('Claude ist noch nicht verbunden. Trag unter Einstellungen einen Claude-Schlüssel ein.');
   const { text: maskiert, zuordnung } = maskieren(prompt, await geschuetzteNamen());
   return zurueck((await anfragen([
     { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpegBase64 } },

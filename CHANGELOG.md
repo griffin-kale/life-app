@@ -2,7 +2,19 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
-## [0.34.0] – 2026-12-03
+## [0.34.1] – 2026-12-04
+
+Nach Peters Screenshot vom Mac (4.12.2026).
+
+### Neu
+- **Claude-Schlüssel unter Einstellungen**, auf dem iPhone und dem Mac: Schlüssel einfügen, mit Passwort und Code bestätigen. Life fragt einmal bei Anthropic nach, ob er gilt, und speichert ihn verschlüsselt. Danach zeigt Life nur die letzten vier Zeichen. Der Schlüssel aus Life gilt vor dem auf dem Server. Kein Terminal mehr nötig.
+
+### Behoben
+- **Mac:** Die mittlere Spalte von Heute blieb leer, solange nichts erledigt war. Sie zeigt jetzt den Tag offen: „Danach“ in Reihenfolge mit „Nach vorn“ und „Erledigt heute“ mit der echten Zeit, beide mit einem Satz, wenn sie leer sind. Auf dem Mac entfällt dafür „Tag“ in der Jetzt-Karte.
+- Der Pfeil hinter „Drei Projekte festlegen“ sitzt auf einer Linie mit dem Text.
+- **Ungültiger Claude-Schlüssel** meldet sich mit eigenem Satz statt „Claude hat einen Fehler gemeldet“. Ins Log kommt nur der Statuscode von Anthropic.
+
+ – 2026-12-03
 
 Weniger gleichzeitig: höchstens drei Projekte, eine Aufgabe auf Heute, Zeit messen (Peter, 3.12.2026). Grundlage: Peters Auftrag „Weniger gleichzeitig“, Niklas Steenfatts sechs Prinzipien aus seinem Video zu Quest und das Hick'sche Gesetz. Entwürfe „Life Weniger gleichzeitig Entwuerfe“, Richtung B „Nur das Jetzt“.
 

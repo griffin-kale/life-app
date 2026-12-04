@@ -14,7 +14,7 @@ export async function GET() {
   const [werte, saison] = await Promise.all([Promise.all(KEYS.map((k) => getSetting(schluessel(k, uid)))), aktuelleSaison(uid).catch(() => null)]);
   // Mit laufender Saison gelten deren Ziele, die alte Liste bleibt gespeichert, wird aber nicht mehr gepflegt
   const saisonZiele = saison?.ziele.length ? saison.ziele.map((z) => z.titel) : null;
-  return NextResponse.json({ ...Object.fromEntries(KEYS.map((k, i) => [k, werte[i]])), saisonZiele, claude: claudeBereit() });
+  return NextResponse.json({ ...Object.fromEntries(KEYS.map((k, i) => [k, werte[i]])), saisonZiele, claude: await claudeBereit() });
 }
 
 export async function PUT(req: NextRequest) {

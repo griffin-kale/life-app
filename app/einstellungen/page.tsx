@@ -7,6 +7,7 @@ import { KalenderEinstellungen } from '../kalender';
 import { Rueckmeldung } from '../rueckmeldung';
 import { Darstellung } from '../darstellung';
 import { Merkzettel } from '../merkzettel';
+import { ClaudeSchluessel } from '../claude-schluessel';
 
 type S = { kontext: string; ziele: string; team: string; namen: string; namen_auto: string };
 const LEER: S = { kontext: '', ziele: '', team: '', namen: '', namen_auto: '' };
@@ -16,14 +17,13 @@ export default function Einstellungen() {
   const [saved, setSaved] = useState<S>(LEER);
   const [saisonZiele, setSaisonZiele] = useState<string[] | null>(null);
   const [origin, setOrigin] = useState('');
-  const [claude, setClaude] = useState<boolean | null>(null);
   const [toast, setToast] = useToast();
   const [code, setCode] = useState<boolean | null>(null);
   useEffect(() => {
     setOrigin(window.location.origin);
     api<{ aktiv: boolean }>('/api/auth/code').then((r) => setCode(r.aktiv)).catch(() => {});
     // Hat Peter schon getippt, bevor die Werte da sind, bleibt sein Text stehen.
-    api<S & { claude: boolean; saisonZiele: string[] | null }>('/api/settings').then(({ claude: c, saisonZiele: sz, ...s }) => { setV((cur) => (cur === LEER ? s : cur)); setSaved(s); setClaude(c); setSaisonZiele(sz); }).catch(() => {});
+    api<S & { claude: boolean; saisonZiele: string[] | null }>('/api/settings').then(({ claude: _c, saisonZiele: sz, ...s }) => { void _c; setV((cur) => (cur === LEER ? s : cur)); setSaved(s); setSaisonZiele(sz); }).catch(() => {});
   }, []);
   const dirty = (Object.keys(LEER) as (keyof S)[]).some((k) => v[k] !== saved[k]);
   const set = (k: keyof S) => (e: React.ChangeEvent<HTMLTextAreaElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
@@ -72,7 +72,7 @@ export default function Einstellungen() {
       <section className="gsec">
         <h2 className="glabel">Was Claude nie sieht</h2>
         <div className="group pad">
-          <p className="muted small">{claude === null ? '…' : claude ? 'Claude ist verbunden.' : 'Claude ist noch nicht verbunden. Der Schlüssel fehlt auf dem Server.'}</p>
+          <ClaudeSchluessel onToast={(t, k) => setToast(t, k)} />
           <div className="field"><label htmlFor="namen">Namen, die Life vor dem Senden ersetzt, einer pro Zeile</label>
             <textarea id="namen" rows={5} value={v.namen} onChange={set('namen')} placeholder={'Name einer Person\nFirma: Name einer Firma\nOrt: Name eines Orts'} /></div>
           <div className="field"><label htmlFor="namen_auto">Von Claude erkannt und ab jetzt ersetzt</label>
