@@ -1,7 +1,8 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
 import { begrenzt } from '@/lib/ratelimit';
 import { ensureSchema, getSetting, sql, type Item, proNutzer } from '@/lib/db';
-import { AKTIV, engpassAus, heuteBerlin, laeuftGerade, liste, offene, sortiere, tagesStartNoetig } from '@/lib/priorisieren';
+import { AKTIV, engpassAus, heuteBerlin, heuteListe, laeuftGerade, liste, offene, sortiere, tagesStartNoetig } from '@/lib/priorisieren';
+import { reihenfolgePruefen } from '@/lib/heute-regeln';
 import { mitNutzer } from '@/lib/sitzung';
 import { zieleText as saisonZieleText } from '@/lib/saison';
 import { DAUER, projekte } from '@/lib/projekte';
@@ -24,7 +25,8 @@ export async function GET() {
   ]);
   // Weniger gleichzeitig (0.34): aktive Projekte mit Stunden, laufende Stoppuhr, Fokuszeit pro Aufgabe heute
   const dauer = () => sql.unsafe(DAUER);
-  const [ps, block, zeitenRoh, [ph]] = await Promise.all([
+  const [meine, ps, block, zeitenRoh, [ph]] = await Promise.all([
+    heuteListe(uid),
     projekte(uid).catch(() => []),
     laufend(uid).catch(() => null),
     sql<{ item_id: string; min: number }[]>`select item_id, sum(${dauer()})::int as min from fokus_bloecke where user_id = ${uid} and item_id is not null
@@ -41,6 +43,8 @@ export async function GET() {
   return NextResponse.json({
     tag,
     items: items.map((i) => ({ ...(i.zeit_tag === tag ? i : { ...i, zeit: null }), projekt_id: i.projekt_id ? Number(i.projekt_id) : null })),
+    // Peters Liste für heute in seiner Reihenfolge (0.37). `items` mit stapel „jetzt“ ohne heute_fest sind Claudes Vorschläge
+    heute: meine.map((i) => ({ ...i, projekt_id: i.projekt_id ? Number(i.projekt_id) : null })),
     projekte: ps.filter((p) => p.status === 'aktiv').map((p) => ({ id: p.id, name: p.name, stunden: p.stunden, minWoche: p.minWoche })),
     block, jetzt: Date.now(),
     zeiten: Object.fromEntries(zeitenRoh.map((z) => [z.item_id, z.min])),
@@ -68,5 +72,19 @@ export async function POST(req: NextRequest) {
   const zuViel = begrenzt(req, 'sortieren'); if (zuViel) return zuViel;
   await ensureSchema();
   after(() => sortiere('tag', uid));
+  return NextResponse.json({ ok: true });
+}
+
+/** Peters Reihenfolge für Heute (0.37): die Liste kommt vollständig, geprüft gegen das, was auf Heute steht. */
+export async function PUT(req: NextRequest) {
+  const { aus, uid } = await mitNutzer(); if (aus) return aus;
+  const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
+  const b = await req.json().catch(() => ({}));
+  const da = await heuteListe(uid);
+  const ids = reihenfolgePruefen(b.reihenfolge, da.map((i) => i.id));
+  if (!ids) return NextResponse.json({ error: 'Die Liste hat sich geändert. Lad Heute neu.' }, { status: 409 });
+  await sql.begin(async (tx) => {
+    for (const [n, id] of ids.entries()) await tx`update items set rang = ${n + 1} where id = ${id} and user_id = ${uid} and heute_fest`;
+  });
   return NextResponse.json({ ok: true });
 }

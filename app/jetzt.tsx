@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Icon, api, fTime, taskTitle, type FokusBlock, type Item } from './ui';
 import { EnergieChips, WennChip } from './wenn';
 import { PROJEKT_FARBE } from './projekt-teile';
-import { FOKUS_LANG_MIN, dauer, stoppuhrSek, uhrLang, warteschlange } from '@/lib/projekte-regeln';
+import { FOKUS_LANG_MIN, dauer, stoppuhrSek, uhrLang } from '@/lib/projekte-regeln';
+import { davor, heuteHinweis, ruecken } from '@/lib/heute-regeln';
 
 type P = { id: number; name: string; stunden: number; minWoche: number };
 /** Stunden mit einer Nachkommastelle: „1,5“, „0“. */
@@ -30,12 +31,13 @@ const zurueck = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 
 /**
  * Heute als Übersicht, Fokus als eigener Bildschirm (0.35, Peter 4.12.2026, nach dem Vergleich mit Quest).
- * Die Liste zeigt die Aufgaben des Tages als gleiche Zeilen: Projektaufgaben zuerst, dann Nebenbei.
+ * Die Liste zeigt die Aufgaben des Tages als gleiche Zeilen.
+ * Seit 0.37 gehört die Liste Peter: seine Aufgaben in seiner Reihenfolge (ziehen oder „…“), darunter bis zu drei Vorschläge von Claude.
  * Beginnen startet die Stoppuhr und öffnet den Fokus: Projekt, Aufgabe, große Zeit, Pause und Abzeichnen. Sonst nichts.
  * Niklas Steenfatt: nur die Aufgabe sichtbar, die gerade dran ist; Zeit messen; „es dauert, so lange es dauert“.
  */
-export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm, rituale, onNeuLaden, onSpaeter, onWenn, onFehler, onNeuSortieren }: {
-  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; laeuft: boolean; sortiertAm: string | null;
+export function HeuteListe({ jetzt, vorschlaege, projekte, block, server, laeuft, sortiertAm, rituale, onNeuLaden, onSpaeter, onWenn, onFehler, onNeuSortieren, onDazu, onReihenfolge }: {
+  jetzt: Item[]; vorschlaege: Item[]; onDazu: (it: Item) => void; onReihenfolge: (ids: string[]) => void; projekte: P[]; block: FokusBlock | null; server: number | undefined; laeuft: boolean; sortiertAm: string | null;
   /** Check-ins und Wochenrückblick stehen als erste Zeilen in derselben Form */
   rituale: { href: string; name: string; dauer: string }[];
   onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onWenn: (it: Item, w: string) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
@@ -48,7 +50,11 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
   const uhr = block?.stoppuhr ? block : null;
   const now = useUhr(server, !!uhr && !uhr.pausiert);
   const aktive = projekte.map((p) => p.id);
-  const schlange = warteschlange(jetzt.filter((i) => i.status !== 'erledigt'), aktive, uhr ? uhr.itemId : null);
+  const schlange = jetzt.filter((i) => i.status !== 'erledigt');
+  const ids = schlange.map((i) => i.id);
+  const [gezogen, setGezogen] = useState<string | null>(null);
+  const [ueber, setUeber] = useState<string | null>(null);
+  const hinweis = heuteHinweis(schlange.length);
   const dran = uhr ? schlange.find((i) => i.id === uhr.itemId) ?? null : null;
   const sek = uhr ? stoppuhrSek(uhr, now) : 0;
   const fokusOffen = !!dran && !uebersicht;
@@ -98,6 +104,7 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
   }
 
   return (
+    <>
     <section className="hl" aria-label="Aufgaben heute">
       <p className="sr-only hl-status" role="status">{fertigText ?? ''}</p>
       <ol className="hl-liste">
@@ -108,7 +115,12 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
           const meins = uhr?.itemId === it.id ? uhr : null;
           const titel = taskTitle(it);
           return (
-            <li key={it.id} className={'az' + (meins ? ' laeuft' : '')} style={{ '--pj': farbe(aktive, it.projekt_id) } as React.CSSProperties}>
+            <li key={it.id} className={'az' + (meins ? ' laeuft' : '') + (gezogen === it.id ? ' gezogen' : '') + (ueber === it.id && gezogen !== it.id ? ' ziel' : '')} style={{ '--pj': farbe(aktive, it.projekt_id) } as React.CSSProperties}
+              draggable={schlange.length > 1}
+              onDragStart={(e) => { setGezogen(it.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', titel); }}
+              onDragOver={(e) => { if (gezogen) { e.preventDefault(); setUeber(it.id); } }}
+              onDrop={(e) => { e.preventDefault(); if (gezogen) { const neu = davor(ids, gezogen, it.id); if (neu !== ids) onReihenfolge(neu); } setGezogen(null); setUeber(null); }}
+              onDragEnd={() => { setGezogen(null); setUeber(null); }}>
               <div className="az-kopf">
                 <button type="button" className="az-haken" disabled={busy} aria-label={`Abzeichnen: ${titel}`} onClick={() => abzeichnen(it, false)}>{haken}</button>
                 <span className="az-text"><Link href={`/eintrag/${it.id}`} className="az-titel">{titel}</Link>{it.wenn ? <span className="es-wenn">{it.wenn}</span> : null}</span>
@@ -125,12 +137,8 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
           );
         })}
       </ol>
-      {!schlange.length ? (
-        <div className="hl-leer">
-          {laeuft ? <p className="note working">Claude legt die Reihenfolge für heute fest …</p>
-            : <><p>{jetzt.length ? 'Alles abgezeichnet.' : 'Für heute ist nichts gesetzt.'}</p><button type="button" className="linkbtn" onClick={onNeuSortieren}>Neu sortieren</button></>}
-        </div>
-      ) : null}
+      {!schlange.length ? <div className="hl-leer"><p>Deine Liste für heute ist leer. Halt oben fest, woran du arbeitest.</p></div> : null}
+      {hinweis ? <p className="hl-hinweis">{hinweis}</p> : null}
       {block && !uhr ? <p className="hl-hinweis">Ein Fokusblock läuft schon. <Link href="/fokus">Zum Fokus</Link></p> : null}
 
       {menue ? <>
@@ -139,13 +147,15 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
           <span className="blatt-griff" aria-hidden="true" />
           <h2 className="blatt-titel">{taskTitle(menue)}</h2>
           <div className="es-aktionen">
+            {ids.indexOf(menue.id) > 0 ? <button type="button" className="chipbtn" onClick={() => { const id = menue.id; setMenue(null); onReihenfolge(ruecken(ids, id, -1)); }}>Nach oben</button> : null}
+            {ids.indexOf(menue.id) >= 0 && ids.indexOf(menue.id) < ids.length - 1 ? <button type="button" className="chipbtn" onClick={() => { const id = menue.id; setMenue(null); onReihenfolge(ruecken(ids, id, 1)); }}>Nach unten</button> : null}
             {uhr?.itemId !== menue.id ? <button type="button" className="chipbtn" onClick={() => { const it = menue; setMenue(null); onSpaeter(it); }}>Nicht heute</button> : null}
             <WennChip aufgabe={taskTitle(menue)} wert={menue.wenn} onSetzen={(w) => onWenn(menue, w)} />
             {!block ? <Link href={`/fokus?item=${menue.id}`} className="chipbtn">{Icon.play}Fokusblock mit Musik</Link> : null}
           </div>
           <p className="gnote flush">
-            {laeuft ? <span className="working">Claude sortiert …</span> : sortiertAm ? `Sortiert um ${fTime(sortiertAm)}` : 'Noch nicht sortiert'}
-            {' · '}<button type="button" className="linkbtn" onClick={() => { setMenue(null); onNeuSortieren(); }} disabled={laeuft}>Neu sortieren</button>
+            {laeuft ? <span className="working">Claude sucht Vorschläge …</span> : sortiertAm ? `Vorschläge von ${fTime(sortiertAm)}` : 'Noch keine Vorschläge'}
+            {' · '}<button type="button" className="linkbtn" onClick={() => { setMenue(null); onNeuSortieren(); }} disabled={laeuft}>Neue Vorschläge</button>
           </p>
         </div>
       </> : null}
@@ -168,6 +178,20 @@ export function HeuteListe({ jetzt, projekte, block, server, laeuft, sortiertAm,
         </div>
       ) : null}
     </section>
+      {vorschlaege.length ? (
+        <section className="hl hl-vor" aria-label="Vorschläge von Claude">
+          <h2 className="hl-label">Vorschläge von Claude</h2>
+          <ul className="hl-liste">
+            {vorschlaege.map((it) => (
+              <li key={it.id} className="az vorschlag" style={{ '--pj': farbe(aktive, it.projekt_id) } as React.CSSProperties}>
+                <div className="az-kopf"><span className="az-text"><Link href={`/eintrag/${it.id}`} className="az-titel">{taskTitle(it)}</Link></span></div>
+                <div className="az-fuss"><button type="button" className="az-weg" aria-label={`Auf Heute: ${taskTitle(it)}`} onClick={() => onDazu(it)}>Auf Heute</button></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : laeuft ? <p className="hl-hinweis working">Claude sucht Vorschläge …</p> : null}
+    </>
   );
 }
 

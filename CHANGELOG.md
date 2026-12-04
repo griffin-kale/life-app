@@ -2,6 +2,22 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.37.0] – 2026-12-04
+
+Heute gehört Peter (Peter, 4.12.2026). Bisher wählte Claude höchstens drei Aufgaben für Heute, alles andere verschwand in Woche, Parkplatz oder Logbuch. Jetzt ist Heute Peters Liste, Claude schlägt nur noch vor.
+
+### Geändert
+- **Festhalten auf Heute bleibt auf Heute:** Was du in die Zeile schreibst, steht sofort am Ende deiner Liste, noch bevor Claude es einordnet. Es bleibt dort, bis du es abzeichnest oder mit „Nicht heute“ wegschiebst. Claude parkt es nicht, legt es nicht als Notiz ab und leitet es nicht an den Coach um.
+- **Deine Reihenfolge:** Auf dem Mac ziehst du die Zeilen, überall geht „…“ → Nach oben, Nach unten. Claude ändert die Reihenfolge nicht mehr.
+- **Vorschläge von Claude:** Unter deiner Liste stehen bis zu drei Vorschläge aus der Woche. „Auf Heute“ nimmt einen dazu.
+- **Weiche Grenze bei fünf:** Ab der sechsten Aufgabe steht ein leiser Satz, nichts wird verschoben. Aufgaben verdrängen sich nicht mehr gegenseitig.
+- **Abend-Check-in fragt nach deiner Liste:** je offener Aufgabe morgen früh, diese Woche oder parken.
+- Verschieben nach „Jetzt“ in Plan setzt die Aufgabe auf deine Heute-Liste.
+
+### Technik
+- Migration 15: `items.heute_fest` (additiv). Was beim Umstieg in „Jetzt“ steht, bleibt auf Heute.
+- `GET /api/heute` liefert `heute`, `PUT /api/heute` speichert die Reihenfolge (geprüft in `lib/heute-regeln.ts`). `POST /api/items` kennt `heute: true`, `PATCH /api/items/[id]` kennt `heute: true`.
+
 ## [0.36.0] – 2026-12-04
 
 Die Aufgabe gehört Peter: Titel und Notiz von Hand (Peter, 4.12.2026).

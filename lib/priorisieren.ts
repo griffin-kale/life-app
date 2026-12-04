@@ -21,6 +21,15 @@ export const liste = (s: string) => s.split('\n').map((z) => z.replace(/^[-•*\
 export const engpassAus = (kontext: string) => kontext.match(/engpass\s*:\s*(.+)/i)?.[1]?.trim() ?? '';
 
 /** Alles, was gerade offen ist und eine Priorität braucht. Ideen erst nach ihren 72 Stunden. */
+/** Peters Heute-Liste (0.37) in seiner Reihenfolge. Frisch Festgehaltenes steht schon dabei, bevor Claude es eingeordnet hat. */
+export async function heuteListe(uid: string): Promise<Item[]> {
+  await ensureSchema();
+  return sql<Item[]>`
+    select * from items
+    where user_id = ${uid} and heute_fest and status in ('neu', 'sortiert') and merged_into is null
+    order by rang nulls last, created_at limit 200`;
+}
+
 export async function offene(uid: string): Promise<Item[]> {
   await ensureSchema();
   return sql<Item[]>`
@@ -60,7 +69,7 @@ async function lauf(modus: 'tag' | 'nachtrag', uid: string): Promise<void> {
   const projektName = (id: unknown) => projektListe.find((p) => p.id === String(id))?.name;
   const pz = await projektZeilen(uid).catch(() => [] as string[]);
   const zeilen = items.map((it, n) => {
-    const manuell = it.manuell_tag === tag ? ` | HEUTE VON PETER GESETZT: ${it.manuell_stapel} (nicht ändern)` : '';
+    const manuell = it.heute_fest ? ' | STEHT AUF PETERS HEUTE-LISTE: jetzt (nicht ändern)' : it.manuell_tag === tag ? ` | HEUTE VON PETER GESETZT: ${it.manuell_stapel} (nicht ändern)` : '';
     return `${n}. ${it.schritt || it.titel || it.text.slice(0, 120)}${fokus.includes(it.id) ? ' | DREI DINGE DER WOCHE (Peter)' : ''} | Eintrag: ${it.text.slice(0, 220).replace(/\n/g, ' ')} | Kategorie: ${it.kategorie} | Projekt: ${projektName(it.projekt_id) ?? 'keins (Nebenbei)'} | Ziel: ${it.ziel || '-'} | Hebel: ${it.hebel ?? '-'} | Aufwand: ${AUFWAND(it.aufwand_min)} | Frist: ${fristRelativ(it.frist, tag)} | Wer: ${it.wer === 'delegieren' ? `delegieren${it.delegieren_an ? ' an ' + it.delegieren_an : ''}` : 'Peter'} | Bisher: ${it.stapel || 'neu'} | Alter: ${alter(it.created_at)} Tage${manuell}`;
   });
   const prompt = [
@@ -105,21 +114,25 @@ async function lauf(modus: 'tag' | 'nachtrag', uid: string): Promise<void> {
       zuordnung.set(n, { stapel: it.manuell_stapel as Stapel, rang: z?.rang ?? 99, grund: z?.grund ?? it.grund ?? '' });
     }
   });
-  // Höchstens drei für jetzt: Peters eigene zuerst, dann nach Rang.
-  const jetzt = [...zuordnung.entries()].filter(([, z]) => z.stapel === 'jetzt')
+  // Heute gehört Peter (0.37): Was auf seiner Liste steht, bleibt dort, in seiner Reihenfolge.
+  items.forEach((it, n) => { if (it.heute_fest) zuordnung.set(n, { stapel: 'jetzt', rang: it.rang ?? 99, grund: zuordnung.get(n)?.grund ?? it.grund ?? '' }); });
+  // Claudes eigene Wahl für „jetzt“ ist nur noch ein Vorschlag: höchstens drei, Peters Liste zählt nicht mit.
+  const jetzt = [...zuordnung.entries()].filter(([n, z]) => z.stapel === 'jetzt' && !items[n].heute_fest)
     .sort(([a, x], [b, y]) => Number(items[b].manuell_tag === tag) - Number(items[a].manuell_tag === tag) || x.rang - y.rang);
   jetzt.slice(JETZT_MAX).forEach(([n, z]) => zuordnung.set(n, { ...z, stapel: 'woche', rang: 0 }));
 
   const weg = new Map<number, number>();
   for (const d of plan.doppelt ?? []) {
     if (!items[d.behalten]) continue;
-    for (const w of d.weg ?? []) if (items[w] && w !== d.behalten && items[w].manuell_tag !== tag) weg.set(w, d.behalten);
+    for (const w of d.weg ?? []) if (items[w] && w !== d.behalten && items[w].manuell_tag !== tag && !items[w].heute_fest) weg.set(w, d.behalten);
   }
 
   await sql.begin(async (tx) => {
     for (const [n, z] of zuordnung) {
       if (weg.has(n)) continue;
-      await tx`update items set stapel = ${z.stapel}, rang = ${z.rang}, grund = ${z.grund || null}, sortiert_am = now() where id = ${items[n].id} and user_id = ${uid}`;
+      // Die Bedingung in der Abfrage schützt auch Aufgaben, die Peter während des Laufs auf Heute gesetzt hat
+      await tx`update items set stapel = ${z.stapel}, rang = ${z.rang}, grund = ${z.grund || null}, sortiert_am = now() where id = ${items[n].id} and user_id = ${uid} and not heute_fest`;
+      if (items[n].heute_fest) await tx`update items set grund = ${z.grund || null}, sortiert_am = now() where id = ${items[n].id} and user_id = ${uid}`;
     }
     for (const [w, b] of weg) {
       await tx`update items set merged_into = ${items[b].id}, status = 'archiv', stapel = null, updated_at = now() where id = ${items[w].id} and user_id = ${uid}`;

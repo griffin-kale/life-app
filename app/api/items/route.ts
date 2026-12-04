@@ -22,9 +22,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const { aus, uid } = await mitNutzer(); if (aus) return aus;
   const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
-  const { text } = await req.json().catch(() => ({}));
+  const { text, heute } = await req.json().catch(() => ({}));
   if (typeof text !== 'string' || !text.trim()) return NextResponse.json({ error: 'Leer' }, { status: 400 });
-  const id = await createItem(text, uid);
+  // heute: aus der Festhalten-Zeile auf Heute. Steht sofort auf Peters Liste (0.37)
+  const id = await createItem(text, uid, heute === true);
   after(() => enrich(id));
   return NextResponse.json({ id });
 }

@@ -86,7 +86,10 @@ export async function enrich(id: string): Promise<void> {
     await namenLernen(a.namen, userId).catch(() => {});
     await kontakteAusEintrag(id, item.text, userId).catch(() => {});
     const typ = (TYPEN as readonly string[]).includes(a.typ) ? a.typ : (typHint || 'gedanke');
-    const kategorie = (KATEGORIEN as readonly string[]).includes(a.kategorie) ? a.kategorie : 'notiz';
+    // Was Peter auf Heute gesetzt hat, bleibt eine Aufgabe von heute: kein Parken, keine Ablage als Notiz, keine Umleitung an den Coach
+    const fest = item.heute_fest === true;
+    const roh = (KATEGORIEN as readonly string[]).includes(a.kategorie) ? a.kategorie : 'notiz';
+    const kategorie = fest && !(AKTIV as readonly string[]).includes(roh) ? 'aufgabe' : roh;
     const art = (ARTEN as readonly string[]).includes(a.art) ? a.art : null;
     const parken = kategorie === 'idee' ? new Date(Date.now() + 72 * 3600_000) : null;
     const ziel = ziele.find((z) => z.toLowerCase() === String(a.ziel || '').toLowerCase()) ?? (ziele.length ? null : (String(a.ziel || '').slice(0, 60) || null));
@@ -96,7 +99,7 @@ export async function enrich(id: string): Promise<void> {
     const wer = a.wer === 'delegieren' ? 'delegieren' : 'ich';
     const an = wer === 'delegieren' ? (String(a.delegieren_an || '').slice(0, 60) || null) : null;
     // Fragen an den Coach: Der Coach antwortet im Gespräch, der Eintrag bleibt im Logbuch unter Archiviert und kommt nicht in die Stapel
-    const anCoach = a.anCoach === true && !url;
+    const anCoach = a.anCoach === true && !url && !fest;
     const pnr = Number(a.projekt);
     const projektId = (AKTIV as readonly string[]).includes(kategorie) && Number.isInteger(pnr) && pnr >= 1 && pnr <= projekte.length ? projekte[pnr - 1].id : null;
     await sql`update items set status = 'sortiert', typ = ${typ}, kategorie = ${kategorie}, art = ${art},
@@ -118,10 +121,16 @@ export async function enrich(id: string): Promise<void> {
   }
 }
 
-export async function createItem(text: string, userId: string): Promise<string> {
+export async function createItem(text: string, userId: string, heute = false): Promise<string> {
   await ensureSchema();
   const clean = text.trim().slice(0, 8000);
   const url = clean.match(URL_RE)?.[0] ?? null;
-  const [row] = await sql`insert into items (user_id, text, url, typ) values (${userId}, ${clean}, ${url}, ${url && /(?:youtube\.com|youtu\.be)\//i.test(url) ? 'video' : url ? 'link' : 'gedanke'}) returning id`;
+  const typ = url && /(?:youtube\.com|youtu\.be)\//i.test(url) ? 'video' : url ? 'link' : 'gedanke';
+  // Auf Heute festgehalten (0.37): steht sofort als Aufgabe am Ende von Peters Liste, noch bevor Claude einordnet
+  const [row] = heute
+    ? await sql`insert into items (user_id, text, url, typ, kategorie, stapel, heute_fest, rang)
+        values (${userId}, ${clean}, ${url}, ${typ}, 'aufgabe', 'jetzt', true, (select coalesce(max(rang), 0) + 1 from items where user_id = ${userId} and heute_fest and status in ('neu', 'sortiert')))
+        returning id`
+    : await sql`insert into items (user_id, text, url, typ) values (${userId}, ${clean}, ${url}, ${typ}) returning id`;
   return row.id as string;
 }

@@ -24,6 +24,8 @@ export type Item = {
   titel_fest?: boolean;
   /** Peters Notiz zur Aufgabe (0.36). Geht nie an Claude. */
   notiz?: string | null;
+  /** Steht auf Peters Heute-Liste (0.37). Claude schiebt es nicht weg und ändert die Reihenfolge nicht. */
+  heute_fest?: boolean;
   quelle: string | null;
   kategorie: string | null;
   art: string | null;

@@ -1960,6 +1960,14 @@ button.az-uhr { height: 36px; padding: 0 8px; border: 0; border-radius: 8px; bac
 .ed-stand { font-weight: 400; color: var(--faint); }
 @media (hover: hover) { .ed-titel:hover { background: var(--press); } }
 
+/* Heute gehört Peter (0.37): ziehen, Vorschläge, weiche Grenze */
+.hl-liste li.az[draggable="true"] { cursor: grab; }
+.az.gezogen { opacity: .4; }
+.az.ziel { box-shadow: 0 -2px 0 var(--akzent); }
+.hl-vor { margin-top: 16px; }
+.az.vorschlag { border-style: dashed; background: none; min-height: 48px; }
+.az.vorschlag .az-titel { color: var(--muted); }
+
 /* Claude-Schlüssel unter Einstellungen (0.34.1) */
 .cs { display: grid; gap: 10px; justify-items: start; margin-bottom: 8px; }
 .cs-form { display: grid; gap: 10px; width: 100%; }

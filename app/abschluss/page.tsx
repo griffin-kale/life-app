@@ -30,7 +30,8 @@ export default function Abschluss() {
   const laden = () => api<Stand>('/api/heute').then(setSt).catch((e) => setToast((e as Error).message, 'err'));
   useEffect(() => { laden(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const offen = (st?.items ?? []).filter((i) => i.stapel === 'jetzt' && i.status !== 'erledigt').sort((a, b) => (a.rang ?? 99) - (b.rang ?? 99));
+  // Seit 0.37 fragt der Abend nach Peters eigener Liste: je Aufgabe morgen weiter oder zurück in die Woche
+  const offen = (st?.heute ?? []).filter((i) => i.status === 'sortiert');
   async function abhaken(it: Item) {
     try { await api(`/api/items/${it.id}`, { method: 'PATCH', body: JSON.stringify({ erledigt: it.status !== 'erledigt' }) }); await laden(); }
     catch (e) { setToast((e as Error).message, 'err'); }
