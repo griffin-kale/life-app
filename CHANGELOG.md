@@ -2,6 +2,21 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.40.0] – 2026-12-04
+
+Das neue Design über die ganze App (Peter, 4.12.2026). Jede Seite hell und dunkel, iPhone und Mac durchgesehen.
+
+### Geändert
+- **Coach:** flaches Navy statt Blauverlauf mit Schein. Das Gold für „Festgehalten“, Links und Expertenmeinung ist raus, Hervorhebungen sind hell. Die Sätze im Festhalten-Feld stehen auf fester Fläche und scheinen nicht mehr durch.
+- **Saison, Standort-Check, Wochenrückblick-Banner:** dieselbe flache Navy-Fläche, ohne Schatten. Kleine Überschriften in normaler Schreibung statt gesperrter Versalien.
+- **Fokus:** fast schwarzer Grund statt Blauverlauf, „Starten“ im Lamy-Rot.
+- **Schnellmenü (Plus halten):** helle Kacheln mit Navy-Zeichen statt bunter Flächen.
+- **Farben:** Warnungen in gedämpftem Himbeerrot statt Orange, Geld in Petrol statt Ocker, Sand in kühlem Blaugrau. Die Erholungsleiste läuft von Rot nach Grün ohne Orange. Schalter sind an in Navy.
+- **Runterfahren (Ruhe):** kühles Violett statt Rotbraun.
+- **Darstellung:** Die Vorschaubilder unter Einstellungen zeigen die neuen Farben.
+- **Leiste:** Kapsel, Suche und Plus haben im Dunkeln einen feinen Rand.
+- **App-Zeichen in der App:** Navy mit Lamy-Rot statt Imperial Blue mit Creme. Die Bilddateien fürs Home-Bildschirm-Symbol sind noch die alten.
+
 ## [0.39.0] – 2026-12-04
 
 Life einrichten (Peter, 4.12.2026): einmal alles aufsetzen, danach einmal im Jahr die Lebenslinie prüfen.
