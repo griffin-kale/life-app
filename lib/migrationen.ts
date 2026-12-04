@@ -162,6 +162,14 @@ export const MIGRATIONEN: Migration[] = [
       await tx`update hunderter set beendet = (now() at time zone 'Europe/Berlin')::date where beendet is null`;
     },
   },
+  {
+    nr: 14, name: 'Aufgabe: eigener Titel und Notiz (0.36)',
+    run: async (tx) => {
+      // Eigener Titel bleibt beim Neu-Einordnen stehen. Die Notiz gehört Peter und geht nie an Claude.
+      await tx`alter table items add column if not exists titel_fest boolean not null default false`;
+      await tx`alter table items add column if not exists notiz text`;
+    },
+  },
 ];
 
 /** Welche Schritte noch fehlen, in aufsteigender Reihenfolge. Prüft, dass jede Nummer nur einmal vorkommt. */

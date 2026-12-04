@@ -100,9 +100,9 @@ export async function enrich(id: string): Promise<void> {
     const pnr = Number(a.projekt);
     const projektId = (AKTIV as readonly string[]).includes(kategorie) && Number.isInteger(pnr) && pnr >= 1 && pnr <= projekte.length ? projekte[pnr - 1].id : null;
     await sql`update items set status = 'sortiert', typ = ${typ}, kategorie = ${kategorie}, art = ${art},
-      titel = ${(a.titel || titel || '').slice(0, 200) || null}, quelle = ${quelle ? quelle.split('\n')[0] : null},
+      titel = case when titel_fest then titel else ${(a.titel || titel || '').slice(0, 200) || null} end, quelle = ${quelle ? quelle.split('\n')[0] : null},
       roh = coalesce(roh, text), text = ${(a.bereinigt || item.text).slice(0, 8000)}, url = ${url},
-      schritt = ${(a.schritt || '').slice(0, 300) || null}, begruendung = ${(a.begruendung || '').slice(0, 200) || null},
+      schritt = case when titel_fest and schritt is not null then schritt else ${(a.schritt || '').slice(0, 300) || null} end, begruendung = ${(a.begruendung || '').slice(0, 200) || null},
       kern = ${(a.kern || '').slice(0, 1200) || null}, frage = ${(a.frage || '').slice(0, 400) || null},
       parken_bis = ${parken}, ziel = ${ziel}, hebel = ${hebel}, aufwand_min = ${aufwand}, frist = ${frist},
       wer = ${wer}, delegieren_an = ${an}, an_coach = ${anCoach}, projekt_id = coalesce(projekt_id, ${projektId}), fehler = null, updated_at = now() where id = ${id}`;
