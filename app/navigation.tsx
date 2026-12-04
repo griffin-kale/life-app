@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 
 /**
- * Navigation für große Bildschirme (0.35, Peter 4.12.2026): eine Zeile oben mit Zeichen, vier Wörtern, Suche und Einstellungen.
+ * Navigation für große Bildschirme (0.35, Peter 4.12.2026; 0.38 Kapsel mit drei Wörtern, das Logbuch steckt in der Suche): eine Zeile oben mit Zeichen, Heute · Plan · Leben, Suche und Einstellungen.
  * Keine Seitenleiste, keine Knöpfe für Fokus und Festhalten: N hält fest, F öffnet den Fokus, ⌘K sucht.
  * iPhone: nichts davon, dort bleibt die Leiste unten (TabBar). Unterpunkte von Plan und Leben stehen auf den Seiten selbst.
  */
@@ -29,7 +29,7 @@ const UEBERBLICK: Ziel[] = [
   { href: '/stand', name: 'Kompass', farbe: 'var(--k-geld)', pfad: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM15 9l-2 4-4 2 2-4z' },
 ];
 const EINST: Ziel = { href: '/einstellungen', name: 'Einstellungen', farbe: 'var(--faint)', pfad: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8' };
-const PILLE: [string, string, string[]][] = [['/', 'Heute', ['/morgen', '/abschluss']], ['/woche', 'Plan', ['/wochenstart', '/ziele']], ['/leben', 'Leben', ['/koerper', '/geld', '/menschen', '/stand', '/kompass', '/ich', '/mehr']], ['/archiv', 'Logbuch', ['/eintrag']]];
+const PILLE: [string, string, string[]][] = [['/', 'Heute', ['/morgen', '/abschluss']], ['/woche', 'Plan', ['/wochenstart', '/ziele']], ['/leben', 'Leben', ['/koerper', '/geld', '/menschen', '/stand', '/kompass', '/ich', '/mehr']]];
 const ALLE = [...BEREICHE, ...PLAN, ...UEBERBLICK, EINST];
 
 /** Der Bereich mit dem längsten passenden Pfad ist aktiv: /koerper/ruhe gehört zu Ruhe, nicht zu Körper. */
