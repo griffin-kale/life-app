@@ -37,7 +37,7 @@ export async function GET() {
 /** standort: Baseline und Engpass speichern. fertig: Einrichtung abschließen, in einem Jahr wieder fällig. */
 export async function POST(req: NextRequest) {
   const { aus, uid } = await mitNutzer(); if (aus) return aus;
-  const zuViel = begrenzt(req, 'schreiben'); if (zuViel) return zuViel;
+  const zuViel = begrenzt(req, 'einrichten_schreiben'); if (zuViel) return zuViel;
   const b = await req.json().catch(() => ({}));
   try {
     if (b.aktion === 'standort') { await standortSpeichern(pruefeStandort(b), uid); return NextResponse.json({ ok: true }); }
