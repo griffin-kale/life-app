@@ -637,15 +637,15 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.getByRole('link', { name: /^Kompass/ })).toBeVisible();
   });
 
-  await test.step('Darstellung: Hell wählen, bleibt nach dem Neuladen, Dunkel zurück', async () => {
+  await test.step('Darstellung: wie das iPhone als Standard, Hell wählen, bleibt nach dem Neuladen, zurück', async () => {
     await page.goto('/einstellungen?tab=alltag');
     const wahl = page.getByRole('radiogroup', { name: 'Darstellung' });
-    await expect(wahl.getByRole('radio', { name: 'Dunkel' })).toHaveAttribute('aria-checked', 'true');
+    await expect(wahl.getByRole('radio', { name: 'Wie das iPhone' })).toHaveAttribute('aria-checked', 'true');
     await wahl.getByRole('radio', { name: 'Hell' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F2F1EC');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#E8EBF0');
     await expect(page.getByRole('region', { name: 'Aufgaben heute' })).toBeVisible();
     if (process.env.SCREENSHOTS) for (const t of ['light', 'dark']) {
       await page.evaluate((x) => { document.documentElement.dataset.theme = x; }, t);
@@ -656,8 +656,8 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
       }
     }
     await page.goto('/einstellungen?tab=alltag');
-    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Wie das iPhone' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'system');
   });
 
   await test.step('Heute anpassen: sieben Bausteine, Kalender dazu und nach oben, Standard zurück', async () => {
@@ -681,11 +681,12 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.locator('section[aria-label="Angezeigt"]')).not.toContainText('Kalender');
   });
 
-  await test.step('Leiste: vier Tabs, Festhalten in der Mitte, Halten öffnet sechs Wege', async () => {
+  await test.step('Leiste: Suche, drei Tabs in der Kapsel, Festhalten, Halten öffnet sechs Wege', async () => {
     await page.goto('/woche');
     const leiste = page.locator('.tabbar');
-    // Menü 0.28 (Peter, 31.10.2026): Heute · Plan · + · Leben · Logbuch
-    for (const n of ['Heute', 'Plan', 'Leben', 'Logbuch']) await expect(leiste.getByRole('link', { name: n })).toBeVisible();
+    // 0.38 (Peter, 4.12.2026): Suche · Heute · Plan · Leben · +, das Logbuch steckt in der Suche
+    for (const n of ['Heute', 'Plan', 'Leben', 'Suchen']) await expect(leiste.getByRole('link', { name: n })).toBeVisible();
+    await expect(leiste.getByRole('link', { name: 'Logbuch' })).toHaveCount(0);
     await expect(leiste.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
     // Leben ersetzt Ich und Mehr: sechs Lebensbereiche (0.33), jeder mit einem direkten Weg
     await leiste.getByRole('link', { name: 'Leben' }).click();
@@ -695,12 +696,13 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(page.getByRole('link', { name: 'Ausgabe festhalten' })).toHaveAttribute('href', '/geld?erfassen=1');
     expect(new URL((await page.goto('/mehr'))!.url()).pathname).toBe('/leben');
     expect(new URL((await page.goto('/ich'))!.url()).pathname).toBe('/leben');
-    // Einstellungen über den Kreis oben rechts, Logbuch als eigener Tab
+    // Einstellungen über den Kreis oben rechts, das Logbuch über die Suche
     await page.getByRole('link', { name: 'Einstellungen' }).first().click();
     await page.waitForURL('/einstellungen');
     await page.goto('/leben');
-    await page.locator('.tabbar').getByRole('link', { name: 'Logbuch' }).click();
+    await page.locator('.tabbar').getByRole('link', { name: 'Suchen' }).click();
     await page.waitForURL('/archiv');
+    await expect(page.getByRole('searchbox', { name: 'Suchen' })).toBeFocused();
     // Ein Tipp auf die Mitte hält einen Gedanken fest, auch von einer anderen Seite aus
     const plus = leiste.getByRole('button', { name: 'Gedanke festhalten' });
     await plus.click();
@@ -731,7 +733,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     const leiste = page.locator('.kopfleiste');
     await expect(leiste).toBeVisible();
     await expect(page.locator('.seitenleiste, .werkzeugleiste, .tabpille')).toHaveCount(0);
-    await expect(leiste.getByRole('navigation', { name: 'Bereiche' }).getByRole('link')).toHaveText(['Heute', 'Plan', 'Leben', 'Logbuch']);
+    await expect(leiste.getByRole('navigation', { name: 'Bereiche' }).getByRole('link')).toHaveText(['Heute', 'Plan', 'Leben']);
     await expect(leiste.getByRole('link', { name: 'Heute', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(leiste.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute('href', '/einstellungen');
     await expect(page.locator('.tabbar')).toBeHidden();
@@ -785,7 +787,7 @@ test('Ganzer Ablauf auf dem iPhone', async ({ page, context }) => {
     await expect(leiste.locator('.kl-nav a[aria-current="page"]')).toHaveText('Leben');
     await page.keyboard.press('Meta+k');
     await page.waitForURL('/archiv');
-    await expect(page.getByLabel('Suchen')).toBeFocused();
+    await expect(page.getByRole('searchbox', { name: 'Suchen' })).toBeFocused();
     await page.locator('.mi-liste a[href^="/eintrag/"]').first().click();
     await expect(page).toHaveURL('/archiv');
     await expect(page.locator('.mi-rechts')).toContainText('Einordnung');

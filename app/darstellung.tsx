@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'react';
 import { RAND, THEMA_COOKIE, themaAus, type Thema } from '@/lib/thema';
 
-const WAHL: [Thema, string][] = [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'Wie das iPhone']];
+const WAHL: [Thema, string][] = [['system', 'Wie das iPhone'], ['light', 'Hell'], ['dark', 'Dunkel']];
 
 /** Hell, Dunkel oder wie das Gerät. Wirkt sofort, ohne Neuladen. Die Statusleiste stellt iOS erst beim nächsten Öffnen um. */
 export function Darstellung() {
-  const [t, setT] = useState<Thema>('dark');
+  const [t, setT] = useState<Thema>('system');
   useEffect(() => { setT(themaAus(document.documentElement.dataset.theme)); }, []);
 
   function waehlen(neu: Thema) {

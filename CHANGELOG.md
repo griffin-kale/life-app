@@ -2,6 +2,19 @@
 
 Alle Versionen von Life, neueste oben. Nummern nach [Semantic Versioning](https://semver.org/lang/de/): erste Zahl bei Umbrüchen, zweite bei neuen Funktionen, dritte bei Reparaturen.
 
+## [0.38.0] – 2026-12-04
+
+Neues Aussehen nach dem „Life Prototyp“ (Peter, 4.12.2026): kalter Sommer mit kühlem Lamy-Rot. Erste Stufe des Umbaus, noch ohne neue Funktionen.
+
+### Geändert
+- **Farben:** kühles Blaugrau als Grund, Flächen in weichem Weiß ohne Rahmen, weiches Navy als Schrift. Im Dunkeln ein tiefes Blaugrau statt Nachtblau. Warme Töne sind raus.
+- **Akzent:** ein kühles Lamy-Rot, nur für „Jetzt“, laufende Werte und den einen gefüllten Knopf.
+- **Schrift:** Systemschrift überall, Seitentitel groß und leicht. Fraunces wird nicht mehr geladen.
+- **Darstellung:** Neu ist „Wie das iPhone“ der Standard, also hell am Tag und dunkel am Abend. Wer Hell oder Dunkel gewählt hat, behält die Wahl.
+- **Leiste auf dem iPhone:** links die Suche, in der Mitte eine dunkle Kapsel mit Heute, Plan und Leben, rechts Festhalten. Halten auf Festhalten öffnet wie bisher die sechs schnellen Wege.
+- **Kopfleiste auf iPad und Mac:** Heute, Plan und Leben als Kapsel in der Mitte.
+- **Logbuch:** kein eigener Tab mehr. Die Suche öffnet das Logbuch mit dem Suchfeld, ⌘K und / wie bisher.
+
 ## [0.37.0] – 2026-12-04
 
 Heute gehört Peter (Peter, 4.12.2026). Bisher wählte Claude höchstens drei Aufgaben für Heute, alles andere verschwand in Woche, Parkplatz oder Logbuch. Jetzt ist Heute Peters Liste, Claude schlägt nur noch vor.

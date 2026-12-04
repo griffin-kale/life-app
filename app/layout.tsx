@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/opsz-italic.css';
 import './globals.css';
 import { RAND, THEMA_COOKIE, themaAus } from '@/lib/thema';
 import { Navigation } from './navigation';

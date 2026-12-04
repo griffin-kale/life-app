@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** Untere Leiste als schwebende Pille (Life 2.0, Peter 27.10.2026; Menü 0.28): Heute · Plan · Festhalten · Leben · Logbuch.
+/** Untere Leiste (0.38, Peter 4.12.2026): Suche · Kapsel mit Heute, Plan, Leben · Festhalten. Das Logbuch steckt in der Suche.
  *  Die Mitte hält immer fest, weil das die häufigste Handlung ist. Gedrückt halten öffnet die sechs schnellen Wege.
  *  Jeder Weg im Haltemenü steht auch sichtbar auf seiner Seite. */
 
@@ -21,7 +21,6 @@ export const SEITEN: [string, string, ReactNode, string[]][] = [
   ['/', 'Heute', <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>, ['/morgen', '/abschluss']],
   ['/woche', 'Plan', <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>, ['/wochenstart', '/ziele', '/projekte']],
   ['/leben', 'Leben', <><path d="M12 20.5v-8.5" /><path d="M12 12c0-4.2 3-7.5 7.5-7.5 0 4.2-3 7.5-7.5 7.5zM12 14.5c0-3.3-2.6-6-6.5-6 0 3.3 2.6 6 6.5 6z" /></>, ['/koerper', '/geld', '/menschen', '/stand', '/kompass', '/ich', '/mehr', '/einstellungen']],
-  ['/archiv', 'Logbuch', <><path d="M6.5 3.5h8l3 3v14h-11z" /><path d="M9 10.5h6M9 14.5h6" /></>, ['/eintrag']],
 ];
 
 const Symbol = ({ w }: { w: Weg }) => (
@@ -84,13 +83,15 @@ export function TabBar() {
         </div>
       ) : null}
       <nav className="tabbar" aria-label="Bereiche">
-        {SEITEN.slice(0, 2).map(tab)}
+        <Link href="/archiv?suche=1" className="tb-rund" aria-label="Suchen" aria-current={path.startsWith('/archiv') || path.startsWith('/eintrag') ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+        </Link>
+        <div className="tb-kapsel">{SEITEN.map(tab)}</div>
         <button type="button" className={'tb-mitte' + (schnell ? ' offen' : '')} aria-label={schnell ? 'Schnell schließen' : 'Gedanke festhalten'} aria-expanded={schnell} aria-haspopup="dialog"
           onPointerDown={halteStart} onPointerUp={halteEnde} onPointerLeave={halteEnde} onPointerCancel={halteEnde}
           onContextMenu={(e) => { e.preventDefault(); setSchnell(true); }} onClick={mitte}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
-        {SEITEN.slice(2).map(tab)}
       </nav>
     </>
   );
