@@ -2,7 +2,9 @@
 
 Diese Datei hält fest, was gebaut ist, warum es so gebaut ist und was als Nächstes kommt. Sie ergänzt `CLAUDE.md` (feste Regeln) und `CHANGELOG.md` (jede Version im Detail). Wer an Life weiterarbeitet, liest zuerst `CLAUDE.md`, dann diese Datei.
 
-Stand: 4. Dezember 2026, Version 0.37.0.
+Stand: 4. Dezember 2026, Version 0.38.0.
+
+**Leben und Arbeit getrennt, neues Aussehen (ab 4.12.2026):** Peter trennt Leben und Arbeit. Für die Arbeit im Team entsteht eine eigene App in einem eigenen Projekt (Übergabe im Claude-Projekt unter `claude/WORK-APP-UEBERGABE.md`). Life behält die Lebens-Elemente, Arbeit bleibt als Ziel auf der Lebenslinie. Entscheidungen und Fahrplan im Claude-Projekt unter `claude/LIFE-OHNE-ARBEIT.md`, Vorlage für die Oberfläche ist das Artefakt „Life Prototyp“ (iPhone und Mac). Fahrplan: 0.38 Aussehen (gebaut), 0.39 Heute mit Uhrzeit und Tagesbahn, 0.40 Arbeit raus (ausblenden, nichts löschen), 0.41 Lebensziel als Linie von 20 Jahren bis heute, 0.42 Leben als Kacheln mit Unterseiten.
 
 **Life 2.0 (ab 27.10.2026):** Konzept-Doc „Life 2.0 – Analyse und Konzept“ und klickbarer Prototyp „Life 2.0 Prototyp“ (Artefakte, Kurzfassung im Projekt unter `claude/LIFE-2-KONZEPT.md`). Peters Wahl: Heute als Cockpit (Richtung B) mit Tagesstreifen, vier Tabs mit Festhalten in der Mitte (seit 0.28 Heute · Plan · Leben · Logbuch, vorher Heute · Woche · Ziele · Ich), Ernährung mit Protein zuerst und Gewichtstrend, Reihenfolge Fundament → Heute und Woche → Ziele und Rituale → Körper → Ruhe und Geist → Geld und Menschen → Familie. Phase 0 Fundament ist mit 0.24.0 gebaut, Phase 1 Heute und Woche mit 0.25.0, live seit 28.10.2026 (0.25.1). Phase 2 (Saison, Ziele, Wochenrunde, Morgen, Abschluss, Kompass ohne Punkte) mit 0.26 und 0.27, dazu Liste und Fokus mit Musik. Als Nächstes Phase 3 Körper.
 
@@ -22,6 +24,7 @@ Life ist Peters persönliche App für die fünf Konten nach Sahil Bloom: Zeit, S
 
 | Bereich | Stand | Wo im Code |
 |---|---|---|
+| Aussehen kalter Sommer: kühles Blaugrau, weiches Weiß, weiches Navy, kühles Lamy-Rot als Akzent, Systemschrift statt Fraunces, Darstellung wie das iPhone als Standard, Leiste mit Suche, Kapsel (Heute, Plan, Leben) und Festhalten, Logbuch über die Suche | 0.38 | `app/globals.css` (Block „0.38 Kalter Sommer“ am Ende), `lib/thema.ts`, `app/tabbar.tsx`, `app/navigation.tsx`, `app/darstellung.tsx` |
 | Heute gehört Peter: eigene Liste (`heute_fest`), eigene Reihenfolge, Claudes „jetzt“ nur noch als Vorschlag, weiche Grenze bei fünf | 0.37 | `lib/heute-regeln.ts`, `lib/priorisieren.ts` (`heuteListe`), `lib/enrich.ts`, `app/api/heute/route.ts` (`PUT`), `app/jetzt.tsx`, Migration 15 |
 | Aufgabe: eigener Titel (bleibt beim Neu-Einordnen, `titel_fest`) und Notiz (geht nie an Claude) | 0.36 | `lib/aufgabe-regeln.ts`, `app/api/items/[id]/route.ts`, `app/eintrag/detail.tsx`, Migration 14 |
 | Rahmen und Heute: Kopfleiste ab 768 px, Heute als Übersicht mit gleichen Aufgabenzeilen, Fokus als eigener Bildschirm mit großer Zeit und Paraphe, Projekte der Woche, Coach zum Aufklappen | 0.35 | `app/navigation.tsx`, `app/page.tsx`, `app/jetzt.tsx` (`HeuteListe`, `ErledigtZeit`, `DieseWoche`), `app/globals.css` (`.kopfleiste`, `.az`, `.fo`, `--akzent`, `--titel`) |
