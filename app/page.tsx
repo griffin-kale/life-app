@@ -11,7 +11,7 @@ import { KalenderHeute } from './kalender';
 import { bausteineAus, type Baustein } from '@/lib/heute-bausteine';
 import { Tagesstreifen, useCockpit } from './cockpit';
 import { SaisonHeute, Tagesring, useHunderter } from './hunderter';
-import { ErledigtZeit, JetztKarte, ProjektRing } from './jetzt';
+import { ErledigtZeit, JetztKarte, ProjektRing, TagSpalte } from './jetzt';
 
 /**
  * Heute nach MAYA (0.33, Richtung B, Peter 23.11.2026): Kopf mit Tagesring, Check-in nur wenn fällig, die eine Sache,
@@ -155,7 +155,7 @@ export default function Heute() {
     jetzt: (
       <div className="eins-bereich">
         {st === null ? <div className="loading">Lädt …</div>
-          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft} sortiertAm={st.sortiertAm}
+          : <JetztKarte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} server={st.jetzt} engpass={engpassZeile} laeuft={st.laeuft} sortiertAm={st.sortiertAm} ohneTag={breit && mac}
               onNeuLaden={load} onSpaeter={(it) => spaeter(it, true)} onVor={(it) => act(() => patch(it.id, { eineSache: true }))} onWenn={(it, w) => act(() => patch(it.id, { wenn: w }))}
               onFehler={(m) => setToast(m, 'err')} onNeuSortieren={neuSortieren} />}
         {st?.fehler ? <p className="gnote bad">Sortieren hat nicht geklappt: {st.fehler}</p> : null}
@@ -181,7 +181,11 @@ export default function Heute() {
       {breit && mac ? (
         <div className="heute-spalten drei">
           <div className="spalte">{zeige(bausteine.filter((b) => LINKS_MAC.includes(b)))}</div>
-          <div className="spalte">{zeige(bausteine.filter((b) => !LINKS_MAC.includes(b)))}</div>
+          <div className="spalte">
+            {st ? <TagSpalte jetzt={jetzt} projekte={st.projekte ?? []} block={st.block ?? null} erledigt={st.erledigtHeute ?? []} zeiten={st.zeiten ?? {}}
+              onVor={(it) => act(() => patch(it.id, { eineSache: true }))} onEnergie={(it, n) => act(() => patch(it.id, { energie: n }))} /> : null}
+            {zeige(bausteine.filter((b) => !LINKS_MAC.includes(b) && b !== 'erledigt'))}
+          </div>
           <div className="spalte spalte-rechts">{coachSpalte}</div>
         </div>
       ) : breit ? (

@@ -1820,3 +1820,9 @@ button.hu-kachel { padding: 10px; align-content: space-between; }
 .jz-erl-zeile { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 40px; width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
 .jz-erl-zeile b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .jz-erledigt li > .fb-opts { padding-bottom: 8px; }
+/* 0.34.1: Pfeil auf einer Linie, leere Mittelspalte auf dem Mac */
+.jz-projekte { align-items: center; }
+.jz-projekte.leer { display: inline-flex; gap: 4px; font-size: .9375rem; }
+.jz-leer { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); color: var(--faint); font-size: .875rem; }
+.jz-leer a { color: var(--sky); text-decoration: none; }
+.jz-erl-zeile b { white-space: nowrap; }

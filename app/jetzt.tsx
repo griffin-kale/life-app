@@ -25,7 +25,9 @@ function useUhr(server: number | undefined, an: boolean): number {
  * Fertig holt die nächste aus der Warteschlange: Projektaufgaben zuerst, dann Nebenbei. Der Rest des Tages liegt hinter „Tag“.
  * Niklas Steenfatt: nur die Aufgabe sichtbar, die gerade dran ist; Zeit messen; „es dauert, so lange es dauert“.
  */
-export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, sortiertAm, onNeuLaden, onSpaeter, onVor, onWenn, onFehler, onNeuSortieren }: {
+export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, sortiertAm, ohneTag, onNeuLaden, onSpaeter, onVor, onWenn, onFehler, onNeuSortieren }: {
+  /** Mac: der Tag steht in der Mittelspalte (TagSpalte), nicht hinter „Tag“ */
+  ohneTag?: boolean;
   jetzt: Item[]; projekte: P[]; block: FokusBlock | null; server: number | undefined; engpass: React.ReactNode; laeuft: boolean; sortiertAm: string | null;
   onNeuLaden: () => Promise<unknown>; onSpaeter: (it: Item) => void; onVor: (it: Item) => void; onWenn: (it: Item, w: string) => void; onFehler: (m: string) => void; onNeuSortieren: () => void;
 }) {
@@ -127,12 +129,12 @@ export function JetztKarte({ jetzt, projekte, block, server, engpass, laeuft, so
         </div>
       </> : null}
 
-      {danach.length ? (
+      {danach.length && !ohneTag ? (
         <button type="button" className="jz-danach" aria-expanded={tag} onClick={() => setTag(!tag)}>
           <span>Danach: {taskTitle(danach[0])}{danach.length > 1 ? ` · noch ${danach.length}` : ''}</span><span className="jz-tag">Tag {Icon.chevronRight}</span>
         </button>
       ) : null}
-      {tag && danach.length ? (
+      {tag && danach.length && !ohneTag ? (
         <ol className="jz-liste group">
           {danach.map((it) => {
             const i = it.projekt_id ? aktive.indexOf(it.projekt_id) : -1;
@@ -179,5 +181,37 @@ export function ProjektRing({ min, projekte }: { min: number | undefined; projek
       <Ring wert={soll ? min / soll : null} farbe="var(--ok)" groesse={46} dicke={6} label={`${dauer(min)} Projektzeit von ${dauer(soll)} heute`} />
       <b>{dauer(min)}</b>
     </span>
+  );
+}
+
+/**
+ * Mac (0.34.1): Die Mittelspalte zeigt den Tag offen, Danach in Reihenfolge und Erledigt mit Zeit.
+ * So bleibt sie nie leer, und auf dem großen Bildschirm muss niemand „Tag“ aufklappen.
+ */
+export function TagSpalte({ jetzt, projekte, block, erledigt, zeiten, onVor, onEnergie }: {
+  jetzt: Item[]; projekte: P[]; block: FokusBlock | null; erledigt: Item[]; zeiten: Record<string, number>;
+  onVor: (it: Item) => void; onEnergie: (it: Item, n: number) => void;
+}) {
+  const aktive = projekte.map((p) => p.id);
+  const danach = warteschlange(jetzt.filter((i) => i.status !== 'erledigt'), aktive, block?.stoppuhr ? block.itemId : null).slice(1);
+  const laeuft = !!block?.stoppuhr;
+  return (
+    <>
+      <section className="gsec" aria-label="Danach">
+        <div className="li-kopf"><h2 className="glabel">Danach</h2><span className="li-stand">{danach.length || ''}</span></div>
+        {danach.length ? (
+          <ol className="jz-liste group">
+            {danach.map((it) => {
+              const i = it.projekt_id ? aktive.indexOf(it.projekt_id) : -1;
+              return <li key={it.id} style={{ '--pj': i >= 0 ? PROJEKT_FARBE[i % 3] : 'var(--faint)' } as React.CSSProperties}><i /><span>{taskTitle(it)}</span>{i < 0 ? <small>Nebenbei</small> : null}
+                {!laeuft ? <button type="button" className="chipbtn" aria-label={`Nach vorn: ${taskTitle(it)}`} onClick={() => onVor(it)}>{Icon.up}</button> : null}</li>;
+            })}
+            <li className="jz-ganz"><Link href="/woche#liste">Ganze Liste {Icon.chevronRight}</Link></li>
+          </ol>
+        ) : <p className="jz-leer">Danach ist für heute nichts gesetzt. <Link href="/woche#liste">Zur Liste</Link></p>}
+      </section>
+      {erledigt.length ? <ErledigtZeit items={erledigt} zeiten={zeiten} onEnergie={onEnergie} />
+        : <section className="gsec" aria-label="Erledigt heute"><div className="li-kopf"><h2 className="glabel">Erledigt heute</h2></div><p className="jz-leer">Was du heute schaffst, steht hier mit der echten Zeit.</p></section>}
+    </>
   );
 }

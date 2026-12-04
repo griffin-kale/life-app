@@ -71,6 +71,10 @@ async function senden(content: Inhalt, model: string, tokens: number): Promise<A
       messages: [{ role: 'user', content }],
     });
   } catch (e) {
+    // Ins Log nur der Statuscode, nie Inhalte. Ein ungültiger Schlüssel bekommt einen eigenen Satz, damit Peter weiß, was zu tun ist (0.34.1).
+    const status = (e as { status?: unknown })?.status;
+    if (typeof status === 'number') console.warn('[claude] Anthropic antwortet mit', status, { model });
+    if (status === 401 || status === 403) throw new Hinweis('Der Claude-Schlüssel auf dem Server gilt nicht. Trag unter /opt/life/deploy/.env einen neuen ein.');
     if (!zwang || !zwangAbgelehnt(e)) throw e;
     ohneZwang.add(model);
     console.warn('[claude] Werkzeug nicht erzwingbar, weiter mit auto', { model });
