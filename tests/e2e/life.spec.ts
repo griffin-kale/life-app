@@ -1548,7 +1548,13 @@ test('Zwei Menschen: jeder sieht nur seine eigenen Einträge, Einstellungen und 
   const P = peter.request, Z = zweite.request;
 
   // Die Zweite hält etwas fest
-  const neu = await Z.post('/api/items', { headers: H, data: { text: 'Erfundener Eintrag nur für die Zweite' } });
+  // Der große Ablauf davor schreibt viel. Ist die Schreibgrenze (120 pro Minute) noch voll, eine Minute warten, dann ist das Fenster leer
+  let neu = await Z.post('/api/items', { headers: H, data: { text: 'Erfundener Eintrag nur für die Zweite' } });
+  if (neu.status() === 429) {
+    test.setTimeout(150_000);
+    await new Promise((r) => setTimeout(r, 61_000));
+    neu = await Z.post('/api/items', { headers: H, data: { text: 'Erfundener Eintrag nur für die Zweite' } });
+  }
   expect(neu.status()).toBe(200);
   const { id } = await neu.json();
 
