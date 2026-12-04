@@ -19,6 +19,7 @@ export const LIMITS = {
   schreiben: { max: 120, windowMs: 60_000 },       // Einträge und Änderungen aus der App
   projekte: { max: 60, windowMs: 60_000 },         // Projekte anlegen, tauschen, ändern (eigener Zähler, 0.34)
   sortieren: { max: 10, windowMs: 15 * 60_000 },   // Sortierlauf auf Knopfdruck, jeder Lauf kostet Claude-Aufrufe
+  linie: { max: 30, windowMs: 15 * 60_000 },       // Vorschläge für die Lebenslinie, jeder kostet einen Claude-Aufruf (0.39)
 } as const;
 
 /** Gibt eine 429-Antwort zurück, wenn das Limit erreicht ist, sonst null. */
