@@ -28,6 +28,9 @@ public sealed record WeekData(
     public int SleepNights { get; init; }
 
     public int GoodNights { get; init; }
+
+    /// <summary>Minutes of rest sessions (silence, breathing, NSDR, Wim Hof, winding down).</summary>
+    public int RestMinutes { get; init; }
 }
 
 public sealed record WeekRings(DateOnly Monday, IReadOnlyDictionary<string, IReadOnlyList<RingPart>> Parts, IReadOnlyDictionary<string, double?> Rings, IReadOnlyDictionary<string, int?> Feeling)
@@ -78,6 +81,7 @@ public static class RingRules
             ["people"] = [new("Erledigtes für Menschen", week.DoneSocial, 3), .. Life("people")],
             ["rest"] =
             [
+                new("Ruhe", week.RestMinutes, global::Life.Web.Rest.RestRules.WeekGoalMinutes, "Min"),
                 new("Morgen-Check-ins", week.Mornings, 5), new("Abend-Check-ins", week.Evenings, 5),
                 .. week.SleepNights > 0 ? [new RingPart("Nächte mit 7 Stunden", week.GoodNights, 5)] : Array.Empty<RingPart>(),
                 .. Life("rest"),

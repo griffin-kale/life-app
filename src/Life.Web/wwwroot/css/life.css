@@ -214,7 +214,21 @@ body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A
 .test button { min-height: 44px; color: var(--accent); align-self: flex-start; }
 .test button.quiet { color: var(--quiet); }
 
-.capture label.check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
-.capture label.check input { width: auto; }
+.capture label.tick-line { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.capture label.tick-line input { width: auto; }
 .marks .focus-start { min-height: 44px; display: inline-flex; align-items: center; padding: 0 0.9rem; border-radius: 22px; background: var(--accent); color: #FFFFFF; text-decoration: none; }
 .pill { min-height: 48px; padding: 0 1.5rem; border-radius: 24px; background: var(--surface); color: var(--text); }
+
+/* Rest. */
+.rest-card { margin-bottom: 2rem; }
+.rest-card h2 { color: var(--text); font-size: 1.25rem; }
+.rest-card p { margin: 0; }
+.rest-run { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-top: 3rem; text-align: center; }
+.rest-run[hidden] { display: none; }
+.breath-circle { width: 14rem; height: 14rem; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0%, transparent 70%); opacity: 0.55; transition: transform 0.2s linear; }
+.rest-run .focus-time { margin: 0; font-size: 3rem; }
+.rest-text { min-height: 3em; max-width: 22rem; }
+@media (prefers-reduced-motion: reduce) { .breath-circle { transition: none; } }
+body.resting .bar { display: none; }
+.capture label.tick-line { display: flex; align-items: flex-start; gap: 0.75rem; width: 100%; color: var(--text); }
+.capture label.tick-line input[type="checkbox"] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.15rem 0 0; padding: 0; accent-color: var(--accent); }
