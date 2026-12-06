@@ -6,7 +6,7 @@
 }
 <h1>Plan</h1>
 
-<p class="links"><a href="/projects">Projekte</a>@if (Model.DueCheckin == "morning") { <a href="/morning">Morgen</a> }@if (Model.DueCheckin == "evening") { <a href="/evening">Abend</a> }@if (Model.WeekOpen) { <a href="/week">Wochenstart</a> }@if (Model.FocusRunning) { <a class="running" href="/focus">Fokus läuft</a> } else { <a href="/focus">Fokus</a> }</p>
+<p class="links"><a href="/projects">Projekte</a><a href="/days">Woche</a>@if (Model.DueCheckin == "morning") { <a href="/morning">Morgen</a> }@if (Model.DueCheckin == "evening") { <a href="/evening">Abend</a> }@if (Model.WeekOpen) { <a href="/week">Wochenstart</a> }@if (Model.FocusRunning) { <a class="running" href="/focus">Fokus läuft</a> } else { <a href="/focus">Fokus</a> }</p>
 
 @if (Model.Error is not null)
 {
