@@ -96,3 +96,7 @@ Every German word of the interface maps to exactly one English name in the code.
 | Kompass (Ringe) | Rings (`/rings`) | |
 | Ring, Teilziel | Ring, RingPart | |
 | Level, Punkte | Level | |
+| Link lesen | ILinkReader, WebLinkReader | |
+| Quelle (Seite, YouTube · Kanal) | Source (items.source) | |
+| Reihenfolge ziehen | reorder.js, OrderTodayAsync | |
+| Griff zum Ziehen | grip | |

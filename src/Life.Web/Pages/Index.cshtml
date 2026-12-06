@@ -1,5 +1,6 @@
 @page
 @model IndexModel
+@inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Heute";
 }
@@ -18,10 +19,10 @@
 }
 else
 {
-    <ul class="tasks">
+    <ul class="tasks" id="today">
         @foreach (var item in Model.Open)
         {
-            <li>
+            <li data-id="@item.Id">
                 <form method="post" asp-page-handler="Done">
                     <input type="hidden" name="id" value="@item.Id" />
                     <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
@@ -31,9 +32,16 @@ else
                 {
                     <a class="running" href="/focus">läuft</a>
                 }
+                <span class="grip" hidden aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6" /><circle cx="9" cy="3" r="1.6" /><circle cx="3" cy="9" r="1.6" /><circle cx="9" cy="9" r="1.6" /><circle cx="3" cy="15" r="1.6" /><circle cx="9" cy="15" r="1.6" /></svg></span>
             </li>
         }
     </ul>
+    @if (Model.Open.Count > 1)
+    {
+        @* Dragging sends the whole order here. Without script the item page has "Nach oben" and "Nach unten". *@
+        <form id="order" method="post" asp-page-handler="Order" hidden></form>
+        <script src="~/js/reorder.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+    }
 }
 
 @if (Model.Done.Count > 0)

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Today shows three things: the date, the person's own list and one quiet line for what is done.</summary>
-public sealed class IndexModel(TodayRepository today, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, BerlinClock clock) : PageModel
+public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, BerlinClock clock) : PageModel
 {
     public string TodayLine { get; private set; } = "";
 
@@ -32,6 +32,14 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.PileSorter 
         NeedsOnboarding = Open.Count == 0 && (await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false)).OnboardedOn is null;
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;
         Done = await today.DoneSinceAsync(userId, clock.DayStart, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The order of Today after dragging. A list that does not match Today exactly changes nothing.</summary>
+    public async Task<IActionResult> OnPostOrderAsync([Microsoft.AspNetCore.Mvc.FromForm] List<Guid> order, CancellationToken cancellationToken)
+    {
+        var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+        await items.OrderTodayAsync(userId, order ?? [], cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
     }
 
     public async Task<IActionResult> OnPostDoneAsync(Guid id, CancellationToken cancellationToken)

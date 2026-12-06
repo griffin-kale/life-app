@@ -39,6 +39,7 @@ builder.Services.AddSingleton<TodayRepository>();
 builder.Services.AddSingleton<BerlinClock>();
 builder.Services.AddSingleton<ItemRepository>();
 builder.Services.AddSingleton<ItemSorter>();
+builder.Services.AddSingleton<ILinkReader, WebLinkReader>();
 builder.Services.AddSingleton<PileSorter>();
 builder.Services.AddSingleton<ProjectRepository>();
 builder.Services.AddSingleton<FocusRepository>();

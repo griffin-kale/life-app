@@ -173,3 +173,8 @@ body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A
 .rings .weeks .counts { background: var(--quiet); }
 .rings .weeks .some { background: none; box-shadow: inset 0 0 0 1px var(--quiet); }
 .routine + .links { margin-top: 1.5rem; }
+
+/* Grip to drag a row of Today. Only visible once reorder.js runs. */
+.grip { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin-left: auto; color: var(--quiet); cursor: grab; touch-action: none; }
+.grip[hidden] { display: none; }
+.dragging { opacity: 0.6; }

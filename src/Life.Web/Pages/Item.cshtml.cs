@@ -48,6 +48,9 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
         }
     }
 
+    /// <summary>Only an https address becomes a link on the page. Anything else is never rendered as one.</summary>
+    public string? SafeUrl => Uri.TryCreate(Item.Url, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps ? address.AbsoluteUri : null;
+
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)

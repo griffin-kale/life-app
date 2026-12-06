@@ -33,6 +33,12 @@ public sealed class ItemDetail
 
     public string? SortError { get; set; }
 
+    public string? Url { get; set; }
+
+    public string? Source { get; set; }
+
+    public string Type { get; set; } = "thought";
+
     /// <summary>What a list shows: the person's own title, else the next step, else Claude's title, else the text.</summary>
     public string Label => (TitleLocked ? Title : null) ?? NextStep ?? Title ?? Text;
 }
@@ -44,7 +50,8 @@ public sealed class ItemRepository(Database database)
         => database.AsUserAsync(userId, (connection, transaction) => connection.QuerySingleOrDefaultAsync<ItemDetail>(new CommandDefinition(
             """
             select id as Id, text as Text, status as Status, on_today as OnToday, category as Category, title as Title, title_locked as TitleLocked,
-              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError, pile as Pile, pile_reason as PileReason, project_id as ProjectId
+              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError, pile as Pile, pile_reason as PileReason, project_id as ProjectId,
+              url as Url, source as Source, type as Type
             from items where id = @ItemId and user_id = @UserId
             """,
             new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)), cancellationToken);
@@ -142,6 +149,32 @@ public sealed class ItemRepository(Database database)
             where id = @ItemId and user_id = @UserId and on_today and status in ('new', 'sorted')
             """,
             new { UserId = userId, ItemId = itemId }, cancellationToken);
+
+    /// <summary>
+    /// Sets the order of Today as the person dragged it. Only a complete list of exactly the open items on Today counts;
+    /// anything else (a missing, foreign or doubled id) changes nothing, because the page was out of date.
+    /// </summary>
+    public Task<bool> OrderTodayAsync(Guid userId, IReadOnlyList<Guid> order, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            ArgumentNullException.ThrowIfNull(order);
+            var open = (await connection.QueryAsync<Guid>(new CommandDefinition(
+                "select id from items where user_id = @UserId and on_today and status in ('new', 'sorted') for update",
+                new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).ToHashSet();
+            if (order.Count != open.Count || order.Distinct().Count() != order.Count || !order.All(open.Contains))
+            {
+                return false;
+            }
+
+            for (var rank = 0; rank < order.Count; rank++)
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "update items set today_rank = @Rank, updated_at = now() where id = @Id and user_id = @UserId",
+                    new { Id = order[rank], UserId = userId, Rank = rank + 1 }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+
+            return true;
+        }, cancellationToken);
 
     /// <summary>One place up (-1) or down (+1) on Today. At the edge the list stays as it is.</summary>
     public Task<bool> MoveAsync(Guid userId, Guid itemId, int by, CancellationToken cancellationToken = default)

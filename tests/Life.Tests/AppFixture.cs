@@ -41,6 +41,22 @@ public sealed class FakeClaude : Life.Web.Claude.IClaudeTransport
     }
 }
 
+/// <summary>Stands in for the web: no network in tests. Records which links were asked for and answers what the test sets.</summary>
+public sealed class FakeLinks : Life.Web.Items.ILinkReader
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> asked = new();
+
+    public Func<string, Life.Web.Items.LinkInfo?> Answer { get; set; } = _ => null;
+
+    public IReadOnlyList<string> Asked => [.. asked];
+
+    public Task<Life.Web.Items.LinkInfo?> ReadAsync(string url, CancellationToken cancellationToken = default)
+    {
+        asked.Enqueue(url);
+        return Task.FromResult(Answer(url));
+    }
+}
+
 /// <summary>A clock the tests can move.</summary>
 public sealed class TestClock : TimeProvider
 {
@@ -72,6 +88,8 @@ public sealed class AppFixture : IAsyncLifetime
     public TestClock Clock { get; } = new();
 
     public FakeClaude Claude { get; } = new();
+
+    public FakeLinks Links { get; } = new();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
@@ -135,6 +153,7 @@ public sealed class AppFixture : IAsyncLifetime
             {
                 services.AddSingleton<TimeProvider>(Clock);
                 services.AddSingleton<Life.Web.Claude.IClaudeTransport>(Claude);
+                services.AddSingleton<Life.Web.Items.ILinkReader>(Links);
             });
         });
     }

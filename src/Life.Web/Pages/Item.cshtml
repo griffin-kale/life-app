@@ -22,6 +22,10 @@ else
 {
     <p class="quiet meta">@Model.Item.PileReason</p>
 }
+@if (Model.SafeUrl is { } link)
+{
+    <p class="quiet meta"><a href="@link" rel="noreferrer noopener" target="_blank">@(Model.Item.Source ?? "Link öffnen")</a></p>
+}
 @if (Model.Item.SortError is not null)
 {
     <p class="error" role="alert">@Model.Item.SortError</p>
