@@ -1,0 +1,119 @@
+@page "/settings"
+@model SettingsModel
+@using Life.Web.Settings
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Einstellungen";
+    ViewData["Tab"] = "life";
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Einstellungen</h1>
+<div id="settings-token" hidden>@Html.AntiForgeryToken()</div>
+
+@if (Model.Message is not null)
+{
+    <p role="status" class="warning">@Model.Message</p>
+}
+
+<section class="pile" aria-label="Darstellung">
+    <h2>Darstellung</h2>
+    <form method="post" asp-page-handler="Theme" class="scale">
+        @foreach (var (code, name) in SettingsModel.Themes)
+        {
+            <button class="pill@(Model.Theme == code ? " chosen" : "")" name="theme" value="@code" aria-pressed="@(Model.Theme == code ? "true" : "false")">@name</button>
+        }
+    </form>
+    <p class="quiet small-note">Gilt für dieses Gerät.</p>
+</section>
+
+<section class="pile" aria-label="Mehr">
+    <h2>Mehr</h2>
+    <ul class="tasks">
+        <li><a class="task-text" href="/notifications">Mitteilungen<small>Welche kommen und wann, Geräte anmelden</small></a></li>
+        <li><a class="task-text" href="/coach#notes">Was der Coach weiß<small>Alles sichtbar, jeder Punkt lässt sich streichen</small></a></li>
+        <li><a class="task-text" href="/calendar">Kalender<small>Welche Kalender Life liest</small></a></li>
+    </ul>
+</section>
+
+<section class="pile" id="devices" aria-label="Anmeldung und Geräte">
+    <h2>Anmeldung und Geräte</h2>
+    <ul class="tasks">
+        @foreach (var passkey in Model.Passkeys)
+        {
+            <li>
+                <span class="task-text">
+                    @(passkey.Name ?? "Passkey")
+                    <small>seit @passkey.CreatedAt.ToString("d. MMMM yyyy", german)@(passkey.LastUsedAt is { } used ? " · zuletzt " + used.ToString("d. MMMM yyyy", german) : "")</small>
+                </span>
+                @if (Model.Confirmed && Model.Passkeys.Count > 1)
+                {
+                    <form method="post" asp-page-handler="RemovePasskey">
+                        <input type="hidden" name="id" value="@passkey.Id" />
+                        <button class="take" aria-label="Entfernen: @(passkey.Name ?? "Passkey")">Entfernen</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+    <div id="passkey-add" class="capture" hidden>
+        <label for="passkey-name">Name des neuen Passkeys, etwa „iPad“</label>
+        <input id="passkey-name" type="text" maxlength="40" autocomplete="off" />
+        <div class="actions">
+            <span></span>
+            <button type="button" class="primary">Passkey hinzufügen</button>
+        </div>
+    </div>
+    @if (!Model.Confirmed && Model.Passkeys.Count > 1)
+    {
+        <button type="button" id="passkey-confirm" class="pill" hidden>Mit Passkey bestätigen, dann entfernen</button>
+    }
+    <p id="passkey-status" class="quiet" role="status"></p>
+    <noscript><p class="quiet">Einen Passkey hinzufügen braucht JavaScript.</p></noscript>
+    <p class="quiet small-note">Hinzufügen und Entfernen fragen zuerst nach einem Passkey, den du schon hast. Der letzte Passkey bleibt immer.</p>
+    <div class="more">
+        <form method="post" action="/logout"><button>Abmelden</button></form>
+        <form method="post" asp-page-handler="EndAll"><button>Auf allen Geräten abmelden</button></form>
+    </div>
+</section>
+
+<section class="pile" id="names" aria-label="Was Claude nie sieht">
+    <h2>Was Claude nie sieht</h2>
+    <p class="quiet small-note">Diese Namen ersetzt Life vor jedem Aufruf durch Platzhalter wie [Person 1], ebenso E-Mail-Adressen, Telefonnummern, IBANs und Beträge im Coach.</p>
+    <ul class="tasks">
+        @foreach (var name in Model.Names)
+        {
+            <li>
+                <span class="task-text">@name.Name<small>@SettingsRepository.Kinds.First(k => k.Code == name.Kind).Name · @(name.Origin switch { "self" => "dein Name", "learned" => "von Claude erkannt", _ => name.InPeople ? "aus Menschen" : "von dir" })</small></span>
+                @if (name.Removable)
+                {
+                    <form method="post" asp-page-handler="RemoveName">
+                        <input type="hidden" name="id" value="@name.Id" />
+                        <button class="take" aria-label="Entfernen: @name.Name">Entfernen</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+    <form method="post" asp-page-handler="AddName" class="capture">
+        <label for="name">Neuer Name</label>
+        <input id="name" name="name" type="text" maxlength="80" required autocomplete="off" />
+        <label for="kind">Art</label>
+        <select id="kind" name="kind" class="select">
+            @foreach (var (code, label) in SettingsRepository.Kinds)
+            {
+                <option value="@code">@label</option>
+            }
+        </select>
+        <div class="actions"><span></span><button class="primary">Hinzufügen</button></div>
+    </form>
+</section>
+
+<section class="pile" aria-label="Deine Daten">
+    <h2>Deine Daten</h2>
+    <form method="post" asp-page-handler="Export" class="more"><button>Export herunterladen</button></form>
+    <p class="quiet small-note">Eine JSON-Datei mit allem, was du festgehalten hast und Life daraus gerechnet hat, lesbar ohne diese App. Passkeys, Sitzungen und Schlüssel bleiben draußen, die Ablage hat ihren eigenen verschlüsselten Export.</p>
+</section>
+
+<p class="quiet small-note">Life · Server in Deutschland</p>
+<script src="~/js/passkey-confirm.js" asp-append-version="true" nonce="@Nonce.Value"></script>

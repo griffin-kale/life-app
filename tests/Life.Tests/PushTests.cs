@@ -259,7 +259,7 @@ public sealed partial class PushTests(AppFixture app)
         var anonymous = app.CreateClient();
         Assert.Contains("showNotification", await anonymous.GetStringAsync(new Uri("/sw.js", UriKind.Relative)), StringComparison.Ordinal);
         Assert.Contains("\"display\": \"standalone\"", await anonymous.GetStringAsync(new Uri("/manifest.webmanifest", UriKind.Relative)), StringComparison.Ordinal);
-        Assert.Contains("href=\"/notifications\"", await client.GetStringAsync(new Uri("/leben", UriKind.Relative)), StringComparison.Ordinal);
+        Assert.Contains("href=\"/notifications\"", await client.GetStringAsync(new Uri("/settings", UriKind.Relative)), StringComparison.Ordinal);
 
         app.Push.Available = false;
         try

@@ -11,8 +11,9 @@
   --bar-active: #FFFFFF;
   --bar-active-text: #1D2A45;
 }
+/* Dark: follows the device unless the person chose light or dark in the settings. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ground: #121621;
     --surface: #1B202C;
     --text: #E3E7EE;
@@ -24,6 +25,18 @@
     --bar-active: #E3E7EE;
     --bar-active-text: #121621;
   }
+}
+:root[data-theme="dark"] {
+  --ground: #121621;
+  --surface: #1B202C;
+  --text: #E3E7EE;
+  --quiet: #A3ACBD;
+  --line: #2A3142;
+  --accent: #FF3D62;
+  --bar: #1B202C;
+  --bar-text: #A3ACBD;
+  --bar-active: #E3E7EE;
+  --bar-active-text: #121621;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -356,3 +369,6 @@ body.resting .bar { display: none; }
 .milestones li.open .task-text { color: var(--quiet); }
 .milestones li.reached .task-text::before { content: "✓ "; color: var(--accent); }
 .quiet-take { color: var(--quiet); }
+.pill.chosen { background: var(--text); color: var(--ground); }
+.small-note { font-size: 0.9rem; }
+.select { font: inherit; color: var(--text); background: var(--surface); border: 0; border-radius: 1rem; padding: 0.9rem 1rem; }

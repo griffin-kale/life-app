@@ -95,38 +95,18 @@ public static class VaultEndpoints
         }
     }
 
-    private static async Task<IResult> ConfirmOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies)
-    {
-        if (await PasskeyEndpoints.ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false) is null)
-        {
-            return Results.BadRequest();
-        }
-
-        var options = await passkeys.MakeRequestOptionsAsync(null, context).ConfigureAwait(false);
-        var cookie = await ceremonies.BeginAsync(new Ceremony("get", options.AssertionState ?? "", UserId(context), null), context.RequestAborted).ConfigureAwait(false);
-        context.Response.Cookies.Append(CeremonyStore.CookieName, cookie, PasskeyEndpoints.CeremonyCookie);
-        return Results.Text(options.RequestOptionsJson, "application/json");
-    }
+    private static Task<IResult> ConfirmOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies)
+        => PasskeyConfirm.OptionsAsync(context, antiforgery, site, passkeys, ceremonies);
 
     /// <summary>A fresh passkey of the same person opens the lock of this session for five minutes.</summary>
     private static async Task<IResult> ConfirmFinishAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys,
         CeremonyStore ceremonies, PasskeyStore store, VaultRepository vault)
     {
-        var body = await PasskeyEndpoints.ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false);
-        var ceremony = body is null ? null : await ceremonies.TakeAsync(context.Request.Cookies[CeremonyStore.CookieName], "get", context.RequestAborted).ConfigureAwait(false);
-        context.Response.Cookies.Delete(CeremonyStore.CookieName, PasskeyEndpoints.CeremonyCookie);
-        if (body is null || ceremony is null || ceremony.PendingUserId != UserId(context))
+        if (!await PasskeyConfirm.VerifyAsync(context, antiforgery, site, passkeys, ceremonies, store).ConfigureAwait(false))
         {
             return Results.BadRequest();
         }
 
-        var assertion = await passkeys.PerformAssertionAsync(new PasskeyAssertionContext { HttpContext = context, CredentialJson = body, AssertionState = ceremony.State }).ConfigureAwait(false);
-        if (!assertion.Succeeded || !assertion.Passkey.IsUserVerified || assertion.User.Id != UserId(context))
-        {
-            return Results.BadRequest();
-        }
-
-        await store.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey, context.RequestAborted).ConfigureAwait(false);
         await vault.OpenAsync(SessionHash(context), context.RequestAborted).ConfigureAwait(false);
         NoStore(context);
         return Results.Json(new { ok = true });
