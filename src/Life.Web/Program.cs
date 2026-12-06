@@ -45,6 +45,7 @@ builder.Services.AddSingleton<Life.Web.Body.IFoodLookup, Life.Web.Body.OpenFoodF
 builder.Services.AddSingleton<Life.Web.Body.BodyRepository>();
 builder.Services.AddSingleton<PileSorter>();
 builder.Services.AddSingleton<ProjectRepository>();
+builder.Services.AddSingleton<Life.Web.Projects.ProjectSuggestions>();
 builder.Services.AddSingleton<FocusRepository>();
 builder.Services.AddSingleton<CompassRepository>();
 builder.Services.AddSingleton<Life.Web.Seasons.SeasonRepository>();
@@ -52,6 +53,7 @@ builder.Services.AddSingleton<Life.Web.Seasons.ChallengeRepository>();
 builder.Services.AddSingleton<Life.Web.Checkins.CheckinRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.BearingRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.RingRepository>();
+builder.Services.AddSingleton<Life.Web.Bearings.MilestoneRepository>();
 builder.Services.AddSingleton<ClaudeClient>();
 builder.Services.AddSingleton<Life.Web.Vault.VaultRepository>();
 builder.Services.AddSingleton<Life.Web.Week.WeekRepository>();

@@ -11,6 +11,11 @@
 <h1>Kompass</h1>
 <p class="quiet meta">Level @Model.Total.Number · @Model.Total.Points Punkte · noch @Model.Total.ToNext bis zum nächsten. Ein voller Ring bringt 100 Punkte pro Woche.</p>
 
+@if (Model.NewMilestones.Count > 0)
+{
+    <p class="warning" role="status">Neuer Meilenstein: @string.Join(", ", Model.NewMilestones)</p>
+}
+
 <ul class="tasks rings">
     @foreach (var (code, name, _) in CompassRules.LifeAreas)
     {
@@ -48,3 +53,18 @@
         </li>
     }
 </ul>
+
+<section class="pile" aria-label="Meilensteine">
+    <h2>Meilensteine · @Model.Milestones.Count(m => m.ReachedOn is not null) von @Model.Milestones.Count</h2>
+    <ul class="tasks milestones">
+        @foreach (var state in Model.Milestones.OrderBy(m => m.ReachedOn is null).ThenByDescending(m => m.ReachedOn))
+        {
+            <li class="@(state.ReachedOn is null ? "open" : "reached")">
+                <span class="task-text">
+                    @state.Milestone.Name
+                    <small>@MilestoneRules.AreaName(state.Milestone.Area) · @(state.ReachedOn is { } day ? "erreicht am " + day.ToString("d. MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) : state.Milestone.How)</small>
+                </span>
+            </li>
+        }
+    </ul>
+</section>

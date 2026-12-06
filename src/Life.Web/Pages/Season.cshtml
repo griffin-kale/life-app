@@ -30,6 +30,19 @@
             <button class="primary">Saison starten</button>
         </div>
     </form>
+    @if (Model.Ideas.Count > 0)
+    {
+        <section class="pile" aria-label="Vorschläge des Coachs">
+            <h2>Vorschläge des Coachs</h2>
+            <ul class="tasks">
+                @foreach (var (area, title) in Model.Ideas)
+                {
+                    <li><span class="task-text">@title<small>@Life.Web.Projects.ProjectRules.AreaName(area)</small></span></li>
+                }
+            </ul>
+            <p class="quiet">Nach dem Start übernimmst du sie mit einem Tipp.</p>
+        </section>
+    }
 }
 else
 {
@@ -57,6 +70,31 @@ else
                 </li>
             }
         </ul>
+    }
+
+    @if (season.Goals.Count < SeasonRules.MaxGoals && Model.Ideas.Count > 0)
+    {
+        <section class="pile" aria-label="Vorschläge des Coachs">
+            <h2>Vorschläge des Coachs</h2>
+            <ul class="tasks">
+                @foreach (var (area, title) in Model.Ideas)
+                {
+                    <li>
+                        <span class="task-text">@title<small>@Life.Web.Projects.ProjectRules.AreaName(area)</small></span>
+                        <form method="post" asp-page-handler="Goal">
+                            <input type="hidden" name="seasonId" value="@season.Id" />
+                            <input type="hidden" name="area" value="@area" />
+                            <input type="hidden" name="title" value="@title" />
+                            <button class="take">Übernehmen</button>
+                        </form>
+                        <form method="post" asp-page-handler="DropIdea">
+                            <input type="hidden" name="area" value="@area" />
+                            <button class="take quiet-take" aria-label="Verwerfen: @title">Verwerfen</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
     }
 
     @if (season.Goals.Count < SeasonRules.MaxGoals)

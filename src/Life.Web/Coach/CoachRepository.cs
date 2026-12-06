@@ -43,6 +43,7 @@ public sealed class CoachRepository(
     PeopleRepository people,
     CalendarRepository calendar,
     WhoopRepository whoop,
+    Life.Web.Seasons.SeasonRepository seasons,
     TimeProvider time)
 {
     private static DateTime Date(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
@@ -157,6 +158,7 @@ public sealed class CoachRepository(
         var conversation = await ConversationAsync(userId, cancellationToken).ConfigureAwait(false);
         var list = await projects.ListAsync(userId, cancellationToken).ConfigureAwait(false);
         var savings = (await money.OverviewAsync(userId, cancellationToken).ConfigureAwait(false)).Savings.Select(p => p.Name).ToList();
+        var seasonRunning = await seasons.CurrentAsync(userId, cancellationToken).ConfigureAwait(false) is not null;
         var prompt = string.Join("\n\n", [
             expert ? "COACH EXPERTENMEINUNG" : "COACH GESPRÄCH",
             .. ground.Lines,
@@ -165,6 +167,7 @@ public sealed class CoachRepository(
                 : "Peter schreibt dir direkt. Antworte wie ein guter Coach im Gespräch: 1 bis 4 Sätze, konkret, mit einem nächsten Schritt, wenn es passt. Keine Listen, keine Überschriften. Bei Gesundheit keine Diagnosen; bei anhaltenden Beschwerden rätst du zu ärztlichem Rat.",
             "Gespräch der letzten Tage (das Letzte ist Peters neue Nachricht):\n" + conversation,
             savings.Count > 0 ? "Sparziele (nur Namen): " + string.Join(", ", savings) : "Sparziele: noch keine angelegt.",
+            seasonRunning ? "Eine Saison läuft gerade, saison_vorschlag geht nicht." : "Gerade läuft keine Saison.",
             list.Count > 0 ? "Projekte mit Status: " + string.Join(", ", list.Where(p => p.Status is "active" or "parked").Select(p => $"{p.Name} ({(p.Status == "active" ? "aktiv" : "geparkt")})")) : "",
             CoachRules.Actions,
             $"Antworte nur mit JSON: {{\"text\": string (deine Antwort, höchstens {(expert ? 1500 : 500)} Zeichen), \"aktionen\": Liste (höchstens drei, sonst leer)}}",
@@ -191,7 +194,7 @@ public sealed class CoachRepository(
             await AddMessageAsync(userId, "coach", reply, expert, cancellationToken).ConfigureAwait(false);
         }
 
-        var context = new ActionContext(ground.Notes.Count, [.. list.Select(p => (p.Name, p.Status))], savings, amounts);
+        var context = new ActionContext(ground.Notes.Count, [.. list.Select(p => (p.Name, p.Status))], savings, amounts, seasonRunning);
         foreach (var checkedAction in CoachRules.CheckActions(answer["aktionen"], context))
         {
             // Texts the person keeps (notes, Today, the week goal) get their own amounts back.
@@ -200,6 +203,7 @@ public sealed class CoachRepository(
                 Remember r => r with { Text = CoachRules.RestoreAmounts(r.Text, amounts) },
                 Capture c => c with { Text = CoachRules.RestoreAmounts(c.Text, amounts) },
                 WeekGoal w => w with { Text = CoachRules.RestoreAmounts(w.Text, amounts) },
+                SeasonIdeas i => new SeasonIdeas([.. i.Ideas.Select(x => (x.Area, CoachRules.RestoreAmounts(x.Title, amounts)))]),
                 _ => checkedAction,
             };
             var done = action is Refused ? action : await DoAsync(userId, action, ground.Notes, list, cancellationToken).ConfigureAwait(false);
@@ -286,10 +290,35 @@ public sealed class CoachRepository(
                         : "insert into money_profile (user_id, savings_rate_cents) values (@UserId, @Cents) on conflict (user_id) do update set savings_rate_cents = excluded.savings_rate_cents",
                     new { UserId = userId, Cents = action is Reserve ? cents : (int)cents }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
                 return action;
+            case SeasonIdeas ideas:
+                await database.AsUserAsync(userId, async (connection, transaction) =>
+                {
+                    await connection.ExecuteAsync(new CommandDefinition("delete from coach_season_ideas where user_id = @UserId", new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+                    foreach (var (area, title) in ideas.Ideas)
+                    {
+                        await connection.ExecuteAsync(new CommandDefinition(
+                            "insert into coach_season_ideas (user_id, area, title) values (@UserId, @Area, @Title)", new { UserId = userId, Area = area, Title = title.Length > 80 ? title[..80] : title }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+                    }
+
+                    return 0;
+                }, cancellationToken).ConfigureAwait(false);
+                return action;
             default:
                 return action;
         }
     }
+
+    /// <summary>The season goals the coach proposed, in the order of the areas.</summary>
+    public async Task<IReadOnlyList<(string Area, string Title)>> SeasonIdeasAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var rows = await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<(string Area, string Title)>(new CommandDefinition(
+            "select area, title from coach_season_ideas where user_id = @UserId", new { UserId = userId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+        return [.. rows.OrderBy(r => Life.Web.Projects.ProjectRules.Areas.Select(a => a.Code).ToList().IndexOf(r.Area))];
+    }
+
+    public Task<int> RemoveSeasonIdeaAsync(Guid userId, string? area, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+            "delete from coach_season_ideas where user_id = @UserId and area = @Area", new { UserId = userId, Area = area ?? "" }, transaction, cancellationToken: cancellationToken)), cancellationToken);
 
     // ---------- Ground ----------
 

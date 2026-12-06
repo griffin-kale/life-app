@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>The compass: this week's ring per area of life, its parts, the last eight weeks and the level.</summary>
-public sealed class RingsModel(RingRepository rings) : PageModel
+public sealed class RingsModel(RingRepository rings, MilestoneRepository milestones) : PageModel
 {
     public IReadOnlyList<WeekRings> Weeks { get; private set; } = [];
 
@@ -16,9 +16,16 @@ public sealed class RingsModel(RingRepository rings) : PageModel
 
     public Level Total { get; private set; } = RingRules.LevelFor(0);
 
+    public IReadOnlyList<MilestoneState> Milestones { get; private set; } = [];
+
+    /// <summary>Names of milestones reached since the last look.</summary>
+    public IReadOnlyList<string> NewMilestones { get; private set; } = [];
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        Weeks = await rings.WeeksAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
+        var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+        Weeks = await rings.WeeksAsync(userId, cancellationToken).ConfigureAwait(false);
+        (Milestones, NewMilestones) = await milestones.UpdateAsync(userId, Weeks, cancellationToken).ConfigureAwait(false);
         Levels = RingRules.Levels(Weeks);
         Total = RingRules.Total(Weeks);
     }
