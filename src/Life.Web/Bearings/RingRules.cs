@@ -36,6 +36,13 @@ public sealed record WeekData(
     public int Pots { get; init; }
 
     public int PotsWithin { get; init; }
+
+    /// <summary>People in the list. With none the people parts fall away.</summary>
+    public int People { get; init; }
+
+    public int PeopleMinutes { get; init; }
+
+    public int PeopleContacted { get; init; }
 }
 
 public sealed record WeekRings(DateOnly Monday, IReadOnlyDictionary<string, IReadOnlyList<RingPart>> Parts, IReadOnlyDictionary<string, double?> Rings, IReadOnlyDictionary<string, int?> Feeling)
@@ -83,7 +90,14 @@ public static class RingRules
                 .. projectHours > 0 ? [new RingPart("Fokus für die Projekte", Math.Round(week.FocusMinutes / 60.0, 1), (double)projectHours, "h")] : Array.Empty<RingPart>(),
                 .. Life("time"),
             ],
-            ["people"] = [new("Erledigtes für Menschen", week.DoneSocial, 3), .. Life("people")],
+            ["people"] =
+            [
+                new("Erledigtes für Menschen", week.DoneSocial, 3),
+                .. week.People > 0
+                    ? [new RingPart("Zeit mit Menschen", Math.Round(week.PeopleMinutes / 60.0, 1), global::Life.Web.People.PeopleRules.WeekHours, "h"), new RingPart("Menschen kontaktiert", week.PeopleContacted, Math.Min(5, week.People))]
+                    : Array.Empty<RingPart>(),
+                .. Life("people"),
+            ],
             ["rest"] =
             [
                 new("Ruhe", week.RestMinutes, global::Life.Web.Rest.RestRules.WeekGoalMinutes, "Min"),

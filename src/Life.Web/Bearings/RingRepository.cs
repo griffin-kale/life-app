@@ -78,6 +78,10 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                 return (live.Count, within);
             }
 
+            var peopleCount = await connection.ExecuteScalarAsync<int>(Query("select count(*)::int from people where user_id = @UserId")).ConfigureAwait(false);
+            var contacts = (await connection.QueryAsync<(DateTime Week, int Minutes, int People)>(Query(
+                "select date_trunc('week', day)::date, coalesce(sum(minutes), 0)::int, count(distinct person_id)::int from contacts where user_id = @UserId and day >= @From group by 1")).ConfigureAwait(false))
+                .ToDictionary(c => DateOnly.FromDateTime(c.Week));
             var strengthGoal = await connection.ExecuteScalarAsync<int?>(Query("select sessions_per_week::int from training_plans where user_id = @UserId")).ConfigureAwait(false) ?? 0;
             var projectHours = await connection.ExecuteScalarAsync<decimal>(Query(
                 "select coalesce(sum(hours_per_week), 0) from projects where user_id = @UserId and status = 'active'")).ConfigureAwait(false);
@@ -98,6 +102,9 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                     SleepNights = sleep.GetValueOrDefault(week).Nights,
                     GoodNights = sleep.GetValueOrDefault(week).Good,
                     RestMinutes = rest.GetValueOrDefault(week),
+                    People = peopleCount,
+                    PeopleMinutes = contacts.GetValueOrDefault(week).Minutes,
+                    PeopleContacted = contacts.GetValueOrDefault(week).People,
                     Pots = PotsIn(week).Total,
                     PotsWithin = PotsIn(week).Within,
                 };

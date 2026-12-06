@@ -5,7 +5,7 @@ namespace Life.Web.Data;
 public sealed record TodayItem(Guid Id, string Text);
 
 /// <summary>Today belongs to the person: their own list in their own order, plus what they finished today.</summary>
-public sealed class TodayRepository(Database database)
+public sealed class TodayRepository(Database database, Life.Web.Security.BerlinClock clock)
 {
     public const int MaxTextLength = 8000;
 
@@ -40,13 +40,20 @@ public sealed class TodayRepository(Database database)
             return false;
         }
 
-        await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
-            """
-            insert into items (user_id, text, on_today, pile, category, today_rank)
-            values (@UserId, @Text, true, 'now', 'task',
-              (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today))
-            """,
-            new { UserId = userId, Text = clean }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+        await database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            var id = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                """
+                insert into items (user_id, text, on_today, pile, category, today_rank)
+                values (@UserId, @Text, true, 'now', 'task',
+                  (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today))
+                returning id
+                """,
+                new { UserId = userId, Text = clean }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+            // A known person named in the entry counts as a contact. This runs in Life, without Claude.
+            return await Life.Web.People.PeopleRepository.RecordMentionsAsync(connection, transaction, userId, id, clean, clock.Today, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
         return true;
     }
 

@@ -53,6 +53,7 @@ builder.Services.AddSingleton<Life.Web.Checkins.CheckinRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.BearingRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.RingRepository>();
 builder.Services.AddSingleton<ClaudeClient>();
+builder.Services.AddSingleton<Life.Web.People.PeopleRepository>();
 builder.Services.AddSingleton<Life.Web.Money.MoneyRepository>();
 builder.Services.AddSingleton<Life.Web.Rest.RestRepository>();
 builder.Services.AddSingleton<Life.Web.Whoop.WhoopHttpApi>();

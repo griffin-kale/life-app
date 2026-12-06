@@ -132,3 +132,8 @@ Every German word of the interface maps to exactly one English name in the code.
 | Rücklage, Sparrate, Puffer | Reserve, SavingsRate, BufferMonths | `money_profile` |
 | Stufenplan | MoneyStep | seven steps |
 | Töpfe im Rahmen | Pots, PotsWithin | part of the money ring |
+| Menschen: Kreis Familie, Freunde, Team, Netzwerk und Kunden | Person (`/people`), Circle | `family`, `friends`, `team`, `network` |
+| Wie oft Kontakt | RhythmDays | 7, 14, 21, 30, 60, 90 |
+| Kontakt: Treffen, Telefoniert, Nachricht, Eintrag | Contact, Kind | `meet`, `call`, `message`, `item` |
+| Länger nichts gehört | Due | |
+| Freundschaftsstufe | Friendship | Bekannte, lockerer Freund, Freund, enger Freund |
