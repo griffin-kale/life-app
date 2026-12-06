@@ -72,7 +72,7 @@ public sealed class PasskeyStore(Database database) : IUserPasskeyStore<LifeUser
             insert into passkeys (credential_id, user_id, public_key, name, sign_count, transports, is_user_verified, is_backup_eligible, is_backed_up, attestation_object, client_data_json, created_at)
             values (@CredentialId, @UserId, @PublicKey, @Name, @SignCount, @Transports, @IsUserVerified, @IsBackupEligible, @IsBackedUp, @AttestationObject, @ClientDataJson, @CreatedAt)
             on conflict (credential_id) do update set
-              sign_count = excluded.sign_count, is_user_verified = excluded.is_user_verified, is_backed_up = excluded.is_backed_up, name = excluded.name
+              sign_count = excluded.sign_count, is_user_verified = excluded.is_user_verified, is_backed_up = excluded.is_backed_up, name = coalesce(excluded.name, passkeys.name), last_used_at = now()
             where passkeys.user_id = excluded.user_id
             """,
             new

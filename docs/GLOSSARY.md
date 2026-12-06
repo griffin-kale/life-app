@@ -160,3 +160,8 @@ Every German word of the interface maps to exactly one English name in the code.
 | Meilensteine | milestones (`milestones`), MilestoneRules | never taken back |
 | Zum Anfangen (erste Projekte) | project suggestions, ProjectSuggestions | only without any project |
 | Vorschläge des Coachs (Saison) | season ideas (`coach_season_ideas`) | one per area |
+| Einstellungen | settings (`/settings`), SettingsRepository | |
+| Darstellung: Wie das Gerät, Hell, Dunkel | theme (`__Host-life-theme`) | per device |
+| Mit Passkey bestätigen | confirmation (`sessions.confirmed_until`) | five minutes |
+| Auf allen Geräten abmelden | end all sessions | |
+| Export | export (`life.export.v1`) | JSON |

@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+@{
+    var theme = Context.Request.Cookies["__Host-life-theme"] is "light" or "dark" ? Context.Request.Cookies["__Host-life-theme"] : null;
+}
+<html lang="de" data-theme="@theme">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="@(theme ?? "light dark")" />
     <title>@ViewData["Title"] · Life</title>
     <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
     <link rel="manifest" href="/manifest.webmanifest" />
