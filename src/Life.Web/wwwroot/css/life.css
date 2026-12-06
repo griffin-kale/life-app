@@ -252,3 +252,8 @@ body.resting .bar { display: none; }
 .tasks.people .contact button { min-height: 36px; font-size: 0.9rem; }
 .person-detail { display: block; padding: 0.5rem 0 1rem; }
 .person-detail .marks button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+/* Calendar. */
+.day-plan li.free .task-text { color: var(--quiet); }
+.calendar-row { flex-wrap: wrap; }
+.calendar-row .marks { width: 100%; padding-bottom: 0.5rem; }
+.calendar-row .marks button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
