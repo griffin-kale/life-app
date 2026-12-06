@@ -25,6 +25,19 @@ public sealed class SoftwareAuthenticator : IDisposable
 
     public string RpId { get; set; } = "localhost";
 
+    /// <summary>The public key as COSE, for tests that store the passkey directly.</summary>
+    public byte[] CoseKey
+    {
+        get
+        {
+            var parameters = key.ExportParameters(false);
+            return [0xA5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20, .. parameters.Q.X!, 0x22, 0x58, 0x20, .. parameters.Q.Y!];
+        }
+    }
+
+    /// <summary>Makes this passkey answer for a person that was created without a ceremony.</summary>
+    public void BelongTo(Guid userId) => UserHandle = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(userId.ToString()));
+
     /// <summary>Answers navigator.credentials.create().</summary>
     public string Create(string optionsJson)
     {

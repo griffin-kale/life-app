@@ -44,6 +44,11 @@ else
     }
 }
 
+@if (Model.QuestionOpen)
+{
+    <p class="done"><a href="/vault">Eine Frage ist noch offen</a></p>
+}
+
 @if (Model.Done.Count > 0)
 {
     <details class="done">

@@ -1,0 +1,16 @@
+@page "/vault"
+@model VaultModel
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Ablage";
+    ViewData["Tab"] = "life";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Ablage</h1>
+<p class="quiet meta">Nur auf diesem Gerät lesbar</p>
+<div id="vault-token" hidden>@Html.AntiForgeryToken()</div>
+<noscript><p class="warning">Die Ablage verschlüsselt im Browser. Dafür braucht sie JavaScript.</p></noscript>
+<div id="vault" class="vault" aria-live="polite"></div>
+<script src="~/js/vault-crypto.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+<script src="~/js/vault-plan.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+<script src="~/js/vault.js" asp-append-version="true" nonce="@Nonce.Value"></script>

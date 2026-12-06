@@ -1,0 +1,14 @@
+{
+  "passphrase": "Erfundene Passphrase für Tests ÄÖü",
+  "salz": "AAECAwQFBgcICQoLDA0ODw==",
+  "iterationen": 600000,
+  "pass_block": "VvfxQQL0OBI5VvbfpE9AmKRfWaHvCgzAbjGuknLApL6nUoS1Je89bwlduHpdMql3CelNjNYGefzHcPCs",
+  "wieder_block": "BHAPJ6pR9Q/SMqxq+CBKpsA5Y8Opjwvr1fsLVP23EYsGG1tba5542ijVkhYxMQz4xCLrcseMJf5ki01W",
+  "wieder": "GHC7-EQ1Z-J45Q-HZ9D-HCTT-XEGG-XKX0-7V39-AHZX-35WX-SQMH-TZ6J-BV30",
+  "block": "qMCvEA06EL34nN/WjLpm7IB6QqctSl62jTQT/YxxHu6N6MKQgAs9v7Q12ztWQ6idqmsaVrftQQZxzwRBPb4iExNCQtvS0eThwSLc7GMIPxD+uvgyfWGglf2LngwIcBUZ5gfWjt938gn9P78qN6ieS1pNtViu",
+  "eintrag": {
+    "art": "notiz",
+    "titel": "Erfunden",
+    "text": "Ein erfundener Gedanke mit Umlauten: äöüß"
+  }
+}
