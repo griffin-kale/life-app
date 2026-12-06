@@ -37,6 +37,12 @@
             </a>
         </li>
         <li>
+            <a class="task-text" href="/week">
+                <small>Woche</small>
+                @(Model.WeekStarted ? "Gestartet" : "Wochenstart offen")
+            </a>
+        </li>
+        <li>
             <a class="task-text" href="/season">
                 <small>Saison</small>
                 @Model.SeasonLine

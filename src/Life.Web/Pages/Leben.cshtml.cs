@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>The long view: the lifeline from twenty years down to the week, and what counts right now.</summary>
-public sealed class LebenModel(CompassRepository compass, ProjectRepository projects, Life.Web.Seasons.SeasonRepository seasons, Life.Web.Seasons.ChallengeRepository challenges, BerlinClock clock) : PageModel
+public sealed class LebenModel(CompassRepository compass, ProjectRepository projects, Life.Web.Seasons.SeasonRepository seasons, Life.Web.Seasons.ChallengeRepository challenges, Life.Web.Checkins.CheckinRepository checkins, BerlinClock clock) : PageModel
 {
     public IReadOnlyList<LifelineEntry> Lifeline { get; private set; } = [];
 
@@ -17,6 +17,8 @@ public sealed class LebenModel(CompassRepository compass, ProjectRepository proj
     public IReadOnlyList<string> ActiveProjects { get; private set; } = [];
 
     public string? Due { get; private set; }
+
+    public bool WeekStarted { get; private set; }
 
     public string SeasonLine { get; private set; } = "Noch keine";
 
@@ -29,6 +31,7 @@ public sealed class LebenModel(CompassRepository compass, ProjectRepository proj
         State = await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false);
         ActiveProjects = [.. (await projects.ListAsync(userId, cancellationToken).ConfigureAwait(false)).Where(p => p.Status == "active").Select(p => p.Name)];
         Due = CompassRules.OnboardingDue(State.OnboardedOn, clock.Today);
+        WeekStarted = (await checkins.StateAsync(userId, cancellationToken).ConfigureAwait(false)).WeekStarted;
         if (await seasons.CurrentAsync(userId, cancellationToken).ConfigureAwait(false) is { } season)
         {
             var week = Life.Web.Seasons.SeasonRules.Week(season.StartsOn, clock.Today);

@@ -134,6 +134,15 @@ public sealed class ItemRepository(Database database)
         => RunAsync(userId, "update items set status = 'new', sort_error = null, sort_attempts = 0, updated_at = now() where id = @ItemId and user_id = @UserId and status in ('new', 'sorted')",
             new { UserId = userId, ItemId = itemId }, cancellationToken);
 
+    /// <summary>Puts an item of Today at the top. Only the person does that; nothing else moves.</summary>
+    public Task<bool> PutFirstAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
+        => RunAsync(userId,
+            """
+            update items set today_rank = (select coalesce(min(today_rank), 0) - 1 from items where user_id = @UserId and on_today and id <> @ItemId), updated_at = now()
+            where id = @ItemId and user_id = @UserId and on_today and status in ('new', 'sorted')
+            """,
+            new { UserId = userId, ItemId = itemId }, cancellationToken);
+
     /// <summary>One place up (-1) or down (+1) on Today. At the edge the list stays as it is.</summary>
     public Task<bool> MoveAsync(Guid userId, Guid itemId, int by, CancellationToken cancellationToken = default)
         => database.AsUserAsync(userId, async (connection, transaction) =>

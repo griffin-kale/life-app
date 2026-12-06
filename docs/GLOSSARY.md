@@ -69,3 +69,13 @@ Every German word of the interface maps to exactly one English name in the code.
 | Der Tag zählt | DayRating.Counts | |
 | Joker | Joker (challenge_jokers) | |
 | Raster der Tage | Grid, GridCell | `full`, `counts`, `missed`, `today`, `open` |
+| Check-in: Morgen, Abend, Woche | Checkin, Kind | `morning`, `evening`, `week` |
+| Wie erholt fühlst du dich? | Recovery | `1` to `5` |
+| Wie war der Tag? | Day | `1` to `5` |
+| Was hat Kraft gekostet? | Drains | `appointments`, `customers`, `team`, `family`, `sleep`, `body`, `brooding`, `screen`, `nothing` |
+| Drei gute Dinge | Good | |
+| Womit fängst du an? | PutFirst | |
+| Wochenstart | WeekStart (`/week`) | |
+| Letzte Woche | WeekReview | |
+| Der Engpass ist: gelöst, kleiner geworden, gleich geblieben, größer geworden | BottleneckChange | `solved`, `smaller`, `same`, `bigger` |
+| Wohlbefinden (WHO-5) | Who5 | `who1` to `who5`, each `0` to `5` |

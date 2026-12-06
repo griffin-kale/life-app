@@ -1,0 +1,87 @@
+@page "/week"
+@model WeekModel
+@using Life.Web.Checkins
+@using Life.Web.Compass
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = "Wochenstart";
+    ViewData["Frame"] = false;
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Wochenstart</h1>
+@if (Model.State.WeekStarted)
+{
+    <p class="quiet">Diese Woche ist gestartet. Eine neue Antwort ersetzt die alte.</p>
+}
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<section class="pile">
+    <h2>Letzte Woche</h2>
+    <p>@(Model.Review.Done == 1 ? "1 Aufgabe erledigt" : $"{Model.Review.Done} Aufgaben erledigt") · @ProjectRules.Duration(Model.Review.FocusMinutes) im Fokus</p>
+    @if (Model.Review.Projects.Count > 0)
+    {
+        <ul class="tasks projects">
+            @foreach (var project in Model.Review.Projects)
+            {
+                <li><span class="task-text">@project.Name<small>@ProjectRules.Duration(project.Minutes) von @project.HoursPerWeek.ToString("0.#", german) h</small></span></li>
+            }
+        </ul>
+    }
+</section>
+
+<form method="post" class="capture">
+    <h2>Wie war die Woche?</h2>
+    @foreach (var question in CheckinRules.Areas)
+    {
+        <fieldset class="scale">
+            <legend>@question.Text</legend>
+            @foreach (var (step, name) in question.Scale)
+            {
+                <label><input type="radio" name="@question.Code" value="@step" checked="@(Model.Chosen(question.Code) == step.ToString(invariant))" /><span>@name</span></label>
+            }
+        </fieldset>
+    }
+
+    @if (Model.Compass.BottleneckArea is not null)
+    {
+        <fieldset class="scale">
+            <legend>Dein Engpass (@CompassRules.BottleneckLine(Model.Compass.BottleneckArea, Model.Compass.BottleneckText)) ist …</legend>
+            @foreach (var (code, name) in CheckinRules.BottleneckChanges)
+            {
+                <label><input type="radio" name="bottleneck" value="@code" checked="@(Model.Chosen("bottleneck") == code)" /><span>@name</span></label>
+            }
+        </fieldset>
+        <p class="links"><a href="/compass">Engpass ändern</a></p>
+    }
+
+    @if (Model.State.WhoDue)
+    {
+        <h2>Alle zwei Wochen: fünf Fragen zum Wohlbefinden (WHO-5)</h2>
+        @foreach (var question in CheckinRules.Who)
+        {
+            <fieldset class="scale">
+                <legend>@question.Text</legend>
+                @foreach (var (step, name) in question.Scale)
+                {
+                    <label><input type="radio" name="@question.Code" value="@step" checked="@(Model.Chosen(question.Code) == step.ToString(invariant))" /><span>@name</span></label>
+                }
+            </fieldset>
+        }
+    }
+    else if (Model.State.LastWho is { } score)
+    {
+        <p class="quiet">Wohlbefinden zuletzt: @score von 100.@(score < CheckinRules.WhoLow ? " Unter 51 lohnt ein genauerer Blick." : "")</p>
+    }
+
+    <label for="goal">Was machst du diese Woche für dein Saisonziel?</label>
+    <textarea id="goal" name="goal" rows="3" maxlength="300">@Model.WeekGoal</textarea>
+    <div class="actions">
+        <span></span>
+        <button class="primary">Woche starten</button>
+    </div>
+</form>

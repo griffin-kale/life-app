@@ -45,6 +45,7 @@ builder.Services.AddSingleton<FocusRepository>();
 builder.Services.AddSingleton<CompassRepository>();
 builder.Services.AddSingleton<Life.Web.Seasons.SeasonRepository>();
 builder.Services.AddSingleton<Life.Web.Seasons.ChallengeRepository>();
+builder.Services.AddSingleton<Life.Web.Checkins.CheckinRepository>();
 builder.Services.AddSingleton<ClaudeClient>();
 builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => client.Timeout = TimeSpan.FromSeconds(90));
 builder.Services.AddHostedService<ItemSorterService>();
