@@ -154,3 +154,6 @@ Every German word of the interface maps to exactly one English name in the code.
 | Warnsignale | warnings | computed by Life |
 | Muster (Brillen) | patterns | at most three |
 | Expertenmeinung | expert opinion | strongest model |
+| Mitteilungen | notifications, Web Push (`/notifications`), PushRepository | |
+| Gerät (angemeldet) | push subscription (`push_subscriptions`) | at most ten per person |
+| Probe | test notification | |

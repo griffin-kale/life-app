@@ -1,0 +1,51 @@
+@page "/notifications"
+@model NotificationsModel
+@using Life.Web.Push
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Mitteilungen";
+    ViewData["Tab"] = "life";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Mitteilungen</h1>
+
+@if (!Model.Available)
+{
+    <p class="quiet">Mitteilungen sind auf diesem Server noch nicht eingerichtet.</p>
+}
+else
+{
+    @if (Model.Message is not null)
+    {
+        <p role="status">@Model.Message</p>
+    }
+    <p class="quiet meta">@(Model.Devices == 0 ? "Noch kein Gerät angemeldet." : Model.Devices == 1 ? "1 Gerät angemeldet." : $"{Model.Devices} Geräte angemeldet.")</p>
+    <div id="push-token" hidden>@Html.AntiForgeryToken()</div>
+    <div id="push-device" class="capture" data-key="@Model.PublicKey" hidden>
+        <button type="button" class="primary">@(Model.Devices == 0 ? "Auf diesem Gerät einschalten" : "Dieses Gerät anmelden")</button>
+    </div>
+    <p id="push-status" class="quiet" role="status"></p>
+    <noscript><p class="quiet">Ein Gerät anmelden braucht JavaScript. Welche Mitteilungen kommen, stellst du unten ohne ein.</p></noscript>
+
+    <form method="post" asp-page-handler="Save" class="capture">
+        <fieldset class="push-kinds">
+            <legend>Welche Mitteilungen</legend>
+            @foreach (var (field, label) in NotificationsModel.Kinds)
+            {
+                <label class="tick-line"><input type="checkbox" name="kinds" value="@field" checked="@Model.IsOn(field)" /> @label</label>
+            }
+        </fieldset>
+        <label for="morningAt">Morgens um</label>
+        <input id="morningAt" name="morningAt" type="time" value="@PushRules.Clock(Model.Settings.MorningAt)" required />
+        <label for="eveningAt">Abends um</label>
+        <input id="eveningAt" name="eveningAt" type="time" value="@PushRules.Clock(Model.Settings.EveningAt)" required />
+        <div class="actions"><span></span><button class="primary">Speichern</button></div>
+    </form>
+
+    @if (Model.Devices > 0)
+    {
+        <form method="post" asp-page-handler="Test" class="more"><button>Probe schicken</button></form>
+    }
+    <p class="quiet">Der Inhalt geht Ende-zu-Ende verschlüsselt über den Push-Dienst des Geräts, bei iPhones über Apple. Apple sieht nur, dass etwas kommt.</p>
+    <script src="~/js/push.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+}
