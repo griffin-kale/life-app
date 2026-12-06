@@ -142,3 +142,5 @@ Every German word of the interface maps to exactly one English name in the code.
 | frei (Lücke ab 30 Minuten) | Slot, Kind `free` | between 8 and 19 o'clock |
 | Abgleich | Sync | `calendar_sync` |
 | Inhaberin, Inhaber (wer Life eingerichtet hat) | Owner | `setup_state.owner_id` |
+| Woche (Tage mit Terminen und freier Zeit) | WeekView (`/days`), WeekDay | not the week start (`/week`) |
+| Rhythmen: Erledigt, Bewegung, Ruhe, Menschen, Geld | Rhythm | a dot per day |

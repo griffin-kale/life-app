@@ -257,3 +257,17 @@ body.resting .bar { display: none; }
 .calendar-row { flex-wrap: wrap; }
 .calendar-row .marks { width: 100%; padding-bottom: 0.5rem; }
 .calendar-row .marks button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+/* The week. */
+.week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; margin: 0 0 1.5rem; }
+.week-days a { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.5rem 0; border-radius: 0.75rem; color: var(--text); text-decoration: none; background: var(--surface); font-size: 0.85rem; }
+.week-days a b { font-size: 1.1rem; font-weight: 500; }
+.week-days a small { color: var(--quiet); font-size: 0.75rem; }
+.week-days a.today span { color: var(--accent); }
+.week-days a[aria-current="page"] { background: var(--text); color: var(--ground); }
+.week-days a[aria-current="page"] small { color: var(--ground); opacity: 0.8; }
+.rhythms li { align-items: center; }
+.dots { display: flex; gap: 0.3rem; flex: none; }
+.dots i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.dots i.on { background: var(--text); border-color: var(--text); }
+.dots i.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dots i.later { background: transparent; border-style: dashed; }

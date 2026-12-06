@@ -1,0 +1,66 @@
+@page "/days"
+@model DaysModel
+@using Life.Web.Calendar
+@using Life.Web.Week
+@{
+    ViewData["Title"] = "Woche";
+    ViewData["Tab"] = "plan";
+    var week = Model.Week;
+    var todayIndex = week.Today.DayNumber - week.Monday.DayNumber;
+}
+<p class="back"><a href="/plan">Plan</a></p>
+<h1>Woche</h1>
+
+@if (!week.HasCalendar)
+{
+    <p class="quiet">Mit dem iCloud-Kalender siehst du hier jeden Tag der Woche mit Terminen und freier Zeit. <a href="/calendar">Kalender</a></p>
+}
+else
+{
+    <nav class="week-days" aria-label="Tage der Woche">
+        @foreach (var day in week.Days)
+        {
+            var index = day.Day.DayNumber - week.Monday.DayNumber;
+            <a href="/days?day=@day.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" class="@(day.Day == week.Today ? "today" : null)"
+               aria-current="@(day == Model.Selected ? "page" : null)" aria-label="@WeekRules.Names[index], @WeekRules.Duration(day.Free) frei">
+                <span>@day.Abbreviation</span>
+                <b>@day.Day.Day</b>
+                <small>@(day.Free >= 60 ? $"{Math.Round(day.Free / 60.0)} h" : $"{day.Free} min")</small>
+            </a>
+        }
+    </nav>
+    @if (Model.Selected is { } selected)
+    {
+        <h2>@WeekRules.Names[selected.Day.DayNumber - week.Monday.DayNumber], @(selected.Day.Day). · @WeekRules.Duration(selected.Free) frei</h2>
+        <ul class="tasks">
+            @if (selected.AllDay.Count > 0)
+            {
+                <li><span class="task-text"><small>ganztägig</small>@string.Join(", ", selected.AllDay.Select(a => a.Title))</span></li>
+            }
+            @foreach (var slot in selected.Busy)
+            {
+                <li><span class="task-text"><small>@CalendarRules.Clock(slot.From) bis @CalendarRules.Clock(slot.To) · @CalendarRules.KindName(slot.Kind)</small>@(slot.Title.Length > 0 ? slot.Title : CalendarRules.KindName(slot.Kind))</span></li>
+            }
+            @if (selected.Busy.Count == 0 && selected.AllDay.Count == 0)
+            {
+                <li><span class="task-text quiet">Keine Termine. Der Tag gehört dir.</span></li>
+            }
+        </ul>
+    }
+}
+
+<h2>Rhythmen · gezählt pro Woche</h2>
+<ul class="tasks rhythms">
+    @foreach (var rhythm in week.Rhythms)
+    {
+        <li>
+            <span class="task-text"><small>@rhythm.Text</small>@rhythm.Name</span>
+            <span class="dots" role="img" aria-label="@rhythm.Name: an @rhythm.On.Count(x => x) von 7 Tagen">
+                @for (var i = 0; i < 7; i++)
+                {
+                    <i class="@(rhythm.On[i] ? "on" : null) @(i == todayIndex ? "today" : null) @(i > todayIndex ? "later" : null)"></i>
+                }
+            </span>
+        </li>
+    }
+</ul>
