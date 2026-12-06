@@ -79,3 +79,10 @@ Every German word of the interface maps to exactly one English name in the code.
 | Letzte Woche | WeekReview | |
 | Der Engpass ist: gelöst, kleiner geworden, gleich geblieben, größer geworden | BottleneckChange | `solved`, `smaller`, `same`, `bigger` |
 | Wohlbefinden (WHO-5) | Who5 | `who1` to `who5`, each `0` to `5` |
+| Leben-Aufgaben (fünf kleine Dinge fürs Leben) | LifeTask (challenge_life_tasks) | areas `body`, `people`, `rest`, `money`, `time` |
+| Verordnen | PrescribeAsync | |
+| fester Ersatz | FallbackFor | |
+| Tagesabschluss: Der Tag in einem Satz | DayClose, Note (challenge_days) | |
+| Was hat gebremst: Termine, Energie, Störungen, Plan unklar, Familie, Nichts | Brakes | `appointments`, `energy`, `interruptions`, `plan`, `family`, `nothing` |
+| Übersicht der Challenge | ChallengeOverview | |
+| Vorschlag für Routinen und Dann-Satz | RoutineSuggestion | |

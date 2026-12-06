@@ -34,7 +34,14 @@ public abstract class DayCheckinModel(CheckinRepository checkins, TodayRepositor
         var state = await checkins.StateAsync(UserId, cancellationToken).ConfigureAwait(false);
         Done = Kind == "morning" ? state.MorningDone : state.EveningDone;
         Open = await today.OpenAsync(UserId, cancellationToken).ConfigureAwait(false);
+        await LoadExtraAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>What a page shows beyond the shared shape.</summary>
+    protected virtual Task LoadExtraAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>What a page stores beyond the check-in, once the check-in is saved.</summary>
+    protected virtual Task SaveExtraAsync(IReadOnlyDictionary<string, IReadOnlyList<string>> form, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
@@ -44,8 +51,11 @@ public abstract class DayCheckinModel(CheckinRepository checkins, TodayRepositor
             Message = "Tipp zuerst die Frage oben an.";
             Answers = form;
             Open = await today.OpenAsync(UserId, cancellationToken).ConfigureAwait(false);
+            await LoadExtraAsync(cancellationToken).ConfigureAwait(false);
             return Page();
         }
+
+        await SaveExtraAsync(form, cancellationToken).ConfigureAwait(false);
 
         // Only tasks that stand on Today right now, and only the two piles offered. Everything else in the form is ignored.
         var open = await today.OpenAsync(UserId, cancellationToken).ConfigureAwait(false);

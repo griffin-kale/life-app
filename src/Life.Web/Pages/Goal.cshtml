@@ -52,6 +52,23 @@
             </div>
         </div>
     }
+    @if (Model.Suggestion is { } suggestion)
+    {
+        <p class="quiet">Vorschläge von Claude. Es gilt nur, was du übernimmst.</p>
+        @foreach (var title in suggestion.Routines)
+        {
+            <form method="post" asp-page-handler="Routine" class="routine">
+                <input type="hidden" name="title" value="@title" />
+                <input type="hidden" name="kind" value="calendar" />
+                <p>@title</p>
+                <div class="marks"><button>Übernehmen</button></div>
+            </form>
+        }
+    }
+    @if (Model.NoSuggestion)
+    {
+        <p class="quiet" role="status">Dafür gibt es gerade keinen Vorschlag.</p>
+    }
     @if (Model.Goal.Routines.Count < SeasonRules.MaxRoutines)
     {
         <form method="post" asp-page-handler="Routine" class="capture new-project">
@@ -66,6 +83,10 @@
             </select>
             <div class="actions"><span></span><button>Routine anlegen</button></div>
         </form>
+        @if (Model.Suggestion is null)
+        {
+            <form method="post" asp-page-handler="Suggest" class="more"><button>Vorschlag von Claude</button></form>
+        }
     }
 </section>
 
@@ -86,7 +107,11 @@
         }
     </datalist>
     <label for="thenText">Was machst du dann?</label>
-    <input id="thenText" name="thenText" type="text" maxlength="140" value="@Model.Goal.ThenText" />
+    <input id="thenText" name="thenText" type="text" maxlength="140" value="@(Model.Goal.ThenText.Length == 0 && Model.Suggestion is { Then.Length: > 0 } offered ? offered.Then : Model.Goal.ThenText)" />
+    @if (Model.Goal.ThenText.Length == 0 && Model.Suggestion is { Then.Length: > 0 })
+    {
+        <p class="quiet">Der Dann-Satz ist ein Vorschlag von Claude. Er gilt erst, wenn du speicherst.</p>
+    }
     <div class="actions">
         <span></span>
         <button class="primary">Speichern</button>

@@ -10,6 +10,8 @@ public sealed record Routine(Guid Id, string Title, string Kind, string? Rating)
 
 public sealed record SeasonGoal(Guid Id, string Area, string Title, int? Target, int Progress, string IfText, string ThenText, IReadOnlyList<Routine> Routines);
 
+public sealed record RoutineSuggestion(IReadOnlyList<string> Routines, string Then);
+
 public sealed record Season(Guid Id, DateOnly StartsOn, DateOnly EndsOn, string Motto, IReadOnlyList<SeasonGoal> Goals);
 
 /// <summary>
@@ -143,6 +145,34 @@ public static class SeasonRules
                 + (goal.Routines.Count > 0 ? ". Routinen: " + string.Join("; ", goal.Routines.Select(r => r.Title)) : "")
                 + (IfThen(goal.IfText, goal.ThenText) is { Length: > 0 } plan ? ". " + plan : "")),
         ];
+    }
+
+    /// <summary>The prompt for routines of one goal: area, goal and obstacle, nothing else. No name, no date.</summary>
+    public static string SuggestionPrompt(SeasonGoal goal)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+        return string.Join("\n",
+        [
+            "SAISON ROUTINEN",
+            "Ein Mensch plant eine Saison von zwölf Wochen. Schlage für sein Ziel genau drei Routinen vor: regelmäßige, konkrete Handlungen, die das Ziel tragen und in einen Kalender passen (mit Wochentag oder Häufigkeit, höchstens 8 Wörter, Verb oder Zeitangabe am Anfang).",
+            "Dazu einen Dann-Satz für das genannte Hindernis: was er stattdessen tut, kleiner, aber am selben Tag (höchstens 14 Wörter, ohne „Wenn“ und ohne „dann“ am Anfang).",
+            $"Ziel ({ProjectRules.AreaName(goal.Area)}): {goal.Title}" + (goal.IfText.Length > 0 ? $" | Hindernis: {goal.IfText}" : ""),
+            .. goal.Routines.Count > 0 ? ["Diese Routinen hat er schon, nicht wiederholen:", .. goal.Routines.Select(r => "- " + r.Title)] : Array.Empty<string>(),
+            "Antworte nur mit JSON: {\"routines\": [string, string, string], \"then\": string}",
+        ]);
+    }
+
+    /// <summary>Checks Claude's suggestion: at most three routines of 3 to 80 characters, none that the goal already has, one then-sentence. Null when nothing usable is left.</summary>
+    public static RoutineSuggestion? CheckSuggestion(System.Text.Json.Nodes.JsonObject? answer, SeasonGoal goal)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+        var routines = (answer?["routines"] as System.Text.Json.Nodes.JsonArray ?? [])
+            .Select(node => node is System.Text.Json.Nodes.JsonValue value && value.TryGetValue<string>(out var text) ? ProjectRules.Clean(text, 80) : "")
+            .Where(text => text.Length >= 3 && text.IndexOfAny(['<', '>', '{', '}', '[', ']']) < 0 && !goal.Routines.Any(r => string.Equals(r.Title, text, StringComparison.OrdinalIgnoreCase)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxRoutines).ToList();
+        var then = answer?["then"] is System.Text.Json.Nodes.JsonValue thenValue && thenValue.TryGetValue<string>(out var sentence) ? StripLead(ProjectRules.Clean(sentence, MaxThen), "dann ") : "";
+        then = then.IndexOfAny(['<', '>', '{', '}', '[', ']']) < 0 ? then : "";
+        return routines.Count == 0 && then.Length == 0 ? null : new RoutineSuggestion(routines, then);
     }
 
     private static string StripLead(string text, string lead)

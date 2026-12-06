@@ -7,7 +7,7 @@ using Npgsql;
 namespace Life.Web.Seasons;
 
 /// <summary>The season of one person. The limits of three are held by the database; this class turns them into kind sentences.</summary>
-public sealed class SeasonRepository(Database database, BerlinClock clock)
+public sealed class SeasonRepository(Database database, BerlinClock clock, Life.Web.Claude.ClaudeClient claude)
 {
     /// <summary>The season that runs or is planned, with goals, routines and this week's ratings. Null when there is none.</summary>
     public Task<Season?> CurrentAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -160,6 +160,24 @@ public sealed class SeasonRepository(Database database, BerlinClock clock)
                 """,
                 new { Id = routineId, UserId = userId, Monday = monday, Rating = rating, Today = today }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false) == 1;
         }, cancellationToken);
+
+    /// <summary>Claude suggests routines and a then-sentence for one goal of the person. Nothing is saved; the person takes over what fits.</summary>
+    public async Task<RoutineSuggestion?> SuggestRoutinesAsync(Guid userId, Guid goalId, CancellationToken cancellationToken = default)
+    {
+        if ((await CurrentAsync(userId, cancellationToken).ConfigureAwait(false))?.Goals.FirstOrDefault(g => g.Id == goalId) is not { } goal)
+        {
+            return null;
+        }
+
+        try
+        {
+            return SeasonRules.CheckSuggestion(await claude.AskJsonAsync(userId, SeasonRules.SuggestionPrompt(goal), Life.Web.Claude.ClaudeModel.Standard, 500, cancellationToken).ConfigureAwait(false), goal);
+        }
+        catch (Exception error) when (error is Life.Web.Claude.ClaudeUnavailableException or HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
 
     public async Task<IReadOnlyList<string>> ContextLinesAsync(Guid userId, CancellationToken cancellationToken = default)
         => await CurrentAsync(userId, cancellationToken).ConfigureAwait(false) is { } season ? SeasonRules.ContextLines(season, clock.Today) : [];

@@ -114,7 +114,14 @@ public sealed partial class SeasonTests(AppFixture app)
             [(first.Id, start)] = 2, [(second.Id, start)] = 2,
             [(first.Id, start.AddDays(1))] = 1, [(second.Id, start.AddDays(1))] = 2,
             [(first.Id, today)] = 1,
-        });
+        })
+        {
+            Life = new Dictionary<DateOnly, IReadOnlyList<LifeTask>>
+            {
+                [start] = [.. LifeTaskRules.Areas.Select(a => new LifeTask(a.Code, "Erfundene Aufgabe", true))],
+                [start.AddDays(1)] = [.. LifeTaskRules.Areas.Select(a => new LifeTask(a.Code, "Erfundene Aufgabe", true))],
+            },
+        };
         var grid = ChallengeRules.Grid(challenge, today);
         Assert.Equal(30, grid.Count);
         Assert.Equal(["full", "counts", "today", "open"], grid.Take(4).Select(c => c.State));
@@ -134,7 +141,7 @@ public sealed partial class SeasonTests(AppFixture app)
         Assert.Null(ChallengeRules.JokerError(full, today.AddDays(1), today, 0, false));
 
         Assert.Equal(
-            ["Challenge „Dreißig Tage“: Tag 3 von 30. Tägliche Standards: Schreiben; Laufen. Die Hälfte jedes Standards, und der Tag zählt.", "Heute 40 %, es fehlt noch: Laufen."],
+            ["Challenge „Dreißig Tage“: Tag 3 von 30. Tägliche Standards: Schreiben; Laufen, dazu fünf kleine Leben-Aufgaben. Die Hälfte jedes Standards plus alle Leben-Aufgaben, und der Tag zählt.", "Heute 40 %, es fehlt noch: Laufen, 5 Leben-Aufgaben."],
             ChallengeRules.ContextLines(challenge, today));
         Assert.Empty(ChallengeRules.ContextLines(challenge, start.AddDays(2)));
         Assert.Empty(ChallengeRules.ContextLines(challenge, start.AddDays(-1)));
@@ -322,7 +329,7 @@ public sealed partial class SeasonTests(AppFixture app)
         await Challenges.StartAsync(userId, "Dreißig Tage", 30, today, ["Schreiben"]);
         lines = await compass.ContextLinesAsync(userId);
         Assert.DoesNotContain(lines, l => l.StartsWith("Saison ", StringComparison.Ordinal));
-        Assert.Contains("Heute 0 %, es fehlt noch: Schreiben.", lines);
+        Assert.Contains("Heute 0 %, es fehlt noch: Schreiben, 5 Leben-Aufgaben.", lines);
         Assert.Contains(lines, l => l.StartsWith("Challenge „Dreißig Tage“: Tag 1 von 30.", StringComparison.Ordinal));
         // Only the week and the day number go out, never a date.
         Assert.All(lines, l => Assert.DoesNotMatch(@"\b20\d\d\b|\d{1,2}\.\d{1,2}\.", l));
@@ -335,6 +342,7 @@ public sealed partial class SeasonTests(AppFixture app)
     public async Task The_pages_lead_from_leben_through_season_goal_and_challenge_and_work_without_script()
     {
         var (userId, client) = await app.SignedInAsync();
+        app.Claude.Answer = _ => [];
         var leben = await client.GetStringAsync("/leben");
         Assert.Contains("href=\"/season\"", leben, StringComparison.Ordinal);
         Assert.Contains("href=\"/challenge\"", leben, StringComparison.Ordinal);
@@ -391,7 +399,21 @@ public sealed partial class SeasonTests(AppFixture app)
         await PostAsync("/challenge?handler=Mark", ("standardId", challenge.Standards[0].Id.ToString()), ("value", "2"));
         await PostAsync("/challenge?handler=Mark", ("standardId", challenge.Standards[1].Id.ToString()), ("value", "1"));
         html = await client.GetStringAsync("/challenge");
+        // Without the five life tasks the day does not count yet. The first look prescribed them; Claude gave nothing, so the fixed ones stand.
+        Assert.Contains("Tag 1 von 30 · heute 90 % · fehlt noch: 5 Leben-Aufgaben", html, StringComparison.Ordinal);
+        Assert.Contains("<li class=\"today\"><span class=\"sr\">Tag 1: heute</span></li>", html, StringComparison.Ordinal);
+        Assert.Contains("30 Liegestütze in drei Sätzen", html, StringComparison.Ordinal);
+        foreach (var (area, _) in LifeTaskRules.Areas)
+        {
+            await PostAsync("/challenge?handler=Life", ("area", area), ("done", "true"));
+        }
+
+        await PostAsync("/challenge?handler=Life", ("area", "garden"), ("done", "true"));
+        html = await client.GetStringAsync("/challenge");
         Assert.Contains("Tag 1 von 30 · heute 90 % · der Tag zählt", html, StringComparison.Ordinal);
+        Assert.Equal(5, Regex.Count(html, "class=\"check checked\" aria-pressed=\"true\""));
+        Assert.Contains("1 Tage zählen, davon 0 voll", html, StringComparison.Ordinal);
+        Assert.Contains("Leben 5 von 5: an 1 Tag", html, StringComparison.Ordinal);
         Assert.Equal(30, Regex.Count(html, "<li class=\"(full|counts|missed|today|open)\">"));
         Assert.Contains("<li class=\"counts\"><span class=\"sr\">Tag 1: zählt</span></li>", html, StringComparison.Ordinal);
         Assert.Contains("3 Joker frei", html, StringComparison.Ordinal);

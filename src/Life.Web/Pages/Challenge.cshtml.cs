@@ -23,6 +23,12 @@ public sealed class ChallengeModel(ChallengeRepository challenges, BerlinClock c
 
     public IReadOnlyList<GridCell> Grid { get; private set; } = [];
 
+    public IReadOnlyList<LifeTask> Life { get; private set; } = [];
+
+    public IReadOnlyList<string> Missing { get; private set; } = [];
+
+    public ChallengeOverview? Overview { get; private set; }
+
     /// <summary>The days a joker can be set on right now, with their label.</summary>
     public IReadOnlyList<(DateOnly Day, string Label)> JokerChoices { get; private set; } = [];
 
@@ -34,7 +40,15 @@ public sealed class ChallengeModel(ChallengeRepository challenges, BerlinClock c
 
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken).ConfigureAwait(false);
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        // The first look of a challenge day prescribes its five life tasks. After that the call does nothing.
+        await challenges.PrescribeAsync(UserId, cancellationToken).ConfigureAwait(false);
+        await LoadAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<IActionResult> OnPostLifeAsync([FromForm] string? area, [FromForm] bool done, CancellationToken cancellationToken)
+        => ApplyAsync(() => challenges.TickLifeAsync(UserId, area, done, cancellationToken), cancellationToken);
 
     public Task<IActionResult> OnPostStartAsync([FromForm] string? name, [FromForm] int days, [FromForm] bool tomorrow, [FromForm] string? standard1, [FromForm] string? standard2, [FromForm] string? standard3, CancellationToken cancellationToken)
         => ApplyAsync(() => challenges.StartAsync(UserId, name, days, clock.Today.AddDays(tomorrow ? 1 : 0), [standard1, standard2, standard3], cancellationToken), cancellationToken);
@@ -82,7 +96,10 @@ public sealed class ChallengeModel(ChallengeRepository challenges, BerlinClock c
 
         DayNumber = ChallengeRules.DayNumber(challenge.StartsOn, Today, challenge.JokerDays, challenge.Days);
         End = ChallengeRules.End(challenge.StartsOn, challenge.JokerDays, challenge.Days);
-        Rating = ChallengeRules.Rate(ChallengeRules.MarksOn(challenge, Today));
+        Rating = ChallengeRules.RateDay(challenge, Today);
+        Missing = ChallengeRules.Missing(challenge, Today);
+        Life = challenge.Life.TryGetValue(Today, out var tasks) ? tasks : [];
+        Overview = ChallengeRules.Overview(challenge, Today);
         Grid = ChallengeRules.Grid(challenge, Today);
         (DateOnly Day, string Label)[] candidates = [(Today, "Heute"), (Today.AddDays(1), "Morgen")];
         JokerChoices = [.. candidates.Where(c => ChallengeRules.JokerError(challenge, c.Day, Today, clock.MinuteOfDay, true) is null)];

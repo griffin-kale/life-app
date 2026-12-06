@@ -53,6 +53,23 @@
         <p class="quiet">Alles von heute ist erledigt.</p>
     }
 
+    @if (Model.Running is { } challenge)
+    {
+        var brakes = Model.Answers.TryGetValue("brakes", out var chosenBrakes) ? chosenBrakes : Model.Close.Brakes;
+        var note = Model.Answers.TryGetValue("note", out var typed) && typed.Count > 0 ? typed[0] : Model.Close.Note;
+        <h2>@challenge.Name · heute @Model.Rating.Percent %</h2>
+        <p class="quiet">@(Model.Rating.Counts ? "Der Tag zählt." : "Fehlt noch: " + string.Join(", ", Model.Missing) + ".") <a href="/challenge">Zur Challenge</a></p>
+        <fieldset class="scale">
+            <legend>Was hat gebremst?</legend>
+            @foreach (var (code, name) in Life.Web.Seasons.LifeTaskRules.Brakes)
+            {
+                <label><input type="checkbox" name="brakes" value="@code" checked="@brakes.Contains(code)" /><span>@name</span></label>
+            }
+        </fieldset>
+        <label for="note">Der Tag in einem Satz, wenn du magst</label>
+        <input id="note" name="note" type="text" maxlength="300" value="@note" />
+    }
+
     <label for="good">Drei gute Dinge von heute, wenn du magst</label>
     <textarea id="good" name="good" rows="3" maxlength="1500">@good</textarea>
     <div class="actions">

@@ -7,7 +7,7 @@ using Npgsql;
 namespace Life.Web.Seasons;
 
 /// <summary>The challenge of one person: one open at a time, marks only for today, jokers by the rules.</summary>
-public sealed class ChallengeRepository(Database database, BerlinClock clock)
+public sealed class ChallengeRepository(Database database, BerlinClock clock, Life.Web.Claude.ClaudeClient claude)
 {
     /// <summary>The open challenge with standards, jokers and marks. Null when there is none.</summary>
     public Task<Challenge?> OpenAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -79,6 +79,77 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock)
             return true;
         }, cancellationToken);
 
+    /// <summary>
+    /// Makes sure today has its five life tasks. Claude prescribes them once per day; without a usable answer the fixed tasks step in.
+    /// The prompt carries the day number, the weekday and the last days' tasks, nothing else. Does nothing outside the challenge days.
+    /// </summary>
+    public async Task PrescribeAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today;
+        if (await OpenAsync(userId, cancellationToken).ConfigureAwait(false) is not { } challenge
+            || ChallengeRules.DayNumber(challenge.StartsOn, today, challenge.JokerDays, challenge.Days) is not (>= 1 and var number)
+            || challenge.Life.ContainsKey(today))
+        {
+            return;
+        }
+
+        var recent = challenge.Life.Where(l => l.Key >= today.AddDays(-3)).SelectMany(l => l.Value).Select(t => t.Text);
+        System.Text.Json.Nodes.JsonObject? answer = null;
+        try
+        {
+            answer = await claude.AskJsonAsync(userId, LifeTaskRules.Prompt(number, challenge.Days, clock.Weekday, recent), Life.Web.Claude.ClaudeModel.Fast, 400, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is Life.Web.Claude.ClaudeUnavailableException or HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            // The fixed tasks step in below.
+        }
+
+        var tasks = LifeTaskRules.Check(answer, number);
+        await database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            foreach (var (area, text) in tasks)
+            {
+                // A second request for the same day changes nothing: the first prescription stands.
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "insert into challenge_life_tasks (challenge_id, user_id, day, area, text) values (@Id, @UserId, @Day, @Area, @Text) on conflict do nothing",
+                    new { challenge.Id, UserId = userId, Day = Date(today), Area = area, Text = text }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+
+            return 0;
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Ticks a life task of today, or takes the tick back. False when there is none for today.</summary>
+    public Task<bool> TickLifeAsync(Guid userId, string? area, bool done, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, async (connection, transaction) => await connection.ExecuteAsync(new CommandDefinition(
+            """
+            update challenge_life_tasks t set done = @Done
+            from challenges c
+            where c.id = t.challenge_id and c.user_id = @UserId and c.ended_on is null and t.user_id = @UserId and t.day = @Day and t.area = @Area
+              and not exists (select 1 from challenge_jokers j where j.challenge_id = c.id and j.day = @Day)
+            """,
+            new { UserId = userId, Day = Date(clock.Today), Area = area, Done = done }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false) == 1, cancellationToken);
+
+    /// <summary>Closes today with one sentence and what slowed it down. Both are optional; a second close replaces the first. False outside the challenge days.</summary>
+    public Task<bool> CloseDayAsync(Guid userId, string? note, IEnumerable<string>? brakes, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            var today = clock.Today;
+            if (await LoadAsync(connection, transaction, userId, true, cancellationToken).ConfigureAwait(false) is not { } challenge
+                || ChallengeRules.DayNumber(challenge.StartsOn, today, challenge.JokerDays, challenge.Days) < 1)
+            {
+                return false;
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                insert into challenge_days (challenge_id, user_id, day, note, brakes) values (@Id, @UserId, @Day, @Note, @Brakes)
+                on conflict (challenge_id, day) do update set note = excluded.note, brakes = excluded.brakes, closed_at = now()
+                """,
+                new { challenge.Id, UserId = userId, Day = Date(today), Note = ProjectRules.Clean(note, LifeTaskRules.MaxNote), Brakes = LifeTaskRules.CheckBrakes(brakes).ToArray() }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
     /// <summary>Sets or takes back a joker. Marks of a day that becomes a joker stay stored but no longer count.</summary>
     public Task<bool> JokerAsync(Guid userId, DateOnly day, bool set, CancellationToken cancellationToken = default)
         => database.AsUserAsync(userId, async (connection, transaction) =>
@@ -136,10 +207,22 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock)
             where s.challenge_id = @Id and m.user_id = @UserId
             """,
             new { challenge.Id, UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var life = await connection.QueryAsync<(DateTime Day, string Area, string Text, bool Done)>(new CommandDefinition(
+            "select day, area, text, done from challenge_life_tasks where challenge_id = @Id and user_id = @UserId",
+            new { challenge.Id, UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var closed = await connection.QueryAsync<(DateTime Day, string Note, string[] Brakes)>(new CommandDefinition(
+            "select day, note, brakes from challenge_days where challenge_id = @Id and user_id = @UserId",
+            new { challenge.Id, UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
         return new Challenge(challenge.Id, challenge.Name, DateOnly.FromDateTime(challenge.StartsOn), challenge.Days, challenge.Jokers,
             [.. standards.Select(s => new Standard(s.Id, s.Name, s.Kind))],
             [.. jokers.Select(DateOnly.FromDateTime)],
-            marks.ToDictionary(m => (m.StandardId, DateOnly.FromDateTime(m.Day)), m => (int)m.Value));
+            marks.ToDictionary(m => (m.StandardId, DateOnly.FromDateTime(m.Day)), m => (int)m.Value))
+        {
+            // Always in the fixed order of the areas, whatever order the rows come in.
+            Life = life.GroupBy(l => DateOnly.FromDateTime(l.Day)).ToDictionary(g => g.Key,
+                g => (IReadOnlyList<LifeTask>)[.. LifeTaskRules.Areas.SelectMany(a => g.Where(l => l.Area == a.Code)).Select(l => new LifeTask(l.Area, l.Text, l.Done))]),
+            Closed = closed.ToDictionary(c => DateOnly.FromDateTime(c.Day), c => new DayClose(c.Note, c.Brakes)),
+        };
     }
 
     private async Task<T> GuardedAsync<T>(Guid userId, Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> work, CancellationToken cancellationToken)

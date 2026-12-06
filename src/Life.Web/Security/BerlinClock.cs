@@ -52,6 +52,9 @@ public sealed class BerlinClock(TimeProvider clock)
         };
     }
 
+    /// <summary>The weekday in German, e.g. "Sonntag". The only thing about the date that goes into a prompt.</summary>
+    public string Weekday => Today.ToString("dddd", German);
+
     /// <summary>For the page title, e.g. "Freitag, 4. Dezember".</summary>
     public string TodayLine => Today.ToString("dddd, d. MMMM", German);
 }

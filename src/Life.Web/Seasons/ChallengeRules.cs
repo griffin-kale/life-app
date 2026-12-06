@@ -5,15 +5,28 @@ namespace Life.Web.Seasons;
 
 public sealed record Standard(Guid Id, string Name, string Kind);
 
+public sealed record LifeTask(string Area, string Text, bool Done);
+
+public sealed record DayClose(string Note, IReadOnlyList<string> Brakes);
+
 public sealed record Challenge(Guid Id, string Name, DateOnly StartsOn, int Days, int Jokers, IReadOnlyList<Standard> Standards,
-    IReadOnlyList<DateOnly> JokerDays, IReadOnlyDictionary<(Guid StandardId, DateOnly Day), int> Marks);
+    IReadOnlyList<DateOnly> JokerDays, IReadOnlyDictionary<(Guid StandardId, DateOnly Day), int> Marks)
+{
+    /// <summary>The five life tasks per day, once they were prescribed.</summary>
+    public IReadOnlyDictionary<DateOnly, IReadOnlyList<LifeTask>> Life { get; init; } = new Dictionary<DateOnly, IReadOnlyList<LifeTask>>();
+
+    public IReadOnlyDictionary<DateOnly, DayClose> Closed { get; init; } = new Dictionary<DateOnly, DayClose>();
+}
+
+public sealed record ChallengeOverview(int Counted, int Full, int Past, IReadOnlyList<(string Name, int Days)> Quotas, int LifeDone, IReadOnlyList<(string Name, int Days)> Brakes);
 
 public sealed record DayRating(int Percent, bool Counts, bool Full);
 
 public sealed record GridCell(DateOnly Day, int Number, string State);
 
 /// <summary>
-/// Challenge: a fixed number of days with at most three daily standards. A day counts when every standard has at least its half.
+/// Challenge: a fixed number of days with at most three daily standards and five small life tasks.
+/// A day counts when every standard has at least its half and all five life tasks are done (Peter, 12.11.2026).
 /// Jokers are days off that move the end back by one day each. Pure rules without a database.
 /// </summary>
 public static class ChallengeRules
@@ -50,6 +63,50 @@ public static class ChallengeRules
         var percent = (int)Math.Round(marks.Average(Worth) * 100, MidpointRounding.AwayFromZero);
         var counts = marks.All(m => m > 0);
         return new DayRating(percent, counts, counts && percent == 100);
+    }
+
+    /// <summary>The whole day: the standards give the percent; it counts only with every standard at least half and all five life tasks done.</summary>
+    public static DayRating RateDay(Challenge challenge, DateOnly day)
+    {
+        ArgumentNullException.ThrowIfNull(challenge);
+        var standards = Rate(MarksOn(challenge, day));
+        var counts = standards.Counts && LifeOpen(challenge, day) == 0;
+        return new DayRating(standards.Percent, counts, counts && standards.Percent == 100);
+    }
+
+    /// <summary>How many life tasks are still open. Without a prescription all five are.</summary>
+    public static int LifeOpen(Challenge challenge, DateOnly day)
+    {
+        ArgumentNullException.ThrowIfNull(challenge);
+        return challenge.Life.TryGetValue(day, out var tasks) && tasks.Count == LifeTaskRules.Areas.Count ? tasks.Count(t => !t.Done) : LifeTaskRules.Areas.Count;
+    }
+
+    /// <summary>What is still missing today, in the person's words.</summary>
+    public static IReadOnlyList<string> Missing(Challenge challenge, DateOnly day)
+    {
+        ArgumentNullException.ThrowIfNull(challenge);
+        var missing = challenge.Standards.Where(s => challenge.Marks.GetValueOrDefault((s.Id, day)) == 0).Select(s => s.Name).ToList();
+        var open = LifeOpen(challenge, day);
+        if (open > 0)
+        {
+            missing.Add(open == 1 ? "1 Leben-Aufgabe" : string.Create(CultureInfo.InvariantCulture, $"{open} Leben-Aufgaben"));
+        }
+
+        return missing;
+    }
+
+    /// <summary>Counters over the days so far: how many counted, per standard the days with at least the half, life tasks done, what slowed down how often.</summary>
+    public static ChallengeOverview Overview(Challenge challenge, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(challenge);
+        var soFar = Calendar(challenge.StartsOn, challenge.JokerDays, challenge.Days).Where(d => d <= today).ToList();
+        var ratings = soFar.Select(d => RateDay(challenge, d)).ToList();
+        var quotas = challenge.Standards.Select(s => (s.Name, soFar.Count(d => challenge.Marks.GetValueOrDefault((s.Id, d)) > 0))).ToList();
+        quotas.Add(("Leben 5 von 5", soFar.Count(d => LifeOpen(challenge, d) == 0)));
+        var brakes = soFar.SelectMany(d => challenge.Closed.TryGetValue(d, out var close) ? close.Brakes : []).GroupBy(b => b)
+            .Select(g => (LifeTaskRules.BrakeName(g.Key), g.Count())).OrderByDescending(b => b.Item2).ThenBy(b => b.Item1, StringComparer.Ordinal).ToList();
+        return new ChallengeOverview(ratings.Count(r => r.Counts), ratings.Count(r => r.Full), soFar.Count(d => d < today), quotas,
+            soFar.Sum(d => challenge.Life.TryGetValue(d, out var tasks) ? tasks.Count(t => t.Done) : 0), brakes);
     }
 
     /// <summary>Between one and three names, 2 to 24 characters, none twice. Empty fields fall away.</summary>
@@ -141,7 +198,7 @@ public static class ChallengeRules
         ArgumentNullException.ThrowIfNull(challenge);
         return [.. Calendar(challenge.StartsOn, challenge.JokerDays, challenge.Days).Select((day, index) =>
         {
-            var rating = Rate(MarksOn(challenge, day));
+            var rating = RateDay(challenge, day);
             var state = day > today ? "open" : rating.Full ? "full" : rating.Counts ? "counts" : day == today ? "today" : "missed";
             return new GridCell(day, index + 1, state);
         })];
@@ -157,12 +214,11 @@ public static class ChallengeRules
             return [];
         }
 
-        var rating = Rate(MarksOn(challenge, today));
-        var missing = challenge.Standards.Where(s => challenge.Marks.GetValueOrDefault((s.Id, today)) == 0).Select(s => s.Name).ToList();
+        var rating = RateDay(challenge, today);
         return
         [
-            string.Create(CultureInfo.InvariantCulture, $"Challenge „{challenge.Name}“: Tag {number} von {challenge.Days}. Tägliche Standards: {string.Join("; ", challenge.Standards.Select(s => s.Name))}. Die Hälfte jedes Standards, und der Tag zählt."),
-            string.Create(CultureInfo.InvariantCulture, $"Heute {rating.Percent} %, ") + (rating.Counts ? "der Tag zählt." : "es fehlt noch: " + string.Join(", ", missing) + "."),
+            string.Create(CultureInfo.InvariantCulture, $"Challenge „{challenge.Name}“: Tag {number} von {challenge.Days}. Tägliche Standards: {string.Join("; ", challenge.Standards.Select(s => s.Name))}, dazu fünf kleine Leben-Aufgaben. Die Hälfte jedes Standards plus alle Leben-Aufgaben, und der Tag zählt."),
+            string.Create(CultureInfo.InvariantCulture, $"Heute {rating.Percent} %, ") + (rating.Counts ? "der Tag zählt." : "es fehlt noch: " + string.Join(", ", Missing(challenge, today)) + "."),
         ];
     }
 }

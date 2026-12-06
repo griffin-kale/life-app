@@ -16,6 +16,10 @@ public sealed class GoalModel(SeasonRepository seasons, BerlinClock clock) : Pag
 
     public string? Message { get; private set; }
 
+    public RoutineSuggestion? Suggestion { get; private set; }
+
+    public bool NoSuggestion { get; private set; }
+
     public bool CanRate => Week is >= 1 and <= SeasonRules.Weeks;
 
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
@@ -31,6 +35,18 @@ public sealed class GoalModel(SeasonRepository seasons, BerlinClock clock) : Pag
 
     public Task<IActionResult> OnPostRoutineAsync(Guid id, [FromForm] string? title, [FromForm] string? kind, CancellationToken cancellationToken)
         => ApplyAsync(id, () => seasons.AddRoutineAsync(UserId, id, title, kind, cancellationToken), cancellationToken);
+
+    public async Task<IActionResult> OnPostSuggestAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await LoadAsync(id, cancellationToken).ConfigureAwait(false))
+        {
+            return NotFound();
+        }
+
+        Suggestion = await seasons.SuggestRoutinesAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        NoSuggestion = Suggestion is null;
+        return Page();
+    }
 
     public Task<IActionResult> OnPostRateAsync(Guid id, [FromForm] Guid routineId, [FromForm] string? rating, CancellationToken cancellationToken)
         => ApplyAsync(id, async () =>

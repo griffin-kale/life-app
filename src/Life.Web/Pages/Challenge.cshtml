@@ -62,7 +62,7 @@ else
         }
         else
         {
-            <text>Tag @Model.DayNumber von @challenge.Days · heute @Model.Rating.Percent % · @(Model.Rating.Counts ? "der Tag zählt" : "die Hälfte von allem, und er zählt")</text>
+            <text>Tag @Model.DayNumber von @challenge.Days · heute @Model.Rating.Percent % · @(Model.Rating.Counts ? "der Tag zählt" : "fehlt noch: " + string.Join(", ", Model.Missing))</text>
         }
     </p>
     @if (Model.Message is not null)
@@ -91,6 +91,24 @@ else
         }
     }
 
+    @if (Model.DayNumber > 0 && Model.Life.Count > 0)
+    {
+        <h2>Fünf kleine Dinge fürs Leben</h2>
+        <ul class="tasks">
+            @foreach (var task in Model.Life)
+            {
+                <li>
+                    <form method="post" asp-page-handler="Life">
+                        <input type="hidden" name="area" value="@task.Area" />
+                        <input type="hidden" name="done" value="@(task.Done ? "false" : "true")" />
+                        <button class="check@(task.Done ? " checked" : "")" aria-pressed="@(task.Done ? "true" : "false")" aria-label="@task.Text"><span></span></button>
+                    </form>
+                    <span class="task-text"><small>@LifeTaskRules.AreaName(task.Area)</small>@task.Text</span>
+                </li>
+            }
+        </ul>
+    }
+
     <ol class="grid" aria-label="Die Tage der Challenge">
         @foreach (var cell in Model.Grid)
         {
@@ -117,6 +135,24 @@ else
             </form>
         }
     </div>
+    @if (Model.Overview is { } overview)
+    {
+        <details class="done" open="@Model.Over">
+            <summary>Übersicht</summary>
+            <ul>
+                <li class="plain">@overview.Counted Tage zählen, davon @overview.Full voll</li>
+                @foreach (var (name, days) in overview.Quotas)
+                {
+                    <li class="plain">@name: an @(days == 1 ? "1 Tag" : $"{days} Tagen")</li>
+                }
+                <li class="plain">@overview.LifeDone Leben-Aufgaben erledigt</li>
+                @if (overview.Brakes.Count > 0)
+                {
+                    <li class="plain">Gebremst hat: @string.Join(", ", overview.Brakes.Select(b => $"{b.Name} ({b.Days})"))</li>
+                }
+            </ul>
+        </details>
+    }
     <details class="done">
         <summary>@(Model.Over ? "Abschließen" : "Vorzeitig beenden")</summary>
         <form method="post" asp-page-handler="End" class="more">
