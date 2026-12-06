@@ -137,3 +137,8 @@ Every German word of the interface maps to exactly one English name in the code.
 | Kontakt: Treffen, Telefoniert, Nachricht, Eintrag | Contact, Kind | `meet`, `call`, `message`, `item` |
 | Länger nichts gehört | Due | |
 | Freundschaftsstufe | Friendship | Bekannte, lockerer Freund, Freund, enger Freund |
+| Kalender: Privat, Familie, Arbeit | Calendar, Kind | `private`, `family`, `work` |
+| Termin, ganztägig | Appointment, AllDay | `appointments` |
+| frei (Lücke ab 30 Minuten) | Slot, Kind `free` | between 8 and 19 o'clock |
+| Abgleich | Sync | `calendar_sync` |
+| Inhaberin, Inhaber (wer Life eingerichtet hat) | Owner | `setup_state.owner_id` |

@@ -1,0 +1,70 @@
+@page "/calendar"
+@model CalendarModel
+@using Life.Web.Calendar
+@{
+    ViewData["Title"] = "Kalender";
+    ViewData["Tab"] = "life";
+    var status = Model.Status;
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Kalender</h1>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@if (!status.Available)
+{
+    <p class="quiet">Der iCloud-Kalender ist auf diesem Server nicht eingerichtet. Life liest ihn, sobald Apple-ID und ein app-spezifisches Passwort als Dateien auf dem Server liegen.</p>
+}
+else
+{
+    <p class="quiet meta">@(status.SyncedAt is { } at ? "Zuletzt abgeglichen " + TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).ToString("d.M. 'um' HH:mm", german) : "Noch nicht abgeglichen")</p>
+    @if (status.Error is not null)
+    {
+        <p class="error" role="alert">@status.Error</p>
+    }
+
+    @if (status.Today is { } today)
+    {
+        <h2>Heute · @(today.Free / 60) h @(today.Free % 60) min frei zwischen 8 und 19 Uhr</h2>
+        <ul class="tasks day-plan">
+            @foreach (var allDay in today.AllDay)
+            {
+                <li><span class="task-text"><small>ganztägig · @CalendarRules.KindName(allDay.Kind)</small>@allDay.Title</span></li>
+            }
+            @foreach (var slot in today.Slots)
+            {
+                <li class="@(slot.Kind == "free" ? "free" : null)">
+                    <span class="task-text">
+                        <small>@CalendarRules.Clock(slot.From)–@CalendarRules.Clock(slot.To)@(slot.Kind == "free" ? "" : " · " + CalendarRules.KindName(slot.Kind))</small>
+                        @(slot.Kind == "free" ? "frei" : slot.Title)
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+
+    <form method="post" asp-page-handler="Sync" class="actions"><span></span><button class="primary">Jetzt abgleichen</button></form>
+
+    @if (status.Calendars.Count > 0)
+    {
+        <h2>Kalender</h2>
+        <p class="quiet">Familientermine sieht Claude nie mit Titel, nur als „Familie“. Termine bleiben in Life.</p>
+        <ul class="tasks">
+            @foreach (var row in status.Calendars)
+            {
+                <li class="calendar-row">
+                    <span class="task-text"><small>@(row.Shown ? "zählt" : "ausgeblendet")</small>@row.Name</span>
+                    <div class="marks">
+                        @foreach (var (code, name) in CalendarRules.Kinds)
+                        {
+                            <form method="post" asp-page-handler="Kind"><input type="hidden" name="href" value="@row.Href" /><input type="hidden" name="kind" value="@code" /><button aria-pressed="@(code == row.Kind ? "true" : "false")">@name</button></form>
+                        }
+                        <form method="post" asp-page-handler="Shown"><input type="hidden" name="href" value="@row.Href" /><input type="hidden" name="shown" value="@(row.Shown ? "false" : "true")" /><button>@(row.Shown ? "Ausblenden" : "Zeigen")</button></form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+}

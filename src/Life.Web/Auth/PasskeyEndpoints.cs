@@ -97,8 +97,8 @@ public static class PasskeyEndpoints
         // Claiming the setup, the person and the passkey happen in one transaction. Only the first wins.
         var created = await database.AsUserAsync(userId, async (connection, transaction) =>
         {
-            var claimed = await connection.ExecuteAsync(new CommandDefinition("update setup_state set claimed_at = @Now where claimed_at is null",
-                new { Now = clock.GetUtcNow() }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
+            var claimed = await connection.ExecuteAsync(new CommandDefinition("update setup_state set claimed_at = @Now, owner_id = @UserId where claimed_at is null",
+                new { Now = clock.GetUtcNow(), UserId = userId }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
             if (claimed != 1)
             {
                 return false;

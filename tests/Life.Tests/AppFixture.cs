@@ -109,6 +109,22 @@ public sealed class FakeWhoop : Life.Web.Whoop.IWhoopApi
     }
 }
 
+/// <summary>iCloud without network: the test sets calendars and iCalendar texts, or an error.</summary>
+public sealed class FakeCalDav : Life.Web.Calendar.ICalDav
+{
+    public IReadOnlyList<Life.Web.Calendar.RemoteCalendar> Calendars { get; set; } = [];
+
+    public Dictionary<string, IReadOnlyList<string>> Events { get; } = new(StringComparer.Ordinal);
+
+    public string? Failure { get; set; }
+
+    public Task<IReadOnlyList<Life.Web.Calendar.RemoteCalendar>> CalendarsAsync(CancellationToken cancellationToken = default)
+        => Failure is { } failure ? throw new Life.Web.Calendar.CalendarException(failure) : Task.FromResult(Calendars);
+
+    public Task<IReadOnlyList<string>> EventsAsync(string href, DateTimeOffset windowStart, DateTimeOffset windowEnd, CancellationToken cancellationToken = default)
+        => Task.FromResult(Events.GetValueOrDefault(href) ?? []);
+}
+
 public sealed class TestClock : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -145,6 +161,11 @@ public sealed class AppFixture : IAsyncLifetime
     public FakeFoods Foods { get; } = new();
 
     public FakeWhoop Whoop { get; } = new();
+
+    public FakeCalDav CalDav { get; } = new();
+
+    /// <summary>A superuser connection to this test database, for setting up what row security forbids the app (the setup owner).</summary>
+    public string AdminDatabaseConnection => new NpgsqlConnectionStringBuilder(AdminConnection) { Database = new NpgsqlConnectionStringBuilder(OwnerConnection).Database, Pooling = false }.ConnectionString;
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
@@ -200,6 +221,8 @@ public sealed class AppFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "anthropic_api_key"), "test-only-not-a-real-key-" + suffix + suffix);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_client_id"), "test-whoop-client-" + suffix + suffix);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_client_secret"), "test-whoop-secret-" + suffix + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "icloud_user"), "erfunden@beispiel.invalid");
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "icloud_app_password"), "abcd-efgh-ijkl-mnop");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_token_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
@@ -208,6 +231,7 @@ public sealed class AppFixture : IAsyncLifetime
             host.UseSetting("Life:Domain", "localhost");
             host.UseSetting("Life:Sorter", "off");
             host.UseSetting("Life:Whoop", "off");
+            host.UseSetting("Life:Calendar", "off");
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock);
@@ -215,6 +239,7 @@ public sealed class AppFixture : IAsyncLifetime
                 services.AddSingleton<Life.Web.Items.ILinkReader>(Links);
                 services.AddSingleton<Life.Web.Body.IFoodLookup>(Foods);
                 services.AddSingleton<Life.Web.Whoop.IWhoopApi>(Whoop);
+                services.AddSingleton<Life.Web.Calendar.ICalDav>(CalDav);
             });
         });
     }
