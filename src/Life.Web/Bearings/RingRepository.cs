@@ -60,6 +60,24 @@ public sealed class RingRepository(Database database, BerlinClock clock)
             var rest = (await connection.QueryAsync<(DateTime Week, int Minutes)>(Query(
                 "select date_trunc('week', day)::date, round(sum(seconds) / 60.0)::int from rest_sessions where user_id = @UserId and day >= @From group by 1")).ConfigureAwait(false))
                 .ToDictionary(r => DateOnly.FromDateTime(r.Week), r => r.Minutes);
+            // Weekly pots: within the frame when the week's spending stays under the amount plus last week's leftover (at most one amount).
+            var pots = (await connection.QueryAsync<(Guid Id, int Amount, DateTime StartsOn)>(Query(
+                "select id, amount_cents, starts_on from money_pots where user_id = @UserId and active and kind = 'week'")).ConfigureAwait(false)).ToList();
+            var spent = (await connection.QueryAsync<(Guid PotId, DateTime Week, long Cents)>(new CommandDefinition(
+                "select pot_id, date_trunc('week', day)::date, sum(cents)::bigint from money_bookings where user_id = @UserId and pot_id is not null and day >= @From group by 1, 2",
+                new { range.UserId, From = range.From.AddDays(-7) }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false))
+                .ToDictionary(x => (x.PotId, DateOnly.FromDateTime(x.Week)), x => x.Cents);
+            (int Total, int Within) PotsIn(DateOnly monday)
+            {
+                var live = pots.Where(p => DateOnly.FromDateTime(p.StartsOn) <= monday.AddDays(6)).ToList();
+                var within = live.Count(p =>
+                {
+                    var carry = DateOnly.FromDateTime(p.StartsOn) < monday ? Math.Max(0, p.Amount - spent.GetValueOrDefault((p.Id, monday.AddDays(-7)))) : 0;
+                    return !global::Life.Web.Money.MoneyRules.State(p.Amount, spent.GetValueOrDefault((p.Id, monday)), carry, 0).Over;
+                });
+                return (live.Count, within);
+            }
+
             var strengthGoal = await connection.ExecuteScalarAsync<int?>(Query("select sessions_per_week::int from training_plans where user_id = @UserId")).ConfigureAwait(false) ?? 0;
             var projectHours = await connection.ExecuteScalarAsync<decimal>(Query(
                 "select coalesce(sum(hours_per_week), 0) from projects where user_id = @UserId and status = 'active'")).ConfigureAwait(false);
@@ -80,6 +98,8 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                     SleepNights = sleep.GetValueOrDefault(week).Nights,
                     GoodNights = sleep.GetValueOrDefault(week).Good,
                     RestMinutes = rest.GetValueOrDefault(week),
+                    Pots = PotsIn(week).Total,
+                    PotsWithin = PotsIn(week).Within,
                 };
                 var answers = feelings.GetValueOrDefault(week);
                 var feeling = CompassRules.LifeAreas.ToDictionary(a => a.Code, a => answers?[a.Code] is JsonValue value && value.TryGetValue<int>(out var number) ? (int?)number : null);
