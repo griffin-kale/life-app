@@ -130,6 +130,32 @@ public sealed class CompassRepository(Database database, ClaudeClient claude, Be
         }
 
         lines.AddRange(line.Where(e => e.Goal.Length > 0 && e.Level.Code is "year" or "season" or "week").Select(e => $"Ziel {e.Level.Name}: {e.Goal}"));
+        // What the person took over from the big assessment. The self-ratings are not part of it.
+        var bearing = await database.AsUserAsync(userId, (connection, transaction) => connection.QuerySingleOrDefaultAsync<(string? FocusArea, string FocusText, string ValuesText, string AsideText, string Derivation)?>(new CommandDefinition(
+            "select focus_area, focus_text, values_text, aside_text, derivation from bearings where user_id = @UserId", new { UserId = userId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+        if (bearing is { } taken)
+        {
+            if (taken.FocusArea is { } focus)
+            {
+                lines.Add($"Persönlicher Fokus: {ProjectRules.AreaName(focus)}. {taken.FocusText}");
+            }
+
+            if (taken.ValuesText.Length > 0)
+            {
+                lines.Add("Werte: " + taken.ValuesText);
+            }
+
+            if (taken.AsideText.Length > 0)
+            {
+                lines.Add("Bewusst liegen lassen: " + taken.AsideText);
+            }
+
+            if (taken.Derivation.Length > 0)
+            {
+                lines.Add("Herleitung des Engpasses: " + taken.Derivation);
+            }
+        }
+
         // A running challenge stands for the season until it ends.
         var daily = await challenges.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false);
         lines.AddRange(daily.Count > 0 ? daily : await seasons.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false));

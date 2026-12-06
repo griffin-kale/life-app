@@ -1,0 +1,49 @@
+@page "/bearings"
+@model BearingsModel
+@using Life.Web.Bearings
+@using Life.Web.Compass
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = "Standortbestimmung";
+    ViewData["Tab"] = "life";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Standortbestimmung</h1>
+<p class="quiet meta">Drei Etappen, je etwa zwölf Minuten. Claude fasst zusammen und schlägt vor. Es gilt nur, was du übernimmst.</p>
+
+<ul class="tasks steps">
+    @foreach (var stage in BearingRules.Stages)
+    {
+        <li>
+            <a class="task-text" href="/bearings/@stage.Number">
+                <small>Etappe @stage.Number · @(Model.Done.Contains(stage.Number) ? "Erledigt" : stage.Number == Model.Next ? "Als Nächstes" : "Offen")</small>
+                @stage.Title
+            </a>
+        </li>
+    }
+</ul>
+
+@if (Model.Bearing.FocusArea is not null || Model.Bearing.ValuesText.Length > 0 || Model.Bearing.AsideText.Length > 0 || Model.State.BottleneckArea is not null)
+{
+    <section class="pile">
+        <h2>Was du übernommen hast</h2>
+        <ul class="tasks">
+            @if (Model.Bearing.FocusArea is { } area)
+            {
+                <li><span class="task-text"><small>Persönlicher Fokus · @ProjectRules.AreaName(area)</small>@Model.Bearing.FocusText</span></li>
+            }
+            @if (Model.Bearing.ValuesText.Length > 0)
+            {
+                <li><span class="task-text"><small>Werte</small>@Model.Bearing.ValuesText</span></li>
+            }
+            @if (Model.Bearing.AsideText.Length > 0)
+            {
+                <li><span class="task-text"><small>Bewusst liegen lassen</small>@Model.Bearing.AsideText</span></li>
+            }
+            @if (Model.State.BottleneckArea is { } bottleneck)
+            {
+                <li><span class="task-text"><small>Engpass</small>@CompassRules.BottleneckLine(bottleneck, Model.State.BottleneckText)@(Model.Bearing.Derivation.Length > 0 ? " · " + Model.Bearing.Derivation : "")</span></li>
+            }
+        </ul>
+    </section>
+}

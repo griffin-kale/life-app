@@ -86,3 +86,13 @@ Every German word of the interface maps to exactly one English name in the code.
 | Was hat gebremst: Termine, Energie, Störungen, Plan unklar, Familie, Nichts | Brakes | `appointments`, `energy`, `interruptions`, `plan`, `family`, `nothing` |
 | Übersicht der Challenge | ChallengeOverview | |
 | Vorschlag für Routinen und Dann-Satz | RoutineSuggestion | |
+| Standortbestimmung | Bearings (`/bearings`) | |
+| Etappe: Wo du stehst, Wohin, Was dich bremst | Stage (`/bearings/{number}`) | `1`, `2`, `3` |
+| Antworten einer Etappe, Auswertung | Assessment, Evaluation | |
+| Vorschlag: Persönlicher Fokus, Werte, Dieses Jahr, Ziel der Saison, Bewusst liegen lassen, Engpass, Diese Woche | BearingSuggestion, Kind | `focus`, `values`, `year`, `season`, `aside`, `bottleneck`, `week` |
+| Übernehmen | TakeOverAsync | |
+| Herleitung des Engpasses | Derivation | |
+| frühere Einschätzungen | area_rating_history | |
+| Kompass (Ringe) | Rings (`/rings`) | |
+| Ring, Teilziel | Ring, RingPart | |
+| Level, Punkte | Level | |

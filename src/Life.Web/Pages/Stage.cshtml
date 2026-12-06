@@ -1,0 +1,98 @@
+@page "/bearings/{number:int}"
+@model StageModel
+@using Life.Web.Bearings
+@using Life.Web.Compass
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = Model.Stage.Title;
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/bearings">Standortbestimmung</a></p>
+<p class="quiet meta step">Etappe @Model.Stage.Number von 3</p>
+<h1>@Model.Stage.Title</h1>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@if (Model.Taken is not null)
+{
+    <p class="quiet" role="status">@Model.Taken</p>
+}
+
+@if (Model.Answering)
+{
+    <p class="quiet">@Model.Stage.Lead @(Model.Stage.Number == 1 ? "Die Stufen bleiben in Life. Was du schreibst, geht ohne Namen an Claude." : "Was du schreibst, geht ohne Namen an Claude.")</p>
+    <form method="post" class="capture">
+        @foreach (var question in Model.Stage.Questions)
+        {
+            @if (question.Kind == "rating")
+            {
+                <fieldset class="scale">
+                    <legend>@question.Text</legend>
+                    @foreach (var (value, label) in CompassRules.Scale)
+                    {
+                        <label><input type="radio" name="@question.Code" value="@value" checked="@(Model.Rating(question.Code) == value)" /><span>@label</span></label>
+                    }
+                </fieldset>
+                <label for="@(question.Code)_text">@question.Help</label>
+                <textarea id="@(question.Code)_text" name="@(question.Code)_text" rows="2" maxlength="3000" placeholder="@BearingRules.SpeakHint">@Model.Text(question.Code)</textarea>
+            }
+            else if (question.Kind == "choice")
+            {
+                <fieldset class="scale">
+                    <legend>@question.Text@(question.Max > 0 ? $" Höchstens {question.Max}." : "")</legend>
+                    @foreach (var option in question.Options!)
+                    {
+                        <label><input type="checkbox" name="@question.Code" value="@option" checked="@Model.Chosen(question.Code, option)" /><span>@option</span></label>
+                    }
+                </fieldset>
+                <label for="@(question.Code)_text">@question.Help</label>
+                <textarea id="@(question.Code)_text" name="@(question.Code)_text" rows="2" maxlength="3000" placeholder="@BearingRules.SpeakHint">@Model.Text(question.Code)</textarea>
+            }
+            else
+            {
+                <label for="@(question.Code)_text">@question.Text</label>
+                @if (question.Help.Length > 0)
+                {
+                    <p class="quiet">@question.Help</p>
+                }
+                <textarea id="@(question.Code)_text" name="@(question.Code)_text" rows="4" maxlength="3000" placeholder="@BearingRules.SpeakHint">@Model.Text(question.Code)</textarea>
+            }
+        }
+        <div class="actions">
+            <span></span>
+            <button class="primary">Auswerten lassen</button>
+        </div>
+    </form>
+}
+else if (Model.Latest is { } latest)
+{
+    <p class="quiet meta">Beantwortet am @latest.Day.ToString("d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))</p>
+    @if (latest.Evaluation.Summary.Length > 0)
+    {
+        <p>@latest.Evaluation.Summary</p>
+    }
+    @if (!latest.Evaluated)
+    {
+        <form method="post" asp-page-handler="Again" class="more"><button>Nochmal auswerten</button></form>
+    }
+    @if (latest.Evaluation.Suggestions.Count > 0)
+    {
+        <h2>Vorschläge von Claude</h2>
+        @for (var i = 0; i < latest.Evaluation.Suggestions.Count; i++)
+        {
+            var suggestion = latest.Evaluation.Suggestions[i];
+            <form method="post" asp-page-handler="Take" class="routine">
+                <input type="hidden" name="index" value="@i" />
+                <p><small class="quiet">@BearingRules.KindNames[suggestion.Kind]@(suggestion.Area is { } area && suggestion.Kind != "bottleneck" ? " · " + ProjectRules.AreaName(area) : "")</small><br />@suggestion.Text</p>
+                @if (suggestion.Derivation is { } derivation)
+                {
+                    <p class="quiet">@derivation</p>
+                }
+                <div class="marks"><button>Übernehmen</button></div>
+            </form>
+        }
+    }
+    <p class="links"><a href="/bearings/@Model.Stage.Number?again=true">Neu beantworten</a>@if (Model.Stage.Number < 3) { <a href="/bearings/@(Model.Stage.Number + 1)">Weiter zu Etappe @(Model.Stage.Number + 1)</a> }</p>
+}
