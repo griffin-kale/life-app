@@ -14,6 +14,10 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock, Li
         => database.AsUserAsync(userId, (connection, transaction) => LoadAsync(connection, transaction, userId, false, cancellationToken), cancellationToken);
 
     public Task<Guid> StartAsync(Guid userId, string? name, int days, DateOnly startsOn, IEnumerable<string?> standards, CancellationToken cancellationToken = default)
+        => StartAsync(userId, name, days, startsOn, standards, [], cancellationToken);
+
+    /// <summary>Starts a challenge. <paramref name="focus"/> runs alongside <paramref name="standards"/>: true makes that standard count by focus blocks.</summary>
+    public Task<Guid> StartAsync(Guid userId, string? name, int days, DateOnly startsOn, IEnumerable<string?> standards, IReadOnlyList<bool> focus, CancellationToken cancellationToken = default)
     {
         var clean = ProjectRules.Clean(name, ChallengeRules.MaxName);
         if (clean.Length < 2)
@@ -32,7 +36,10 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock, Li
             throw new SeasonRuleException("Eine Challenge startet heute oder morgen.");
         }
 
-        var names = ChallengeRules.CheckStandards(standards);
+        var raw = standards.ToList();
+        var names = ChallengeRules.CheckStandards(raw);
+        var focusNames = raw.Select((n, i) => (Name: ProjectRules.Clean(n, ChallengeRules.MaxStandardName), Focus: i < focus.Count && focus[i]))
+            .Where(x => x.Focus).Select(x => x.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         return GuardedAsync(userId, async (connection, transaction) =>
         {
             var id = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
@@ -41,8 +48,8 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock, Li
             for (var position = 0; position < names.Count; position++)
             {
                 await connection.ExecuteAsync(new CommandDefinition(
-                    "insert into challenge_standards (challenge_id, user_id, name, position) values (@Id, @UserId, @Name, @Position)",
-                    new { Id = id, UserId = userId, Name = names[position], Position = position }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+                    "insert into challenge_standards (challenge_id, user_id, name, kind, position) values (@Id, @UserId, @Name, @Kind, @Position)",
+                    new { Id = id, UserId = userId, Name = names[position], Kind = focusNames.Contains(names[position]) ? "focus" : "check", Position = position }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
             }
 
             return id;
@@ -213,11 +220,25 @@ public sealed class ChallengeRepository(Database database, BerlinClock clock, Li
         var closed = await connection.QueryAsync<(DateTime Day, string Note, string[] Brakes)>(new CommandDefinition(
             "select day, note, brakes from challenge_days where challenge_id = @Id and user_id = @UserId",
             new { challenge.Id, UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        // Focus standards count fixed blocks with enough focus, on top of what was marked by hand. Two make a full day.
+        var phases = (await connection.QueryAsync<(Guid StandardId, DateTime Day, int Count)>(new CommandDefinition(
+            """
+            select f.standard_id, (f.started_at at time zone 'Europe/Berlin')::date, count(*)::int
+            from focus_blocks f join challenge_standards s on s.id = f.standard_id and s.user_id = f.user_id
+            where s.challenge_id = @Id and f.user_id = @UserId and s.kind = 'focus' and f.kind = 'block' and f.ended_at is not null and f.minutes >= @Phase
+            group by 1, 2
+            """,
+            new { challenge.Id, UserId = userId, Phase = Life.Web.Projects.BlockRules.PhaseMinutes }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false))
+            .ToDictionary(p => (p.StandardId, DateOnly.FromDateTime(p.Day)), p => p.Count);
+        var hand = marks.ToDictionary(m => (m.StandardId, DateOnly.FromDateTime(m.Day)), m => (int)m.Value);
+        var merged = hand.Keys.Union(phases.Keys).ToDictionary(k => k, k => Math.Min(2, hand.GetValueOrDefault(k) + phases.GetValueOrDefault(k)));
         return new Challenge(challenge.Id, challenge.Name, DateOnly.FromDateTime(challenge.StartsOn), challenge.Days, challenge.Jokers,
             [.. standards.Select(s => new Standard(s.Id, s.Name, s.Kind))],
             [.. jokers.Select(DateOnly.FromDateTime)],
-            marks.ToDictionary(m => (m.StandardId, DateOnly.FromDateTime(m.Day)), m => (int)m.Value))
+            merged)
         {
+            Hand = hand,
+            Phases = phases,
             // Always in the fixed order of the areas, whatever order the rows come in.
             Life = life.GroupBy(l => DateOnly.FromDateTime(l.Day)).ToDictionary(g => g.Key,
                 g => (IReadOnlyList<LifeTask>)[.. LifeTaskRules.Areas.SelectMany(a => g.Where(l => l.Area == a.Code)).Select(l => new LifeTask(l.Area, l.Text, l.Done))]),

@@ -50,8 +50,9 @@ public sealed class ChallengeModel(ChallengeRepository challenges, BerlinClock c
     public Task<IActionResult> OnPostLifeAsync([FromForm] string? area, [FromForm] bool done, CancellationToken cancellationToken)
         => ApplyAsync(() => challenges.TickLifeAsync(UserId, area, done, cancellationToken), cancellationToken);
 
-    public Task<IActionResult> OnPostStartAsync([FromForm] string? name, [FromForm] int days, [FromForm] bool tomorrow, [FromForm] string? standard1, [FromForm] string? standard2, [FromForm] string? standard3, CancellationToken cancellationToken)
-        => ApplyAsync(() => challenges.StartAsync(UserId, name, days, clock.Today.AddDays(tomorrow ? 1 : 0), [standard1, standard2, standard3], cancellationToken), cancellationToken);
+    public Task<IActionResult> OnPostStartAsync([FromForm] string? name, [FromForm] int days, [FromForm] bool tomorrow, [FromForm] string? standard1, [FromForm] string? standard2, [FromForm] string? standard3,
+        [FromForm] bool focus1, [FromForm] bool focus2, [FromForm] bool focus3, CancellationToken cancellationToken)
+        => ApplyAsync(() => challenges.StartAsync(UserId, name, days, clock.Today.AddDays(tomorrow ? 1 : 0), [standard1, standard2, standard3], [focus1, focus2, focus3], cancellationToken), cancellationToken);
 
     public Task<IActionResult> OnPostMarkAsync([FromForm] Guid standardId, [FromForm] int value, CancellationToken cancellationToken)
         => ApplyAsync(() => challenges.MarkAsync(UserId, standardId, value, cancellationToken), cancellationToken);

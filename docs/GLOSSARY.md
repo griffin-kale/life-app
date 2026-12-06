@@ -115,3 +115,10 @@ Every German word of the interface maps to exactly one English name in the code.
 | Nächte mit 7 Stunden | GoodNights | part of the rest ring, goal 5 |
 | Schlafwarnung | SleepWarning | three nights under 390 minutes |
 | Barcode mit der Kamera | Scanner (`barcode.js`) | EAN-13, EAN-8, UPC-A, UPC-E |
+| Fokus-Block: Fokus und Pause | Block (`/focus`), PlannedMinutes, BreakMinutes | `focus_blocks.kind = 'block'`; 25 + 5, 50 + 10, 90 + 20 |
+| Stoppuhr | Stopwatch | `focus_blocks.kind = 'stopwatch'` |
+| Musik: Klassik, Fokus-Welle, Rauschen, Stille | Music | `classic`, `wave`, `noise`, `silence` |
+| Wie lief es: zäh, okay, im Fluss | Rating | `stuck`, `okay`, `flow` |
+| Musiktest | MusicTest | `music_tests`, 14 days |
+| Phase (Fokus-Standard) | Phase | block with at least 45 minutes of focus |
+| Standard über Fokus-Blöcke | Standard, Kind | `challenge_standards.kind = 'focus'` |

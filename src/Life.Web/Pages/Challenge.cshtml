@@ -33,10 +33,13 @@
         </select>
         <label for="standard1">Das mache ich jeden Tag</label>
         <input id="standard1" name="standard1" type="text" maxlength="24" required />
+        <label class="check"><input type="checkbox" name="focus1" value="true" /> zählt über Fokus-Blöcke</label>
         <label for="standard2">Und das, wenn du magst</label>
         <input id="standard2" name="standard2" type="text" maxlength="24" />
+        <label class="check"><input type="checkbox" name="focus2" value="true" /> zählt über Fokus-Blöcke</label>
         <label for="standard3">Und das</label>
         <input id="standard3" name="standard3" type="text" maxlength="24" />
+        <label class="check"><input type="checkbox" name="focus3" value="true" /> zählt über Fokus-Blöcke</label>
         <div class="actions">
             <span></span>
             <button class="primary">Challenge starten</button>
@@ -75,6 +78,34 @@ else
         @foreach (var standard in challenge.Standards)
         {
             var mark = challenge.Marks.GetValueOrDefault((standard.Id, Model.Today));
+            @if (standard.Kind == "focus")
+            {
+                var hand = challenge.Hand.GetValueOrDefault((standard.Id, Model.Today));
+                var phases = challenge.Phases.GetValueOrDefault((standard.Id, Model.Today));
+                <div class="routine">
+                    <p>@standard.Name <small class="quiet">@(mark == 2 ? "voll" : mark == 1 ? "halb" : "offen") · @(phases == 1 ? "1 Phase" : $"{phases} Phasen")@(hand > 0 ? $", {hand} nachgetragen" : "")</small></p>
+                    <div class="marks">
+                        <a class="focus-start" href="/focus?standard=@standard.Id">Fokus</a>
+                        @if (mark < 2)
+                        {
+                            <form method="post" asp-page-handler="Mark">
+                                <input type="hidden" name="standardId" value="@standard.Id" />
+                                <input type="hidden" name="value" value="@(hand + 1)" />
+                                <button aria-label="Eine Phase für @standard.Name nachtragen">+1</button>
+                            </form>
+                        }
+                        @if (hand > 0)
+                        {
+                            <form method="post" asp-page-handler="Mark">
+                                <input type="hidden" name="standardId" value="@standard.Id" />
+                                <input type="hidden" name="value" value="@(hand - 1)" />
+                                <button aria-label="Nachtrag für @standard.Name zurücknehmen">−1</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                continue;
+            }
             <div class="routine">
                 <p>@standard.Name</p>
                 <div class="marks">
