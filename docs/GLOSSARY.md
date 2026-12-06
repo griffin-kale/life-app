@@ -122,3 +122,6 @@ Every German word of the interface maps to exactly one English name in the code.
 | Musiktest | MusicTest | `music_tests`, 14 days |
 | Phase (Fokus-Standard) | Phase | block with at least 45 minutes of focus |
 | Standard über Fokus-Blöcke | Standard, Kind | `challenge_standards.kind = 'focus'` |
+| Ruhe: Stille, Atem-Meditation, NSDR, Wim-Hof-Atmung, Runterfahren | RestSession (`/rest`), Kind | `silence`, `breath`, `nsdr`, `wimhof`, `winddown` |
+| Hinweis (gesprochen) | Cue | second from start and text |
+| Atemtakt: einatmen, nachatmen, ausatmen | Pace, Breath | `in`, `after`, `out` |

@@ -9,13 +9,15 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Body: this week's training, today's protein, quick entries for cardio and weight.</summary>
-public sealed class BodyModel(BodyRepository body, WhoopRepository whoop, BerlinClock clock) : PageModel
+public sealed class BodyModel(BodyRepository body, WhoopRepository whoop, Life.Web.Rest.RestRepository rest, BerlinClock clock) : PageModel
 {
     public BodyWeek Week { get; private set; } = new(0, 3, 0, 0, 0, false);
 
     public FoodDay Food { get; private set; } = new([], 0, 0, 0, 0, FoodRules.ProteinGoal(null), null);
 
     public string? Message { get; private set; }
+
+    public Life.Web.Rest.RestWeek Rest { get; private set; } = new(0, 0);
 
     public WhoopStatus Whoop { get; private set; } = new(false, false, null, null, [], null);
 
@@ -58,6 +60,7 @@ public sealed class BodyModel(BodyRepository body, WhoopRepository whoop, Berlin
     {
         Week = await body.WeekAsync(UserId, cancellationToken).ConfigureAwait(false);
         Food = await body.FoodDayAsync(UserId, cancellationToken).ConfigureAwait(false);
+        Rest = await rest.WeekAsync(UserId, cancellationToken).ConfigureAwait(false);
         Whoop = await whoop.StatusAsync(UserId, clock.Today, cancellationToken).ConfigureAwait(false);
     }
 }

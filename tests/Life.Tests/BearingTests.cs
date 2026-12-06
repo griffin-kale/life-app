@@ -116,7 +116,8 @@ public sealed partial class BearingTests(AppFixture app)
         Assert.Equal(1, week.Rings["people"]);
         Assert.Equal(1, week.Rings["body"]);
         Assert.Null(week.Rings["money"]);
-        Assert.Equal(0.7, week.Rings["rest"]!.Value, 6);
+        // Rest: no rest minutes yet, five mornings, two evenings.
+        Assert.Equal((0 + 1.0 + 0.4) / 3, week.Rings["rest"]!.Value, 6);
         Assert.False(week.AllClosed);
         Assert.Equal(["none", "full", "counts", "some", "missed"], new double?[] { null, 1.2, 0.5, 0.1, 0 }.Select(RingRules.Cell));
         Assert.Equal("70 %", RingRules.Percent(0.7));
@@ -275,7 +276,7 @@ public sealed partial class BearingTests(AppFixture app)
         var now = weeks[^1];
         Assert.Equal(4, now.Parts["time"][0].Actual);
         Assert.Equal(1, now.Rings["people"]);
-        Assert.Equal(1, now.Parts["rest"][0].Actual);
+        Assert.Equal(1, now.Parts["rest"].Single(p => p.Name == "Morgen-Check-ins").Actual);
         Assert.Equal(1, weeks[^2].Parts["time"][0].Actual);
         Assert.All(weeks.Take(6), w => Assert.Equal(0, w.Parts["time"][0].Actual));
         Assert.Equal(4, now.Feeling["people"]);

@@ -23,6 +23,12 @@
     </li>
     <li><span class="task-text"><small>Ausdauer diese Woche</small>@Model.Week.Zone2Minutes Min Zone 2 · @(Model.Week.Intervals == 1 ? "1 Intervall-Einheit" : $"{Model.Week.Intervals} Intervall-Einheiten")</span></li>
     <li>
+        <a class="task-text" href="/rest">
+            <small>Ruhe diese Woche</small>
+            @Model.Rest.Minutes Min. an @Model.Rest.Days @(Model.Rest.Days == 1 ? "Tag" : "Tagen")
+        </a>
+    </li>
+    <li>
         <a class="task-text" href="/food">
             <small>Protein heute</small>
             @FoodRules.Range(Model.Food.Protein, Model.Food.ProteinTo, "g") von @Model.Food.ProteinGoal g

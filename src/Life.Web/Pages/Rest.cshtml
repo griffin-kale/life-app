@@ -1,0 +1,91 @@
+@page "/rest"
+@model RestModel
+@using Life.Web.Rest
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Ruhe";
+    ViewData["Tab"] = "life";
+}
+<div id="rest-list">
+    <p class="back"><a href="/body">Körper</a></p>
+    <h1>Ruhe</h1>
+    <p class="quiet meta">Diese Woche @Model.Week.Minutes Min. an @Model.Week.Days @(Model.Week.Days == 1 ? "Tag" : "Tagen")</p>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+    @if (Model.Done is not null)
+    {
+        <p role="status">Fertig. Die Minuten sind festgehalten.</p>
+        @if (Model.Done == "winddown")
+        {
+            <p><a class="primary" href="/evening">Jetzt die Abendfragen</a></p>
+        }
+    }
+    <noscript><p class="quiet">Eine Sitzung mit Stimme und Gong braucht JavaScript. Ohne trägst du sie unten nach.</p></noscript>
+
+    @foreach (var template in RestRules.Templates)
+    {
+        <form class="capture rest-card" data-kind="@template.Kind" data-name="@template.Name"
+              data-pace="@(template.Pace is { } pace ? FormattableString.Invariant($"{pace.In},{pace.After},{pace.Out}") : "")">
+            <h2>@template.Name</h2>
+            <p class="quiet">@template.Description</p>
+            @if (template.Kind == "wimhof")
+            {
+                <p class="warning">Die Atmung kann zu kurzer Ohnmacht führen. Mach sie nur unter diesen Bedingungen:</p>
+                @for (var i = 0; i < RestRules.WimHofRules.Count; i++)
+                {
+                    <label class="tick-line"><input type="checkbox" name="rule@(i)" required /> @RestRules.WimHofRules[i]</label>
+                }
+            }
+            @if (template.Minutes.Count > 1)
+            {
+                <fieldset class="scale">
+                    <legend>Dauer</legend>
+                    @foreach (var minutes in template.Minutes)
+                    {
+                        <label><input type="radio" name="minutes" value="@minutes" checked="@(minutes == template.Minutes[0])" /><span>@minutes Min.</span></label>
+                    }
+                </fieldset>
+            }
+            else
+            {
+                <input type="hidden" name="minutes" value="@template.Minutes[0]" />
+                <p class="quiet">Etwa @template.Minutes[0] Min.</p>
+            }
+            <div class="actions"><span></span><button class="primary rest-go" hidden>Starten</button></div>
+        </form>
+    }
+
+    <form method="post" asp-page-handler="Add" class="capture">
+        <h2>Nachtragen</h2>
+        <label for="add-kind">Was?</label>
+        <select id="add-kind" name="kind">
+            @foreach (var template in RestRules.Templates)
+            {
+                <option value="@template.Kind">@template.Name</option>
+            }
+        </select>
+        <label for="add-minutes">Minuten</label>
+        <input id="add-minutes" name="minutes" type="number" inputmode="numeric" min="1" max="180" required />
+        <div class="actions"><span></span><button>Festhalten</button></div>
+    </form>
+    <p class="quiet">Der Bildschirm bleibt während der Sitzung an. Bei gesperrtem iPhone setzen Ton und Stimme aus. Hält Unruhe, Schwindel oder Herzrasen an, lass es ärztlich abklären.</p>
+</div>
+
+<section id="rest-run" class="rest-run" hidden aria-live="polite">
+    <p class="quiet" id="rest-name"></p>
+    <div class="breath-circle" id="rest-circle" aria-hidden="true"></div>
+    <p class="focus-time" id="rest-time"></p>
+    <p id="rest-text" class="rest-text"></p>
+    <button type="button" id="rest-breathe" class="primary" hidden>Ich atme wieder</button>
+    <p id="rest-held" class="quiet"></p>
+    <button type="button" id="rest-stop" class="pill">Beenden</button>
+</section>
+
+<form method="post" asp-page-handler="Log" id="rest-log" hidden>
+    <input type="hidden" name="kind" />
+    <input type="hidden" name="seconds" />
+</form>
+<script type="application/json" id="rest-scripts">@Html.Raw(RestModel.Scripts)</script>
+<script src="~/js/rest.js" asp-append-version="true" nonce="@Nonce.Value"></script>

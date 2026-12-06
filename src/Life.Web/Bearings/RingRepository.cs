@@ -57,6 +57,9 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                 select date_trunc('week', day)::date, count(*)::int, count(*) filter (where sleep_minutes >= @Good)::int
                 from body_days where user_id = @UserId and day >= @From and sleep_minutes is not null group by 1
                 """, new { range.UserId, range.From, Good = Life.Web.Whoop.WhoopRules.GoodSleepMinutes }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).ToDictionary(r => DateOnly.FromDateTime(r.Week));
+            var rest = (await connection.QueryAsync<(DateTime Week, int Minutes)>(Query(
+                "select date_trunc('week', day)::date, round(sum(seconds) / 60.0)::int from rest_sessions where user_id = @UserId and day >= @From group by 1")).ConfigureAwait(false))
+                .ToDictionary(r => DateOnly.FromDateTime(r.Week), r => r.Minutes);
             var strengthGoal = await connection.ExecuteScalarAsync<int?>(Query("select sessions_per_week::int from training_plans where user_id = @UserId")).ConfigureAwait(false) ?? 0;
             var projectHours = await connection.ExecuteScalarAsync<decimal>(Query(
                 "select coalesce(sum(hours_per_week), 0) from projects where user_id = @UserId and status = 'active'")).ConfigureAwait(false);
@@ -76,6 +79,7 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                     ProteinDays = food.GetValueOrDefault(week).Reached,
                     SleepNights = sleep.GetValueOrDefault(week).Nights,
                     GoodNights = sleep.GetValueOrDefault(week).Good,
+                    RestMinutes = rest.GetValueOrDefault(week),
                 };
                 var answers = feelings.GetValueOrDefault(week);
                 var feeling = CompassRules.LifeAreas.ToDictionary(a => a.Code, a => answers?[a.Code] is JsonValue value && value.TryGetValue<int>(out var number) ? (int?)number : null);
