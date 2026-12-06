@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>The season: twelve weeks, at most three goals. Without one the page offers the start.</summary>
-public sealed class SeasonModel(SeasonRepository seasons, BerlinClock clock) : PageModel
+public sealed class SeasonModel(SeasonRepository seasons, Life.Web.Coach.CoachRepository coach, BerlinClock clock) : PageModel
 {
     public Season? Season { get; private set; }
 
@@ -21,6 +21,9 @@ public sealed class SeasonModel(SeasonRepository seasons, BerlinClock clock) : P
     public IReadOnlyList<(string Code, string Name)> FreeAreas { get; private set; } = [];
 
     public string? Message { get; private set; }
+
+    /// <summary>Season goals the coach proposed. With a season, only those for a free area of life.</summary>
+    public IReadOnlyList<(string Area, string Title)> Ideas { get; private set; } = [];
 
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
@@ -41,7 +44,14 @@ public sealed class SeasonModel(SeasonRepository seasons, BerlinClock clock) : P
         => ApplyAsync(() => seasons.SaveMottoAsync(UserId, seasonId, motto, cancellationToken), cancellationToken);
 
     public Task<IActionResult> OnPostGoalAsync([FromForm] Guid seasonId, [FromForm] string? area, [FromForm] string? title, [FromForm] string? target, CancellationToken cancellationToken)
-        => ApplyAsync(() => seasons.AddGoalAsync(UserId, seasonId, area, title, SeasonRules.Target(target), cancellationToken), cancellationToken);
+        => ApplyAsync(async () =>
+        {
+            await seasons.AddGoalAsync(UserId, seasonId, area, title, SeasonRules.Target(target), cancellationToken).ConfigureAwait(false);
+            await coach.RemoveSeasonIdeaAsync(UserId, area, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken);
+
+    public Task<IActionResult> OnPostDropIdeaAsync([FromForm] string? area, CancellationToken cancellationToken)
+        => ApplyAsync(() => coach.RemoveSeasonIdeaAsync(UserId, area, cancellationToken), cancellationToken);
 
     public Task<IActionResult> OnPostDiscardAsync([FromForm] Guid seasonId, CancellationToken cancellationToken)
         => ApplyAsync(() => seasons.DiscardAsync(UserId, seasonId, cancellationToken), cancellationToken);
@@ -65,6 +75,8 @@ public sealed class SeasonModel(SeasonRepository seasons, BerlinClock clock) : P
     {
         Season = await seasons.CurrentAsync(UserId, cancellationToken).ConfigureAwait(false);
         StartChoices = SeasonRules.StartChoices(clock.Today);
+        var ideas = await coach.SeasonIdeasAsync(UserId, cancellationToken).ConfigureAwait(false);
+        Ideas = Season is { } running ? [.. ideas.Where(i => running.Goals.All(g => g.Area != i.Area))] : ideas;
         if (Season is { } season)
         {
             Week = SeasonRules.Week(season.StartsOn, clock.Today);

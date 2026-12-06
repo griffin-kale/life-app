@@ -16,6 +16,27 @@
 @if (Model.Active.Count == 0)
 {
     <p class="quiet empty">Noch kein aktives Projekt. Höchstens drei laufen gleichzeitig.</p>
+    @if (Model.Candidates.Count > 0)
+    {
+        <section class="pile" aria-label="Zum Anfangen">
+            <h2>Zum Anfangen</h2>
+            <form method="post" asp-page-handler="Adopt" class="capture">
+                <fieldset class="push-kinds">
+                    <legend>@(Model.Picked.Count > 0 ? "Claude hat die angehakt, die den Engpass am meisten verkleinern. Höchstens drei." : "Aus deinen Einträgen und der Challenge. Höchstens drei.")</legend>
+                    @for (var i = 0; i < Model.Candidates.Count; i++)
+                    {
+                        var candidate = Model.Candidates[i];
+                        <label class="tick-line"><input type="checkbox" name="place" value="@i" checked="@Model.Picked.Contains(i)" /> <span>@candidate.Title@if (candidate.NextStep.Length > 0) {<small class="quiet"> · @candidate.NextStep</small>}</span></label>
+                    }
+                </fieldset>
+                <div class="actions"><span></span><button class="primary">Als Projekte anlegen</button></div>
+            </form>
+            @if (Model.Picked.Count == 0)
+            {
+                <form method="post" asp-page-handler="Suggest" class="more"><button>Claude drei wählen lassen</button></form>
+            }
+        </section>
+    }
 }
 else
 {

@@ -26,11 +26,19 @@ public sealed record Reserve(long Cents) : CoachAction;
 
 public sealed record SavingsRate(long Cents) : CoachAction;
 
+/// <summary>Goals for the next season, at most one per area. They wait on the season page; the person chooses there.</summary>
+public sealed record SeasonIdeas(IReadOnlyList<(string Area, string Title)> Ideas) : CoachAction
+{
+    public bool Equals(SeasonIdeas? other) => other is not null && Ideas.SequenceEqual(other.Ideas);
+
+    public override int GetHashCode() => Ideas.Count;
+}
+
 /// <summary>A proposal that cannot be done. The sentence is ours, never Claude's.</summary>
 public sealed record Refused(string Message) : CoachAction;
 
 /// <summary>What the check needs: how many notes there are, the projects with status, the savings pots and the amounts masked in the person's message.</summary>
-public sealed record ActionContext(int Notes, IReadOnlyList<(string Name, string Status)> Projects, IReadOnlyList<string> SavingsPots, IReadOnlyDictionary<string, string> Amounts);
+public sealed record ActionContext(int Notes, IReadOnlyList<(string Name, string Status)> Projects, IReadOnlyList<string> SavingsPots, IReadOnlyDictionary<string, string> Amounts, bool SeasonRunning = false);
 
 /// <summary>What Life found as patterns, for at most three lines.</summary>
 public sealed record PatternInput(int NewIdeas, IReadOnlyList<string> Stalled, IReadOnlyList<string> Pushed, IReadOnlyList<(int Estimated, int Actual)> Estimates, int? RunningMinutes);
@@ -110,6 +118,7 @@ public static partial class CoachRules
         "- {\"art\": \"wochenziel\", \"text\": ein Satz} – das Wochenziel setzen, wenn Peter es nennt oder deinem Vorschlag zustimmt",
         "- {\"art\": \"projekt_parken\", \"name\": Name genau aus der Liste der aktiven Projekte}",
         "- {\"art\": \"projekt_aktivieren\", \"name\": Name eines geparkten Projekts} – geht nur, wenn weniger als drei aktiv sind",
+        "- {\"art\": \"saison_vorschlag\", \"ziele\": [{\"bereich\": \"work\"|\"body\"|\"rest\"|\"people\"|\"money\"|\"time\", \"text\": Ziel in höchstens 8 Wörtern}]} – Ziele für die nächste Saison vorschlagen, höchstens eins pro Bereich, nur wenn keine Saison läuft und Peter darüber spricht. Life legt sie auf die Saison-Seite, Peter wählt dort selbst.",
         "- {\"art\": \"sparziel_ziel\", \"ziel\": Name genau aus der Liste der Sparziele, \"betrag\": Platzhalter wie \"[Betrag 1]\"}",
         "- {\"art\": \"ruecklage\", \"betrag\": Platzhalter} – den Stand der Rücklage setzen",
         "- {\"art\": \"sparrate\", \"betrag\": Platzhalter} – die Sparrate pro Monat setzen",
@@ -180,6 +189,8 @@ public static partial class CoachRules
             case "projekt_parken":
             case "projekt_aktivieren":
                 return CheckProject(Text(proposal, "art") == "projekt_parken", Clean(Text(proposal, "name"), 60), context);
+            case "saison_vorschlag":
+                return CheckSeason(proposal, context);
             case "sparziel_ziel":
             case "ruecklage":
             case "sparrate":
@@ -187,6 +198,32 @@ public static partial class CoachRules
             default:
                 return null;
         }
+    }
+
+    private static CoachAction? CheckSeason(JsonObject proposal, ActionContext context)
+    {
+        if (context.SeasonRunning)
+        {
+            return new Refused("Die Saison läuft schon. Ziele legst du unter Leben → Saison an.");
+        }
+
+        var ideas = new List<(string Area, string Title)>();
+        foreach (var node in (proposal["ziele"] as JsonArray ?? []).Take(12))
+        {
+            if (node is not JsonObject goal)
+            {
+                continue;
+            }
+
+            var area = Text(goal, "bereich");
+            var title = Clean(Text(goal, "text"), 80);
+            if (title.Length >= 3 && Life.Web.Projects.ProjectRules.Areas.Any(a => a.Code == area) && ideas.All(i => i.Area != area))
+            {
+                ideas.Add((area, title));
+            }
+        }
+
+        return ideas.Count > 0 ? new SeasonIdeas(ideas) : null;
     }
 
     private static CoachAction CheckProject(bool park, string wanted, ActionContext context)
@@ -244,6 +281,7 @@ public static partial class CoachRules
         SavingsTarget s => $"✓ Gespeichert: Ziel für „{s.Pot}“ ist jetzt {MoneyRules.Euro(s.Cents)}.",
         Reserve r => $"✓ Gespeichert: Rücklage steht jetzt bei {MoneyRules.Euro(r.Cents)}.",
         SavingsRate s => $"✓ Gespeichert: Sparrate ist jetzt {MoneyRules.Euro(s.Cents)} pro Monat.",
+        SeasonIdeas s => $"✓ {(s.Ideas.Count == 1 ? "Ein Ziel liegt" : $"{s.Ideas.Count} Ziele liegen")} auf der Saison-Seite bereit: Leben → Saison.",
         Refused r => $"Nicht geändert: {r.Message}",
         _ => "",
     };
