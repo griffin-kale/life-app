@@ -1,0 +1,94 @@
+@page "/training"
+@model TrainingModel
+@using Life.Web.Body
+@{
+    ViewData["Title"] = "Training";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/body">Körper</a></p>
+<p class="quiet meta step">Woche @Model.Session.Week von 5 im Block</p>
+<h1>Kraft</h1>
+<p class="quiet meta">@Model.Session.Effort</p>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@if (Model.Hints is { } hints)
+{
+    <section class="pile" role="status">
+        <h2>Gespeichert</h2>
+        @if (hints.Count == 0)
+        {
+            <p>Der Plan bleibt, wie er ist. Gut gemacht.</p>
+        }
+        @foreach (var hint in hints)
+        {
+            <p>@hint</p>
+        }
+        <p class="links"><a href="/body">Zurück zu Körper</a></p>
+    </section>
+}
+else
+{
+    <form method="post" class="capture">
+        @foreach (var exercise in Model.Session.Exercises)
+        {
+            <fieldset class="exercise">
+                <legend>@exercise.Name <small class="quiet">@TrainingRules.MuscleName(exercise.Muscle) · @exercise.Sets × @exercise.TargetReps@(exercise.Seconds ? " s" : "") · @exercise.RestSeconds s Pause</small></legend>
+                <p class="quiet">@exercise.Hint</p>
+                <div class="sets">
+                    @for (var set = 1; set <= exercise.Sets; set++)
+                    {
+                        <label>Satz @set <input name="reps_@exercise.Code" type="number" inputmode="numeric" min="0" max="300" placeholder="@exercise.TargetReps" /></label>
+                    }
+                </div>
+                <div class="sets">
+                    <label>Pump <select name="pump_@exercise.Muscle"><option value="">–</option>@foreach (var (code, name) in TrainingRules.Pump) { <option value="@code">@name</option> }</select></label>
+                    <label>Muskelkater <select name="soreness_@exercise.Muscle"><option value="">–</option>@foreach (var (code, name) in TrainingRules.Soreness) { <option value="@code">@name</option> }</select></label>
+                </div>
+            </fieldset>
+        }
+        <fieldset class="scale">
+            <legend>Gelenke</legend>
+            @foreach (var (code, name) in TrainingRules.Joints)
+            {
+                <label><input type="radio" name="joints" value="@code" checked="@(code == "fine")" /><span>@name</span></label>
+            }
+        </fieldset>
+        <label for="minutes">Minuten</label>
+        <input id="minutes" name="minutes" type="number" inputmode="numeric" min="5" max="240" value="40" />
+        <label for="note">Notiz, wenn du magst</label>
+        <input id="note" name="note" type="text" maxlength="1500" />
+        <div class="actions">
+            <span></span>
+            <button class="primary">Einheit speichern</button>
+        </div>
+    </form>
+
+    <details class="done">
+        <summary>Plan anpassen</summary>
+        <form method="post" asp-page-handler="Sessions" class="move">
+            <label for="sessions">Einheiten pro Woche</label>
+            <select id="sessions" name="sessions">
+                @for (var n = 2; n <= 4; n++)
+                {
+                    <option value="@n" selected="@(n == Model.Plan.SessionsPerWeek)">@n</option>
+                }
+            </select>
+            <button>Speichern</button>
+        </form>
+        <ul>
+            @foreach (var exercise in Model.Session.Exercises)
+            {
+                <li class="plain">
+                    <form method="post" asp-page-handler="Swap" class="move">
+                        <input type="hidden" name="muscle" value="@exercise.Muscle" />
+                        <span>@TrainingRules.MuscleName(exercise.Muscle): @exercise.Name</span>
+                        <button>Tauschen</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </details>
+}

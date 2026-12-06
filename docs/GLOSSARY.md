@@ -100,3 +100,13 @@ Every German word of the interface maps to exactly one English name in the code.
 | Quelle (Seite, YouTube · Kanal) | Source (items.source) | |
 | Reihenfolge ziehen | reorder.js, OrderTodayAsync | |
 | Griff zum Ziehen | grip | |
+| Körper | Body (`/body`) | |
+| Kraft, Trainingsplan, Block, Entlastung | Training (`/training`), TrainingPlan, block week 5 = deload | |
+| Muskelgruppe: Beine, Hüfte und Beinrückseite, Brust und Drücken, Rücken, Schultern, Arme, Rumpf | Muscle | `legs`, `hips`, `push`, `pull`, `shoulders`, `arms`, `core` |
+| Pump: wenig, mittel, stark | Pump | `low`, `medium`, `high` |
+| Muskelkater: kein, war da, noch da | Soreness | `none`, `gone`, `still` |
+| Gelenke: gut, zieht, schmerzt | Joints | `fine`, `pulls`, `hurts` |
+| Einheit (Kraft, Zone 2, Intervalle, Beweglichkeit) | Workout, Kind | `strength`, `zone2`, `intervals`, `mobility`, `other` |
+| Essen, Mahlzeit: Frühstück, Mittag, Abend, Snack | Food (`/food`), Meal | `breakfast`, `lunch`, `dinner`, `snack` |
+| Barcode-Nummer | Ean | 8, 12, 13 or 14 digits |
+| Protein-Ziel | ProteinGoal | 1.6 g per kg |

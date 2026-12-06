@@ -1,0 +1,65 @@
+@page "/food"
+@model FoodModel
+@using Life.Web.Body
+@{
+    ViewData["Title"] = "Essen";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/body">Körper</a></p>
+<h1>Essen</h1>
+<p class="quiet meta">Protein heute @FoodRules.Range(Model.Day.Protein, Model.Day.ProteinTo, "g") von @Model.Day.ProteinGoal g · @FoodRules.Range(Model.Day.Kcal, Model.Day.KcalTo, "kcal")</p>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+@if (Model.Day.Meals.Count > 0)
+{
+    <ul class="tasks">
+        @foreach (var meal in Model.Day.Meals)
+        {
+            <li>
+                <span class="task-text">
+                    <small>@FoodRules.MealName(meal.Kind)@(meal.Grams is { } grams ? $" · {grams:0} g" : "")</small>
+                    @meal.Name
+                    <small>@(meal.Protein is { } protein ? FoodRules.Range(protein, meal.ProteinTo ?? protein, "g Protein") : "ohne Werte")@(meal.Vegetables ? " · mit Gemüse" : "")</small>
+                </span>
+                <form method="post" asp-page-handler="Remove">
+                    <input type="hidden" name="id" value="@meal.Id" />
+                    <button class="take" aria-label="@meal.Name entfernen">Entfernen</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+<form method="post" asp-page-handler="Text" class="capture">
+    <h2>Als Satz</h2>
+    <label for="text">Was hast du gegessen? Claude schätzt Spannen. Der Satz geht ohne Namen an Claude.</label>
+    <textarea id="text" name="text" rows="2" maxlength="600" placeholder="Zwei Eier, ein Brot mit Käse, ein Apfel"></textarea>
+    <label for="meal-text">Mahlzeit</label>
+    <select id="meal-text" name="meal">
+        @foreach (var (code, name) in FoodRules.Meals)
+        {
+            <option value="@code" selected="@(code == Model.Meal)">@name</option>
+        }
+    </select>
+    <div class="actions"><span></span><button class="primary">Festhalten</button></div>
+</form>
+
+<form method="post" asp-page-handler="Barcode" class="capture">
+    <h2>Mit Barcode-Nummer</h2>
+    <label for="ean">Die Ziffern unter dem Strichcode. Nur die Nummer geht an Open Food Facts.</label>
+    <input id="ean" name="ean" type="text" inputmode="numeric" maxlength="14" autocomplete="off" />
+    <label for="grams">Gramm (leer heißt eine Portion oder 100 g)</label>
+    <input id="grams" name="grams" type="text" inputmode="decimal" maxlength="5" />
+    <label for="meal-barcode">Mahlzeit</label>
+    <select id="meal-barcode" name="meal">
+        @foreach (var (code, name) in FoodRules.Meals)
+        {
+            <option value="@code" selected="@(code == Model.Meal)">@name</option>
+        }
+    </select>
+    <div class="actions"><span></span><button>Festhalten</button></div>
+</form>

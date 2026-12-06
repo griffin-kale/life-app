@@ -76,6 +76,21 @@ public sealed class WebLinkReader : ILinkReader, IDisposable
         }
     }
 
+    /// <summary>Reads a JSON answer from a fixed public address, with every guard of the page reader. Null when nothing usable came back.</summary>
+    public async Task<string?> ReadJsonAsync(Uri address, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        try
+        {
+            return (await GetAsync(address, "json", cancellationToken).ConfigureAwait(false))?.Body;
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or InvalidOperationException && !cancellationToken.IsCancellationRequested)
+        {
+            NotReadable(logger, error.GetType().Name, null);
+            return null;
+        }
+    }
+
     public void Dispose() => http.Dispose();
 
     private static readonly Action<ILogger, string, Exception?> NotReadable =

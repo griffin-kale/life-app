@@ -8,7 +8,22 @@ public sealed record RingPart(string Name, double Actual, double Goal, string Un
 /// <summary>What happened in one week, as counts. Everything Life knows so far; body, money and people get more parts once those modules exist.</summary>
 public sealed record WeekData(
     int Done, int DoneSocial, int FocusMinutes, int Mornings, int Evenings,
-    IReadOnlyDictionary<string, (int Prescribed, int Done)> LifeTasks);
+    IReadOnlyDictionary<string, (int Prescribed, int Done)> LifeTasks)
+{
+    /// <summary>Days with strength training, against the sessions a week the plan asks for. Zero goal: no plan yet, the part falls away.</summary>
+    public int StrengthDays { get; init; }
+
+    public int StrengthGoal { get; init; }
+
+    public int Zone2Minutes { get; init; }
+
+    public int Intervals { get; init; }
+
+    /// <summary>Days with a meal recorded, and among them the days that reached the protein goal. Without meals the part falls away.</summary>
+    public int MealDays { get; init; }
+
+    public int ProteinDays { get; init; }
+}
 
 public sealed record WeekRings(DateOnly Monday, IReadOnlyDictionary<string, IReadOnlyList<RingPart>> Parts, IReadOnlyDictionary<string, double?> Rings, IReadOnlyDictionary<string, int?> Feeling)
 {
@@ -57,7 +72,12 @@ public static class RingRules
             ],
             ["people"] = [new("Erledigtes für Menschen", week.DoneSocial, 3), .. Life("people")],
             ["rest"] = [new("Morgen-Check-ins", week.Mornings, 5), new("Abend-Check-ins", week.Evenings, 5), .. Life("rest")],
-            ["body"] = [.. Life("body")],
+            ["body"] =
+            [
+                .. week.StrengthGoal > 0 ? [new RingPart("Kraft", week.StrengthDays, week.StrengthGoal), new RingPart("Zone 2", week.Zone2Minutes, 180, "Min"), new RingPart("Intervalle", week.Intervals, 1)] : Array.Empty<RingPart>(),
+                .. week.MealDays > 0 ? [new RingPart("Tage mit Protein-Ziel", week.ProteinDays, 5)] : Array.Empty<RingPart>(),
+                .. Life("body"),
+            ],
             ["money"] = [.. Life("money")],
         };
     }

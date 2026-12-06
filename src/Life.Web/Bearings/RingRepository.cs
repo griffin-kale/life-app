@@ -41,6 +41,18 @@ public sealed class RingRepository(Database database, BerlinClock clock)
             var feelings = (await connection.QueryAsync<(DateTime Day, string Answers)>(Query(
                 "select day, answers::text from checkins where user_id = @UserId and kind = 'week' and day >= @From")).ConfigureAwait(false))
                 .ToDictionary(r => DateOnly.FromDateTime(r.Day), r => JsonNode.Parse(r.Answers) as JsonObject);
+            var training = (await connection.QueryAsync<(DateTime Week, int Strength, int Zone2, int Intervals)>(Query(
+                """
+                select date_trunc('week', day)::date, count(distinct day) filter (where kind = 'strength')::int, coalesce(sum(zone2_minutes), 0)::int, count(*) filter (where kind = 'intervals')::int
+                from workouts where user_id = @UserId and day >= @From group by 1
+                """)).ConfigureAwait(false)).ToDictionary(r => DateOnly.FromDateTime(r.Week));
+            var goal = Life.Web.Body.FoodRules.ProteinGoal(await connection.ExecuteScalarAsync<decimal?>(Query("select weight_kg from body_settings where user_id = @UserId")).ConfigureAwait(false));
+            var food = (await connection.QueryAsync<(DateTime Week, int Days, int Reached)>(new CommandDefinition(
+                """
+                select date_trunc('week', day)::date, count(*)::int, count(*) filter (where protein >= @Goal)::int
+                from (select day, sum((coalesce(protein, 0) + coalesce(protein_to, protein, 0)) / 2) as protein from meals where user_id = @UserId and day >= @From group by day) d group by 1
+                """, new { range.UserId, range.From, Goal = goal }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).ToDictionary(r => DateOnly.FromDateTime(r.Week));
+            var strengthGoal = await connection.ExecuteScalarAsync<int?>(Query("select sessions_per_week::int from training_plans where user_id = @UserId")).ConfigureAwait(false) ?? 0;
             var projectHours = await connection.ExecuteScalarAsync<decimal>(Query(
                 "select coalesce(sum(hours_per_week), 0) from projects where user_id = @UserId and status = 'active'")).ConfigureAwait(false);
 
@@ -49,7 +61,15 @@ public sealed class RingRepository(Database database, BerlinClock clock)
                 var d = done.GetValueOrDefault(week);
                 var c = checkins.GetValueOrDefault(week);
                 var data = new WeekData(d.Done, d.Social, focus.GetValueOrDefault(week), c.Mornings, c.Evenings,
-                    life.Where(l => DateOnly.FromDateTime(l.Week) == week).ToDictionary(l => l.Area, l => (l.Prescribed, l.Done)));
+                    life.Where(l => DateOnly.FromDateTime(l.Week) == week).ToDictionary(l => l.Area, l => (l.Prescribed, l.Done)))
+                {
+                    StrengthDays = training.GetValueOrDefault(week).Strength,
+                    StrengthGoal = strengthGoal,
+                    Zone2Minutes = training.GetValueOrDefault(week).Zone2,
+                    Intervals = training.GetValueOrDefault(week).Intervals,
+                    MealDays = food.GetValueOrDefault(week).Days,
+                    ProteinDays = food.GetValueOrDefault(week).Reached,
+                };
                 var answers = feelings.GetValueOrDefault(week);
                 var feeling = CompassRules.LifeAreas.ToDictionary(a => a.Code, a => answers?[a.Code] is JsonValue value && value.TryGetValue<int>(out var number) ? (int?)number : null);
                 return RingRules.For(week, data, projectHours, feeling);

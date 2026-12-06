@@ -1,0 +1,54 @@
+@page "/body"
+@model BodyModel
+@using Life.Web.Body
+@{
+    ViewData["Title"] = "Körper";
+    ViewData["Tab"] = "life";
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Körper</h1>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<ul class="tasks">
+    <li>
+        <a class="task-text" href="/training">
+            <small>Kraft diese Woche</small>
+            @Model.Week.Strength von @Model.Week.StrengthGoal Einheiten@(Model.Week.TrainingDayOpen ? " · heute ist Trainingstag" : "")
+        </a>
+    </li>
+    <li><span class="task-text"><small>Ausdauer diese Woche</small>@Model.Week.Zone2Minutes Min Zone 2 · @(Model.Week.Intervals == 1 ? "1 Intervall-Einheit" : $"{Model.Week.Intervals} Intervall-Einheiten")</span></li>
+    <li>
+        <a class="task-text" href="/food">
+            <small>Protein heute</small>
+            @FoodRules.Range(Model.Food.Protein, Model.Food.ProteinTo, "g") von @Model.Food.ProteinGoal g
+        </a>
+    </li>
+</ul>
+@if (Model.Week.Missed >= 2)
+{
+    <p class="quiet">@Model.Week.Missed geplante Krafteinheiten in Folge ausgefallen. Pass den Plan an, statt nachzuholen.</p>
+}
+
+<form method="post" asp-page-handler="Cardio" class="capture">
+    <h2>Ausdauer festhalten</h2>
+    <fieldset class="scale">
+        <legend>Was?</legend>
+        <label><input type="radio" name="kind" value="zone2" checked /><span>Zone 2</span></label>
+        <label><input type="radio" name="kind" value="intervals" /><span>Intervalle</span></label>
+        <label><input type="radio" name="kind" value="mobility" /><span>Beweglichkeit</span></label>
+    </fieldset>
+    <label for="minutes">Minuten</label>
+    <input id="minutes" name="minutes" type="number" inputmode="numeric" min="5" max="240" value="30" required />
+    <div class="actions"><span></span><button>Festhalten</button></div>
+</form>
+
+<form method="post" asp-page-handler="Weight" class="capture">
+    <h2>Gewicht</h2>
+    <label for="weight">Gewicht in Kilo, für das Protein-Ziel (1,6 g je Kilo). Bleibt in Life.</label>
+    <input id="weight" name="weight" type="text" inputmode="decimal" maxlength="5" value="@(Model.Food.Weight?.ToString("0.#", german))" />
+    <div class="actions"><span></span><button>Speichern</button></div>
+</form>

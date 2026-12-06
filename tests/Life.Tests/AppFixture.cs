@@ -57,6 +57,22 @@ public sealed class FakeLinks : Life.Web.Items.ILinkReader
     }
 }
 
+/// <summary>Stands in for Open Food Facts. Records which numbers were asked for.</summary>
+public sealed class FakeFoods : Life.Web.Body.IFoodLookup
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> asked = new();
+
+    public Func<string, Life.Web.Body.Food?> Answer { get; set; } = _ => null;
+
+    public IReadOnlyList<string> Asked => [.. asked];
+
+    public Task<Life.Web.Body.Food?> FindAsync(string ean, CancellationToken cancellationToken = default)
+    {
+        asked.Enqueue(ean);
+        return Task.FromResult(Answer(ean));
+    }
+}
+
 /// <summary>A clock the tests can move.</summary>
 public sealed class TestClock : TimeProvider
 {
@@ -90,6 +106,8 @@ public sealed class AppFixture : IAsyncLifetime
     public FakeClaude Claude { get; } = new();
 
     public FakeLinks Links { get; } = new();
+
+    public FakeFoods Foods { get; } = new();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
@@ -154,6 +172,7 @@ public sealed class AppFixture : IAsyncLifetime
                 services.AddSingleton<TimeProvider>(Clock);
                 services.AddSingleton<Life.Web.Claude.IClaudeTransport>(Claude);
                 services.AddSingleton<Life.Web.Items.ILinkReader>(Links);
+                services.AddSingleton<Life.Web.Body.IFoodLookup>(Foods);
             });
         });
     }
