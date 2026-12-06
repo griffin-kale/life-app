@@ -9,18 +9,22 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString, string enrollmentCode)
+    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey)
     {
         AppConnectionString = appConnectionString;
         EnrollmentCode = enrollmentCode;
+        AnthropicApiKey = anthropicApiKey;
     }
+
+    /// <summary>The one value from a foreign service. Entered by hand on the server, hidden.</summary>
+    public string AnthropicApiKey { get; }
 
     public string AppConnectionString { get; }
 
     /// <summary>Generated on the server. Lets the first person enrol once, then never again.</summary>
     public string EnrollmentCode { get; }
 
-    public static SecretFiles Load(string directory) => new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"));
+    public static SecretFiles Load(string directory) => new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"), Read(directory, "anthropic_api_key"));
 
     private static string Read(string directory, string name)
     {

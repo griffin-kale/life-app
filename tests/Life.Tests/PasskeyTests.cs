@@ -139,6 +139,11 @@ public sealed partial class PasskeyTests(AppFixture app)
         Assert.Equal(HttpStatusCode.NotFound, (await second.PostJsonAsync("/setup/finish", secondPhone.Create(secondOptions))).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await second.GetAsync("/")).StatusCode);
 
+        // The person's own name is protected from the first moment: Claude never learns who this is about.
+        var enrolledId = Guid.Parse(phone.UserHandle is { } handle ? System.Text.Encoding.UTF8.GetString(Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(handle)) : "");
+        var protectedNames = await app.Factory.Services.GetRequiredService<Life.Web.Claude.ClaudeClient>().ProtectedNamesAsync(enrolledId);
+        Assert.Contains(protectedNames, n => n.Name == "Testmensch");
+
         // The same answer a second time is worthless, even with the stolen ceremony cookie, and setup is closed for good.
         Assert.Equal(HttpStatusCode.BadRequest, (await beforeFinish.PostJsonAsync("/setup/finish", credential)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostJsonAsync("/setup/finish", credential)).StatusCode);

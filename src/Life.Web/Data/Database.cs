@@ -13,6 +13,7 @@ public enum DbContextKey
     CeremonyHash,
     RateKey,
     Setup,
+    Worker,
 }
 
 /// <summary>
@@ -58,6 +59,7 @@ public sealed class Database(SecretFiles secrets) : IAsyncDisposable
         DbContextKey.CeremonyHash => "app.ceremony_hash",
         DbContextKey.RateKey => "app.rate_key",
         DbContextKey.Setup => "app.setup",
+        DbContextKey.Worker => "app.worker",
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 

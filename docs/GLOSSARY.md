@@ -22,3 +22,15 @@ Every German word of the interface maps to exactly one English name in the code.
 | Passkey | Passkey | |
 | Abmelden | SignOut (`/logout`) | |
 | Anmeldevorgang | Ceremony | `create`, `get` |
+| Einordnen | Sort (ItemSorter) | |
+| Neu einordnen | SortAgain | |
+| Typ: Gedanke, Zitat, Video, Buch, Link | Type | `thought`, `quote`, `video`, `book`, `link` |
+| Kategorie: Engpass, Entscheidung, Aufgabe, Projekt, Privat, Notiz, Idee, Wissen | Category | `bottleneck`, `decision`, `task`, `project`, `private`, `note`, `idea`, `knowledge` |
+| Art von Wohlstand: Zeit, Menschen, Ruhe, Körper, Geld | WealthKind | `time`, `social`, `mental`, `body`, `money` |
+| Titel | Title | |
+| Notiz | Note | |
+| nächster Schritt | NextStep | |
+| Frist | DueOn | |
+| Nicht heute | TakeOffToday | |
+| Auf Heute | PutOnToday | |
+| geschützter Name | ProtectedName | `person`, `company`, `place`; origin `self`, `manual`, `learned` |

@@ -1,0 +1,114 @@
+using System.Globalization;
+using Life.Web.Auth;
+using Life.Web.Data;
+using Life.Web.Items;
+using Life.Web.Security;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace Life.Web.Pages;
+
+/// <summary>One level below Today: everything about one item.</summary>
+public sealed class ItemModel(ItemRepository items, TodayRepository today, BerlinClock clock) : PageModel
+{
+    private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
+    {
+        ["bottleneck"] = "Engpass", ["decision"] = "Entscheidung", ["task"] = "Aufgabe", ["project"] = "Projekt",
+        ["private"] = "Privat", ["note"] = "Notiz", ["idea"] = "Idee", ["knowledge"] = "Wissen",
+    };
+
+    public ItemDetail Item { get; private set; } = new();
+
+    public string? CategoryName => Item.Category is not null && CategoryNames.TryGetValue(Item.Category, out var name) ? name : null;
+
+    public string? DueLine
+    {
+        get
+        {
+            if (Item.DueOn is not { } due)
+            {
+                return null;
+            }
+
+            var days = due.DayNumber - clock.Today.DayNumber;
+            return days switch
+            {
+                0 => "heute fällig",
+                1 => "morgen fällig",
+                > 1 => string.Create(CultureInfo.InvariantCulture, $"fällig in {days} Tagen"),
+                -1 => "seit gestern überfällig",
+                _ => string.Create(CultureInfo.InvariantCulture, $"{-days} Tage überfällig"),
+            };
+        }
+    }
+
+    private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+
+    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await items.FindAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        Item = item;
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostTitleAsync(Guid id, [FromForm] string? title, [FromForm] string? note, CancellationToken cancellationToken)
+    {
+        var current = await items.FindAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        if (current is null)
+        {
+            return NotFound();
+        }
+
+        // Only a changed title becomes the person's own. Saving the note alone leaves Claude's wording free to change.
+        var clean = ItemText.CleanTitle(title);
+        if (clean is not null && !string.Equals(clean, current.Label, StringComparison.Ordinal))
+        {
+            await items.SetTitleAsync(UserId, id, clean, cancellationToken).ConfigureAwait(false);
+        }
+
+        await items.SetNoteAsync(UserId, id, note, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Item", new { id });
+    }
+
+    public async Task<IActionResult> OnPostDoneAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await today.MarkDoneAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostReopenAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.ReopenAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Item", new { id });
+    }
+
+    public async Task<IActionResult> OnPostMoveAsync(Guid id, [FromForm] int by, CancellationToken cancellationToken)
+    {
+        await items.MoveAsync(UserId, id, by, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostOffTodayAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.TakeOffTodayAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostOnTodayAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.PutOnTodayAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostSortAgainAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.SortAgainAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Item", new { id });
+    }
+}

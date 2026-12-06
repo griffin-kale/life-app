@@ -7,13 +7,13 @@ public sealed record TodayItem(Guid Id, string Text);
 /// <summary>Today belongs to the person: their own list in their own order, plus what they finished today.</summary>
 public sealed class TodayRepository(Database database)
 {
-    public const int MaxTextLength = 4000;
+    public const int MaxTextLength = 8000;
 
     public Task<IReadOnlyList<TodayItem>> OpenAsync(Guid userId, CancellationToken cancellationToken = default)
         => database.AsUserAsync<IReadOnlyList<TodayItem>>(userId, async (connection, transaction) =>
             (await connection.QueryAsync<TodayItem>(new CommandDefinition(
                 """
-                select id, text from items
+                select id, coalesce(case when title_locked then title end, next_step, title, text) as text from items
                 where user_id = @UserId and on_today and status in ('new', 'sorted')
                 order by today_rank nulls last, created_at
                 limit 200
@@ -24,7 +24,7 @@ public sealed class TodayRepository(Database database)
         => database.AsUserAsync<IReadOnlyList<TodayItem>>(userId, async (connection, transaction) =>
             (await connection.QueryAsync<TodayItem>(new CommandDefinition(
                 """
-                select id, text from items
+                select id, coalesce(case when title_locked then title end, next_step, title, text) as text from items
                 where user_id = @UserId and status = 'done' and done_at >= @DayStart
                 order by done_at desc
                 limit 200

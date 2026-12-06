@@ -1,6 +1,8 @@
 using Life.Web.Auth;
+using Life.Web.Claude;
 using Life.Web.Configuration;
 using Life.Web.Data;
+using Life.Web.Items;
 using Life.Web.Security;
 using Microsoft.AspNetCore.Identity;
 
@@ -32,6 +34,11 @@ builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<TodayRepository>();
 builder.Services.AddSingleton<BerlinClock>();
+builder.Services.AddSingleton<ItemRepository>();
+builder.Services.AddSingleton<ItemSorter>();
+builder.Services.AddSingleton<ClaudeClient>();
+builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => client.Timeout = TimeSpan.FromSeconds(90));
+builder.Services.AddHostedService<ItemSorterService>();
 builder.Services.AddScoped<CspNonce>();
 // Umlauts stay readable in the HTML. The encoder still escapes everything that could break out of text or attributes.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));

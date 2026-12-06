@@ -7,10 +7,10 @@
 <h1>Festhalten</h1>
 <form method="post" class="capture">
     <label for="text">Was willst du heute erledigen?</label>
-    <textarea id="text" name="text" rows="4" maxlength="4000" required autofocus></textarea>
+    <textarea id="text" name="text" rows="4" maxlength="8000" required autofocus></textarea>
     @if (Model.Rejected)
     {
-        <p class="error" role="alert">Schreib etwas hinein, höchstens 4000 Zeichen.</p>
+        <p class="error" role="alert">Schreib etwas hinein, höchstens 8000 Zeichen.</p>
     }
     <div class="actions">
         <a href="/">Abbrechen</a>

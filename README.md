@@ -25,16 +25,19 @@ dotnet list package --vulnerable --include-transitive
 - Sign-out by POST with CSRF token (`/logout`). No button leads there yet
 - Today, thinned out to three things: date, the person's own list, one line "n erledigt" that opens on tap
 - Capture puts a new item at the end of Today
+- Claude sorts each item in the background (type, category, title, next step, effort, deadline). Every prompt passes the pseudonymizer; prompts name only the weekday; the answer is checked against fixed lists
+- Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 
 ## Settings
 
 - `Life:Domain` (configuration, not secret): the host name, also the passkey relying party, e.g. `life.example`
 - Secret files in `/run/secrets` (or `Life:SecretsDirectory`), each at least 32 characters, generated on the server:
-  `db_app_connection`, `enrollment_code`, for the migrator `db_owner_connection`
+  `db_app_connection`, `enrollment_code`, for the migrator `db_owner_connection`; entered by hand: `anthropic_api_key`
+- `Life:Sorter=off` stops the background sorter, `Claude:ModelFast`, `Claude:Model`, `Claude:ModelDeep` name the models
 
 ## What is missing
 
-Everything else of Life 0.40: sorting by Claude with pseudonyms, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
+Everything else of Life 0.40: reading links and videos of an item, piles and the daily sort run, repeating items, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
 
 Not checked yet: the pages and `wwwroot/js/passkey.js` in a real browser. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
 

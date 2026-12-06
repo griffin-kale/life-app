@@ -154,6 +154,7 @@ public sealed class SecurityTests(AppFixture app)
     {
         var directory = Directory.CreateTempSubdirectory("life-secrets-").FullName;
         File.WriteAllText(Path.Combine(directory, "enrollment_code"), new string('k', 48));
+        File.WriteAllText(Path.Combine(directory, "anthropic_api_key"), new string('a', 48));
         if (value is not null)
         {
             File.WriteAllText(Path.Combine(directory, "db_app_connection"), value);

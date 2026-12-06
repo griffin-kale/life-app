@@ -11,6 +11,36 @@ using Npgsql;
 
 namespace Life.Tests;
 
+/// <summary>Stands in for Anthropic. Records what would have left the server and answers what the test sets.</summary>
+public sealed class FakeClaude : Life.Web.Claude.IClaudeTransport
+{
+    private readonly Lock gate = new();
+    private readonly List<string> prompts = [];
+
+    public Func<string, System.Text.Json.Nodes.JsonObject> Answer { get; set; } = _ => [];
+
+    public IReadOnlyList<string> Prompts
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. prompts];
+            }
+        }
+    }
+
+    public Task<System.Text.Json.Nodes.JsonObject> SendAsync(string maskedPrompt, Life.Web.Claude.ClaudeModel model, int maxTokens, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            prompts.Add(maskedPrompt);
+        }
+
+        return Task.FromResult(Answer(maskedPrompt));
+    }
+}
+
 /// <summary>A clock the tests can move.</summary>
 public sealed class TestClock : TimeProvider
 {
@@ -40,6 +70,8 @@ public sealed class AppFixture : IAsyncLifetime
     public string EnrollmentCode { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
 
     public TestClock Clock { get; } = new();
+
+    public FakeClaude Claude { get; } = new();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
@@ -92,12 +124,18 @@ public sealed class AppFixture : IAsyncLifetime
         secretsDirectory = Directory.CreateTempSubdirectory("life-secrets-").FullName;
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "db_app_connection"), AppConnection);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "enrollment_code"), EnrollmentCode);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "anthropic_api_key"), "test-only-not-a-real-key-" + suffix + suffix);
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseSetting("Life:SecretsDirectory", secretsDirectory);
             host.UseSetting("Life:Domain", "localhost");
-            host.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+            host.UseSetting("Life:Sorter", "off");
+            host.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Clock);
+                services.AddSingleton<Life.Web.Claude.IClaudeTransport>(Claude);
+            });
         });
     }
 

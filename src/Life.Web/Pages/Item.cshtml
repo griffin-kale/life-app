@@ -1,0 +1,54 @@
+@page "/item/{id:guid}"
+@model ItemModel
+@{
+    ViewData["Title"] = Model.Item.Label;
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>@Model.Item.Label</h1>
+
+@if (Model.CategoryName is not null || Model.DueLine is not null)
+{
+    <p class="quiet meta">@string.Join(" · ", new[] { Model.CategoryName, Model.DueLine }.Where(x => x is not null))</p>
+}
+@if (Model.Item.SortError is not null)
+{
+    <p class="error" role="alert">@Model.Item.SortError</p>
+}
+@if (Model.Item.Label != Model.Item.Text)
+{
+    <p class="original">@Model.Item.Text</p>
+}
+
+<form method="post" asp-page-handler="Title" class="capture">
+    <label for="title">Titel</label>
+    <input id="title" name="title" type="text" maxlength="200" value="@(Model.Item.TitleLocked ? Model.Item.Title : Model.Item.Label)" required />
+    <label for="note">Notiz</label>
+    <textarea id="note" name="note" rows="4" maxlength="4000">@Model.Item.Note</textarea>
+    <div class="actions">
+        <span></span>
+        <button class="primary">Speichern</button>
+    </div>
+</form>
+
+<div class="more">
+    @if (Model.Item.Status == "done")
+    {
+        <form method="post" asp-page-handler="Reopen"><button>Wieder öffnen</button></form>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Done"><button>Abzeichnen</button></form>
+        @if (Model.Item.OnToday)
+        {
+            <form method="post" asp-page-handler="Move"><input type="hidden" name="by" value="-1" /><button>Nach oben</button></form>
+            <form method="post" asp-page-handler="Move"><input type="hidden" name="by" value="1" /><button>Nach unten</button></form>
+            <form method="post" asp-page-handler="OffToday"><button>Nicht heute</button></form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="OnToday"><button>Auf Heute</button></form>
+        }
+        <form method="post" asp-page-handler="SortAgain"><button>Neu einordnen</button></form>
+    }
+</div>

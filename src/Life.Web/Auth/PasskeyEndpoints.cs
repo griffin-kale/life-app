@@ -107,6 +107,15 @@ public static class PasskeyEndpoints
             await connection.ExecuteAsync(new CommandDefinition("insert into users (id, display_name) values (@Id, @DisplayName)",
                 new { Id = userId, DisplayName = displayName }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
             await PasskeyStore.SaveAsync(connection, transaction, userId, attestation.Passkey, context.RequestAborted).ConfigureAwait(false);
+
+            // Claude must never learn who this is about: the full name and each of its words become placeholders.
+            foreach (var name in displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Append(displayName).Where(n => n.Length >= 2).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "insert into protected_names (user_id, name, kind, origin) values (@UserId, @Name, 'person', 'self') on conflict (user_id, name) do nothing",
+                    new { UserId = userId, Name = name }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
+            }
+
             return true;
         }, context.RequestAborted).ConfigureAwait(false);
         if (!created)

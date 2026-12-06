@@ -19,7 +19,7 @@ else
                     <input type="hidden" name="id" value="@item.Id" />
                     <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
                 </form>
-                <span class="task-text">@item.Text</span>
+                <a class="task-text" href="/item/@item.Id">@item.Text</a>
             </li>
         }
     </ul>
@@ -32,7 +32,7 @@ else
         <ul>
             @foreach (var item in Model.Done)
             {
-                <li>@item.Text</li>
+                <li><a href="/item/@item.Id">@item.Text</a></li>
             }
         </ul>
     </details>

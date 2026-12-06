@@ -95,7 +95,7 @@ public sealed partial class TodayTests(AppFixture app)
     {
         var (_, client) = await app.SignedInAsync();
         var token = await TokenAsync(client, "/capture");
-        foreach (var text in new[] { "   ", new string('x', 4001) })
+        foreach (var text in new[] { "   ", new string('x', 8001) })
         {
             var response = await client.PostAsync("/capture", new FormUrlEncodedContent(new Dictionary<string, string> { ["text"] = text, ["__RequestVerificationToken"] = token }));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
