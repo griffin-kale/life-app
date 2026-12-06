@@ -114,3 +114,4 @@ Every German word of the interface maps to exactly one English name in the code.
 | Schlaf, Erholung, HRV, Ruhepuls, Belastung | BodyDay | `body_days` (sleep_minutes, recovery, hrv, resting_hr, strain) |
 | Nächte mit 7 Stunden | GoodNights | part of the rest ring, goal 5 |
 | Schlafwarnung | SleepWarning | three nights under 390 minutes |
+| Barcode mit der Kamera | Scanner (`barcode.js`) | EAN-13, EAN-8, UPC-A, UPC-E |

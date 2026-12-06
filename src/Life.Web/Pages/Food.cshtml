@@ -1,6 +1,7 @@
 @page "/food"
 @model FoodModel
 @using Life.Web.Body
+@inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Essen";
     ViewData["Frame"] = false;
@@ -52,6 +53,13 @@
     <h2>Mit Barcode-Nummer</h2>
     <label for="ean">Die Ziffern unter dem Strichcode. Nur die Nummer geht an Open Food Facts.</label>
     <input id="ean" name="ean" type="text" inputmode="numeric" maxlength="14" autocomplete="off" />
+    @* Without script the button stays hidden and the number is typed. *@
+    <button type="button" id="scan" class="scan" hidden data-decoder="@Url.Content("~/js/vendor/zxing-browser-0.2.1.min.js")">Mit der Kamera</button>
+    <div id="scanner" class="scanner" hidden>
+        <video id="scan-video" playsinline muted aria-label="Kamerabild"></video>
+        <div class="actions"><button type="button" id="scan-stop" class="quiet">Abbrechen</button><span></span></div>
+    </div>
+    <p id="scan-status" class="quiet" role="status"></p>
     <label for="grams">Gramm (leer heißt eine Portion oder 100 g)</label>
     <input id="grams" name="grams" type="text" inputmode="decimal" maxlength="5" />
     <label for="meal-barcode">Mahlzeit</label>
@@ -63,3 +71,5 @@
     </select>
     <div class="actions"><span></span><button>Festhalten</button></div>
 </form>
+
+<script src="~/js/barcode.js" asp-append-version="true" nonce="@Nonce.Value"></script>

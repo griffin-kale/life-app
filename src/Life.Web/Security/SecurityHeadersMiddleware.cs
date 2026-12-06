@@ -29,7 +29,9 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
                 : "default-src 'none'; frame-ancestors 'none'";
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "no-referrer";
-            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)";
+            // The camera only on the food page, for the barcode. Everywhere else it stays off.
+            var camera = isPage && string.Equals(context.Request.Path.Value, "/food", StringComparison.OrdinalIgnoreCase) ? "(self)" : "()";
+            headers["Permissions-Policy"] = $"camera={camera}, microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
             headers["Cross-Origin-Resource-Policy"] = "same-origin";
             headers.StrictTransportSecurity = "max-age=63072000; includeSubDomains";
