@@ -9,8 +9,9 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null)
+    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null, string? vapidPrivateKey = null)
     {
+        VapidPrivateKey = vapidPrivateKey;
         ICloud = icloud;
         AppConnectionString = appConnectionString;
         EnrollmentCode = enrollmentCode;
@@ -29,6 +30,12 @@ public sealed class SecretFiles
     /// (appleid.apple.com, four groups of four letters), entered by hand on the server. Life only reads the calendar.
     /// </summary>
     public ICloudSecrets? ICloud { get; }
+
+    /// <summary>
+    /// Notifications are optional: without the file Life hides them. The private P-256 scalar for VAPID, base64url,
+    /// made on the server with `Life.Migrator --new-push-key &lt;secrets directory&gt;`.
+    /// </summary>
+    public string? VapidPrivateKey { get; }
 
     /// <summary>The one value from a foreign service. Entered by hand on the server, hidden.</summary>
     public string AnthropicApiKey { get; }
@@ -60,6 +67,9 @@ public sealed class SecretFiles
                 ? new ICloudSecrets(
                     ReadShaped(directory, icloud[0], v => v.Length is >= 5 and <= 200 && v.Contains('@', StringComparison.Ordinal) && !v.Any(char.IsWhiteSpace)),
                     ReadShaped(directory, icloud[1], v => System.Text.RegularExpressions.Regex.IsMatch(v, "^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$")))
+                : null,
+            File.Exists(Path.Combine(directory, "vapid_private_key"))
+                ? ReadShaped(directory, "vapid_private_key", v => System.Text.RegularExpressions.Regex.IsMatch(v, "^[A-Za-z0-9_-]{43}$"))
                 : null);
     }
 

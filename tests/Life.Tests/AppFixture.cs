@@ -136,6 +136,32 @@ public sealed class TestClock : TimeProvider
 /// Starts the whole app against a real PostgreSQL database with two roles, like production:
 /// an owner that runs migrations and an app role without DDL and without BYPASSRLS. All data is invented.
 /// </summary>
+/// <summary>Stands in for the push services: no network in tests. Records what went to which endpoint and answers what the test sets.</summary>
+public sealed class FakePush : Life.Web.Push.IPushSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string Endpoint, Life.Web.Push.PushMessage Message)> sent = new();
+
+    public bool Available { get; set; } = true;
+
+    public string? PublicKey => Available ? "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4" : null;
+
+    public Func<string, Life.Web.Push.PushResult> Result { get; set; } = _ => Life.Web.Push.PushResult.Sent;
+
+    public IReadOnlyList<(string Endpoint, Life.Web.Push.PushMessage Message)> Sent => [.. sent];
+
+    public Task<Life.Web.Push.PushResult> SendAsync(Life.Web.Push.PushSubscription subscription, Life.Web.Push.PushMessage message, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        var result = Result(subscription.Endpoint);
+        if (result == Life.Web.Push.PushResult.Sent)
+        {
+            sent.Enqueue((subscription.Endpoint, message));
+        }
+
+        return Task.FromResult(result);
+    }
+}
+
 public sealed class AppFixture : IAsyncLifetime
 {
     // The app role is shared by all test databases of one run, so its password is drawn once per run.
@@ -163,6 +189,8 @@ public sealed class AppFixture : IAsyncLifetime
     public FakeWhoop Whoop { get; } = new();
 
     public FakeCalDav CalDav { get; } = new();
+
+    public FakePush Push { get; } = new();
 
     /// <summary>A superuser connection to this test database, for setting up what row security forbids the app (the setup owner).</summary>
     public string AdminDatabaseConnection => new NpgsqlConnectionStringBuilder(AdminConnection) { Database = new NpgsqlConnectionStringBuilder(OwnerConnection).Database, Pooling = false }.ConnectionString;
@@ -225,6 +253,8 @@ public sealed class AppFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "icloud_app_password"), "abcd-efgh-ijkl-mnop");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_token_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
 
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "vapid_private_key"), Life.Web.Push.PushRules.NewVapidKey());
+
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseSetting("Life:SecretsDirectory", secretsDirectory);
@@ -232,6 +262,8 @@ public sealed class AppFixture : IAsyncLifetime
             host.UseSetting("Life:Sorter", "off");
             host.UseSetting("Life:Whoop", "off");
             host.UseSetting("Life:Calendar", "off");
+            host.UseSetting("Life:Coach", "off");
+            host.UseSetting("Life:Push", "off");
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock);
@@ -240,6 +272,7 @@ public sealed class AppFixture : IAsyncLifetime
                 services.AddSingleton<Life.Web.Body.IFoodLookup>(Foods);
                 services.AddSingleton<Life.Web.Whoop.IWhoopApi>(Whoop);
                 services.AddSingleton<Life.Web.Calendar.ICalDav>(CalDav);
+                services.AddSingleton<Life.Web.Push.IPushSender>(Push);
             });
         });
     }

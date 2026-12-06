@@ -70,6 +70,10 @@ builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => c
 builder.Services.AddHostedService<ItemSorterService>();
 builder.Services.AddSingleton<Life.Web.Coach.CoachRepository>();
 builder.Services.AddHostedService<Life.Web.Coach.CoachWriterService>();
+builder.Services.AddSingleton<Life.Web.Push.WebPushSender>();
+builder.Services.AddSingleton<Life.Web.Push.IPushSender>(services => services.GetRequiredService<Life.Web.Push.WebPushSender>());
+builder.Services.AddSingleton<Life.Web.Push.PushRepository>();
+builder.Services.AddHostedService<Life.Web.Push.PushService>();
 builder.Services.AddScoped<CspNonce>();
 // Umlauts stay readable in the HTML. The encoder still escapes everything that could break out of text or attributes.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
@@ -116,6 +120,7 @@ app.UseAntiforgery();
 app.MapGet("/health", () => Results.Text("ok"));
 app.MapPasskeyEndpoints();
 Life.Web.Vault.VaultEndpoints.MapVaultEndpoints(app);
+Life.Web.Push.PushEndpoints.MapPushEndpoints(app);
 app.MapRazorPages();
 
 await app.RunAsync().ConfigureAwait(false);
