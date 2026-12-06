@@ -1,0 +1,45 @@
+using Life.Web.Auth;
+using Life.Web.Items;
+using Life.Web.Security;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace Life.Web.Pages;
+
+public sealed record PlanSection(string Code, string Name, IReadOnlyList<PileItem> Items);
+
+/// <summary>Everything that is not for today: Claude's suggestions first, then the piles.</summary>
+public sealed class PlanModel(PileSorter piles, ItemRepository items, BerlinClock clock) : PageModel
+{
+    private static readonly (string Code, string Name)[] Order =
+        [("now", "Vorschläge für heute"), ("week", "Diese Woche"), ("delegate", "Delegieren"), ("parked", "Geparkt"), ("drop", "Vielleicht streichen")];
+
+    public IReadOnlyList<PlanSection> Sections { get; private set; } = [];
+
+    public string? Error { get; private set; }
+
+    public bool Running { get; private set; }
+
+    private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        var (rows, error, running) = await piles.PlanAsync(UserId, cancellationToken).ConfigureAwait(false);
+        Error = error;
+        Running = running;
+        Sections = [.. Order.Select(o => new PlanSection(o.Code, o.Name, [.. rows.Where(r => r.Pile == o.Code)])).Where(s => s.Items.Count > 0)];
+    }
+
+    public async Task<IActionResult> OnPostTodayAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Plan");
+    }
+
+    public async Task<IActionResult> OnPostSortAsync(CancellationToken cancellationToken)
+    {
+        await piles.AskAgainAsync(UserId, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Plan");
+    }
+}

@@ -4,12 +4,23 @@
     ViewData["Title"] = Model.Item.Label;
     ViewData["Frame"] = false;
 }
-<p class="back"><a href="/">Heute</a></p>
+@if (Model.Item.OnToday || Model.Item.Status == "done")
+{
+    <p class="back"><a href="/">Heute</a></p>
+}
+else
+{
+    <p class="back"><a href="/plan">Plan</a></p>
+}
 <h1>@Model.Item.Label</h1>
 
 @if (Model.CategoryName is not null || Model.DueLine is not null)
 {
     <p class="quiet meta">@string.Join(" · ", new[] { Model.CategoryName, Model.DueLine }.Where(x => x is not null))</p>
+}
+@if (Model.Item.PileReason is not null)
+{
+    <p class="quiet meta">@Model.Item.PileReason</p>
 }
 @if (Model.Item.SortError is not null)
 {
@@ -50,5 +61,15 @@
             <form method="post" asp-page-handler="OnToday"><button>Auf Heute</button></form>
         }
         <form method="post" asp-page-handler="SortAgain"><button>Neu einordnen</button></form>
+        <form method="post" asp-page-handler="Pile" class="move">
+            <label for="pile">Verschieben nach</label>
+            <select id="pile" name="pile">
+                @foreach (var (code, name) in ItemModel.PileChoices)
+                {
+                    <option value="@code" selected="@(code == Model.Item.Pile)">@name</option>
+                }
+            </select>
+            <button>Verschieben</button>
+        </form>
     }
 </div>

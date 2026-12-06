@@ -37,6 +37,7 @@ builder.Services.AddSingleton<TodayRepository>();
 builder.Services.AddSingleton<BerlinClock>();
 builder.Services.AddSingleton<ItemRepository>();
 builder.Services.AddSingleton<ItemSorter>();
+builder.Services.AddSingleton<PileSorter>();
 builder.Services.AddSingleton<ClaudeClient>();
 builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => client.Timeout = TimeSpan.FromSeconds(90));
 builder.Services.AddHostedService<ItemSorterService>();

@@ -1,0 +1,46 @@
+@page
+@model PlanModel
+@{
+    ViewData["Title"] = "Plan";
+    ViewData["Tab"] = "plan";
+}
+<h1>Plan</h1>
+
+@if (Model.Error is not null)
+{
+    <p class="error" role="alert">@Model.Error</p>
+}
+@if (Model.Sections.Count == 0)
+{
+    <p class="quiet empty">@(Model.Running ? "Claude sortiert gerade." : "Hier liegt nichts. Was du festhältst und nicht heute machst, landet hier.")</p>
+}
+@foreach (var group in Model.Sections)
+{
+    <section class="pile">
+        <h2>@group.Name</h2>
+        <ul class="tasks">
+            @foreach (var item in group.Items)
+            {
+                <li>
+                    <a class="task-text" href="/item/@item.Id">
+                        @item.Label
+                        @if (item.Reason is not null)
+                        {
+                            <small>@item.Reason</small>
+                        }
+                    </a>
+                    @if (group.Code == "now")
+                    {
+                        <form method="post" asp-page-handler="Today">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button class="take">Auf Heute</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+<form method="post" asp-page-handler="Sort" class="more">
+    <button>@(Model.Running ? "Claude sortiert gerade" : "Neu sortieren")</button>
+</form>

@@ -85,7 +85,7 @@ public sealed partial class ItemTests(AppFixture app)
         var (userId, _) = await app.SignedInAsync();
         var id = await CaptureAsync(userId, "Etwas festhalten");
         var onToday = await CaptureAsync(userId, "Bleibt auf Heute");
-        Assert.True(await Service<ItemRepository>().TakeOffTodayAsync(userId, id));
+        Assert.True(await Service<ItemRepository>().TakeOffTodayAsync(userId, id, Service<Life.Web.Security.BerlinClock>().Today));
         app.Claude.Answer = _ => new JsonObject
         {
             ["type"] = "malware", ["category"] = "note; drop table items", ["wealth_kind"] = 7, ["title"] = new string('t', 900),

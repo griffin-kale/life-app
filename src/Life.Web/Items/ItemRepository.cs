@@ -25,6 +25,10 @@ public sealed class ItemDetail
 
     public DateOnly? DueOn { get; set; }
 
+    public string? Pile { get; set; }
+
+    public string? PileReason { get; set; }
+
     public string? SortError { get; set; }
 
     /// <summary>What a list shows: the person's own title, else the next step, else Claude's title, else the text.</summary>
@@ -38,7 +42,7 @@ public sealed class ItemRepository(Database database)
         => database.AsUserAsync(userId, (connection, transaction) => connection.QuerySingleOrDefaultAsync<ItemDetail>(new CommandDefinition(
             """
             select id as Id, text as Text, status as Status, on_today as OnToday, category as Category, title as Title, title_locked as TitleLocked,
-              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError
+              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError, pile as Pile, pile_reason as PileReason
             from items where id = @ItemId and user_id = @UserId
             """,
             new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)), cancellationToken);
@@ -61,18 +65,62 @@ public sealed class ItemRepository(Database database)
         => RunAsync(userId, "update items set note = @Value, updated_at = now() where id = @ItemId and user_id = @UserId",
             new { UserId = userId, ItemId = itemId, Value = ItemText.CleanNote(note) }, cancellationToken);
 
-    public Task<bool> TakeOffTodayAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
-        => RunAsync(userId, "update items set on_today = false, today_rank = null, updated_at = now() where id = @ItemId and user_id = @UserId and on_today",
-            new { UserId = userId, ItemId = itemId }, cancellationToken);
+    public Task<bool> TakeOffTodayAsync(Guid userId, Guid itemId, DateOnly today, CancellationToken cancellationToken = default)
+        => MoveToPileAsync(userId, itemId, "week", today, cancellationToken);
 
     /// <summary>Onto Today, at the end. Nothing is pushed away for it.</summary>
-    public Task<bool> PutOnTodayAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
-        => RunAsync(userId,
-            """
-            update items set on_today = true, updated_at = now(),
-              today_rank = (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today and id <> @ItemId)
-            where id = @ItemId and user_id = @UserId and not on_today and status in ('new', 'sorted')
-            """,
+    public Task<bool> PutOnTodayAsync(Guid userId, Guid itemId, DateOnly today, CancellationToken cancellationToken = default)
+        => MoveToPileAsync(userId, itemId, "now", today, cancellationToken);
+
+    /// <summary>
+    /// Moves an item by hand. "now" means onto the person's own list for today. Every move is a correction the sort run learns from;
+    /// taking a move back within two minutes removes the correction instead of teaching the opposite.
+    /// </summary>
+    public Task<bool> MoveToPileAsync(Guid userId, Guid itemId, string pile, DateOnly today, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            if (!PileSorter.Piles.Contains(pile))
+            {
+                return false;
+            }
+
+            var before = await connection.QuerySingleOrDefaultAsync<(string? Pile, bool OnToday, string Status)>(new CommandDefinition(
+                "select pile, on_today, status from items where id = @ItemId and user_id = @UserId for update", new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            var from = before.OnToday ? "now" : before.Pile;
+            if (before.Status is not ("new" or "sorted") || (pile == "now" ? before.OnToday : from == pile && !before.OnToday))
+            {
+                return false;
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                update items set pile = @Pile, manual_day = @Today, manual_pile = @Pile, updated_at = now(),
+                  on_today = (@Pile = 'now'),
+                  today_rank = case when @Pile = 'now' then (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today and id <> @ItemId) end
+                where id = @ItemId and user_id = @UserId
+                """,
+                new { UserId = userId, ItemId = itemId, Pile = pile, Today = today.ToDateTime(TimeOnly.MinValue) }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+            var undone = await connection.ExecuteAsync(new CommandDefinition(
+                """
+                delete from corrections where id = (
+                  select id from corrections where item_id = @ItemId and user_id = @UserId and created_at > now() - interval '2 minutes'
+                    and to_pile is not distinct from @From and from_pile is not distinct from @Pile
+                  order by created_at desc limit 1)
+                """,
+                new { UserId = userId, ItemId = itemId, From = from, Pile = pile }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            if (undone == 0)
+            {
+                await connection.ExecuteAsync(new CommandDefinition("insert into corrections (user_id, item_id, from_pile, to_pile) values (@UserId, @ItemId, @From, @Pile)",
+                    new { UserId = userId, ItemId = itemId, From = from, Pile = pile }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+
+            return true;
+        }, cancellationToken);
+
+    /// <summary>Strikes an item: out of every list, kept in the record.</summary>
+    public Task<bool> ArchiveAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
+        => RunAsync(userId, "update items set status = 'archived', on_today = false, today_rank = null, pile = null, updated_at = now() where id = @ItemId and user_id = @UserId and status in ('new', 'sorted')",
             new { UserId = userId, ItemId = itemId }, cancellationToken);
 
     public Task<bool> ReopenAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)

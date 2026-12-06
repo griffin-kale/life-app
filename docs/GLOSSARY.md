@@ -34,3 +34,9 @@ Every German word of the interface maps to exactly one English name in the code.
 | Nicht heute | TakeOffToday | |
 | Auf Heute | PutOnToday | |
 | geschützter Name | ProtectedName | `person`, `company`, `place`; origin `self`, `manual`, `learned` |
+| Plan | Plan (`/plan`) | |
+| Stapel: Vorschläge für heute, Diese Woche, Delegieren, Geparkt, Vielleicht streichen | Pile | `now`, `week`, `delegate`, `parked`, `drop` |
+| Sortierlauf (neuer Tag, Nachtrag) | PileSorter, SortMode | `day`, `addendum` |
+| Korrektur | Correction | |
+| Streichen | Archive | `archived` |
+| Verschieben | MoveToPile | |

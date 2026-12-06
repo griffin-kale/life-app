@@ -20,6 +20,25 @@ public sealed class BerlinClock(TimeProvider clock)
         }
     }
 
+    /// <summary>A deadline relative to today, so no date goes to Claude: "heute", "morgen", "in 3 Tagen", "2 Tage überfällig".</summary>
+    public string Relative(DateOnly? due)
+    {
+        if (due is not { } date)
+        {
+            return "-";
+        }
+
+        var days = date.DayNumber - Today.DayNumber;
+        return days switch
+        {
+            0 => "heute",
+            1 => "morgen",
+            > 1 => string.Create(CultureInfo.InvariantCulture, $"in {days} Tagen"),
+            -1 => "gestern überfällig",
+            _ => string.Create(CultureInfo.InvariantCulture, $"{-days} Tage überfällig"),
+        };
+    }
+
     /// <summary>For the page title, e.g. "Freitag, 4. Dezember".</summary>
     public string TodayLine => Today.ToString("dddd, d. MMMM", German);
 }

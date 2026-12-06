@@ -42,8 +42,8 @@ public sealed class TodayRepository(Database database)
 
         await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
             """
-            insert into items (user_id, text, on_today, today_rank)
-            values (@UserId, @Text, true,
+            insert into items (user_id, text, on_today, pile, category, today_rank)
+            values (@UserId, @Text, true, 'now', 'task',
               (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today))
             """,
             new { UserId = userId, Text = clean }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);

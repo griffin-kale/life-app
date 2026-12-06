@@ -104,3 +104,12 @@ button:disabled { opacity: 0.6; }
 .more { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 2rem; }
 .more form { margin: 0; }
 .more button { min-height: 44px; color: var(--quiet); font-size: 1rem; }
+
+h2 { margin: 2rem 0 0.25rem; font-size: 1rem; font-weight: 400; color: var(--quiet); }
+.pile:first-of-type h2 { margin-top: 0; }
+.pile .tasks li { padding-left: 0.6rem; justify-content: space-between; }
+.task-text small { display: block; color: var(--quiet); font-size: 0.875rem; }
+.take { min-height: 44px; padding: 0 0.25rem; color: var(--accent); font-size: 1rem; white-space: nowrap; }
+.move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; width: 100%; margin-top: 0.75rem; }
+.move label { color: var(--quiet); font-size: 1rem; }
+.move select { font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 0; border-radius: 0.75rem; min-height: 44px; padding: 0 0.75rem; }

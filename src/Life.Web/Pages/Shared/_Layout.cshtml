@@ -15,8 +15,8 @@
     {
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">
-                <a href="/" aria-current="page">Heute</a>
-                <span>Plan</span>
+                <a href="/" aria-current="@(ViewData["Tab"] as string == "plan" ? null : "page")">Heute</a>
+                <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
                 <span>Leben</span>
             </div>
             <a class="round" href="/capture" aria-label="Festhalten">

@@ -11,7 +11,7 @@ namespace Life.Web.Items;
 /// Lets Claude sort a captured item. Claude's answer is unsafe input: every value is checked against a fixed list
 /// or cut to length before it is stored. Errors stay with the item as our own sentence, the item itself is kept.
 /// </summary>
-public sealed class ItemSorter(Database database, ClaudeClient claude, BerlinClock clock, TimeProvider time)
+public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorter piles, BerlinClock clock, TimeProvider time)
 {
     public const int MaxAttempts = 3;
 
@@ -113,6 +113,12 @@ public sealed class ItemSorter(Database database, ClaudeClient claude, BerlinClo
 
             return changed;
         }, cancellationToken).ConfigureAwait(false);
+
+        // Something to do? Then it goes straight onto the piles.
+        if (ActiveCategories.Contains(category))
+        {
+            await piles.RequestAsync(userId, SortMode.Addendum, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The prompt names only the weekday, never a date. A deadline comes back as days from today.</summary>
@@ -151,7 +157,7 @@ public sealed class ItemSorter(Database database, ClaudeClient claude, BerlinClo
 }
 
 /// <summary>Sorts waiting items in the background. Survives restarts, because the queue is the database.</summary>
-public sealed class ItemSorterService(ItemSorter sorter, IConfiguration configuration, ILogger<ItemSorterService> logger) : BackgroundService
+public sealed class ItemSorterService(ItemSorter sorter, PileSorter piles, IConfiguration configuration, ILogger<ItemSorterService> logger) : BackgroundService
 {
     private static readonly Action<ILogger, string, Exception?> LogFailure =
         LoggerMessage.Define<string>(LogLevel.Warning, new EventId(2, "SorterFailed"), "Sorter round failed: {Kind}");
@@ -171,6 +177,11 @@ public sealed class ItemSorterService(ItemSorter sorter, IConfiguration configur
                 foreach (var (id, userId) in await sorter.WaitingAsync(stoppingToken).ConfigureAwait(false))
                 {
                     await sorter.SortAsync(userId, id, stoppingToken).ConfigureAwait(false);
+                }
+
+                foreach (var userId in await piles.WaitingAsync(stoppingToken).ConfigureAwait(false))
+                {
+                    await piles.RunRequestedAsync(userId, stoppingToken).ConfigureAwait(false);
                 }
             }
 #pragma warning disable CA1031 // One failed round must not end the service. Only the kind of error is logged, never content.

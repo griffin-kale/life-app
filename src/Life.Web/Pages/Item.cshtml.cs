@@ -22,6 +22,9 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Berli
 
     public string? CategoryName => Item.Category is not null && CategoryNames.TryGetValue(Item.Category, out var name) ? name : null;
 
+    public static IReadOnlyList<(string Code, string Name)> PileChoices { get; } =
+        [("week", "Diese Woche"), ("delegate", "Delegieren"), ("parked", "Geparkt"), ("drop", "Vielleicht streichen"), ("archived", "Streichen")];
+
     public string? DueLine
     {
         get
@@ -96,14 +99,26 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Berli
 
     public async Task<IActionResult> OnPostOffTodayAsync(Guid id, CancellationToken cancellationToken)
     {
-        await items.TakeOffTodayAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        await items.TakeOffTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
         return RedirectToPage("/Index");
     }
 
     public async Task<IActionResult> OnPostOnTodayAsync(Guid id, CancellationToken cancellationToken)
     {
-        await items.PutOnTodayAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+        await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
         return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostPileAsync(Guid id, [FromForm] string? pile, CancellationToken cancellationToken)
+    {
+        if (pile == "archived")
+        {
+            await items.ArchiveAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+            return RedirectToPage("/Plan");
+        }
+
+        await items.MoveToPileAsync(UserId, id, pile ?? "", clock.Today, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Item", new { id });
     }
 
     public async Task<IActionResult> OnPostSortAgainAsync(Guid id, CancellationToken cancellationToken)
