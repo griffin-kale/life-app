@@ -11,7 +11,7 @@ namespace Life.Web.Items;
 /// Lets Claude sort a captured item. Claude's answer is unsafe input: every value is checked against a fixed list
 /// or cut to length before it is stored. Errors stay with the item as our own sentence, the item itself is kept.
 /// </summary>
-public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorter piles, BerlinClock clock, TimeProvider time)
+public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorter piles, Life.Web.Compass.CompassRepository compass, BerlinClock clock, TimeProvider time)
 {
     public const int MaxAttempts = 3;
 
@@ -42,7 +42,7 @@ public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorte
         JsonObject answer;
         try
         {
-            answer = await claude.AskJsonAsync(userId, Prompt(item.Text, projects), ClaudeModel.Fast, 1500, cancellationToken).ConfigureAwait(false);
+            answer = await claude.AskJsonAsync(userId, Prompt(item.Text, projects, await compass.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false)), ClaudeModel.Fast, 1500, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (error is ClaudeUnavailableException or HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
@@ -129,7 +129,7 @@ public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorte
     }
 
     /// <summary>The prompt names only the weekday, never a date. A deadline comes back as days from today.</summary>
-    private string Prompt(string text, List<(Guid Id, string Name, string NextStep)> projects)
+    private string Prompt(string text, List<(Guid Id, string Name, string NextStep)> projects, IReadOnlyList<string> context)
     {
         var weekday = clock.Today.ToString("dddd", CultureInfo.GetCultureInfo("de-DE"));
         return string.Join("\n\n",
@@ -138,6 +138,7 @@ public sealed class ItemSorter(Database database, ClaudeClient claude, PileSorte
             "category: \"bottleneck\" (verkleinert direkt den aktuellen Engpass), \"decision\" (größere Frage zum Abwägen), \"task\" (konkret, in einer Sitzung erledigt), \"project\" (mehrere Schritte), \"private\" (Familie, Gesundheit, Freizeit), \"note\" (nur festhalten), \"idea\" (spannend, aber nicht jetzt), \"knowledge\" (Zitat, Video, Buch oder Artikel zum Lernen). Sei streng mit \"bottleneck\".",
             "wealth_kind nach Sahil Bloom: \"time\", \"social\", \"mental\", \"body\" oder \"money\".",
             "Heute ist " + weekday + ".",
+            "Was gerade zählt (vom Menschen selbst):\n" + (context.Count > 0 ? string.Join("\n", context) : "nicht angegeben"),
             projects.Count == 0 ? "Aktive Projekte: keine." : "Aktive Projekte des Menschen:\n" + string.Join("\n", projects.Select((p, i) => string.Create(CultureInfo.InvariantCulture, $"{i + 1}. {p.Name}{(p.NextStep.Length > 0 ? $" (nächster Schritt: {p.NextStep})" : "")}"))),
             "Eintrag (oft diktiert, kann Füllwörter und Fehler enthalten):\n" + text,
             "Antworte nur mit JSON: {\"type\": string, \"category\": string, \"wealth_kind\": string, \"title\": string (höchstens 8 Wörter), \"clean_text\": string (der Eintrag in sauberem Deutsch: Füllwörter und Versprecher raus, Sinn und Ton bleiben, Links unverändert), \"next_step\": string (konkreter nächster Schritt mit Verb am Anfang, höchstens 12 Wörter; leer bei note, idea und knowledge), \"reason\": string (höchstens 10 Wörter), \"core_idea\": string (bei knowledge: die Kernidee in 1 bis 2 Sätzen, sonst leer), \"question\": string (bei knowledge: eine Frage, wie der Mensch das anwendet, sonst leer), \"leverage\": Zahl 0 bis 3 (Wirkung auf den Engpass, 3 = direkt; streng), \"effort_minutes\": 15, 60 oder 240 (bei note, idea und knowledge 0), \"due_in_days\": Zahl der Tage bis zur Frist ab heute (nur wenn der Eintrag eine Frist nennt oder klar macht, sonst null), \"project\": Nummer des aktiven Projekts, zu dem die Aufgabe klar gehört, sonst 0 (bei idea, note und knowledge immer 0), \"names\": [{\"name\": string, \"kind\": \"person\"|\"company\"|\"place\"}] (Eigennamen von Menschen, Firmen und Orten, die im Eintrag im Klartext stehen; Platzhalter in eckigen Klammern nicht aufnehmen; sonst leer)}");

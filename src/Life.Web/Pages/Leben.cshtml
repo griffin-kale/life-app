@@ -1,0 +1,46 @@
+@page "/leben"
+@model LebenModel
+@using Life.Web.Compass
+@{
+    ViewData["Title"] = "Leben";
+    ViewData["Tab"] = "life";
+}
+<h1>Leben</h1>
+
+@if (Model.Due is not null)
+{
+    <p class="links"><a class="running" href="/onboarding">@(Model.Due == "new" ? "Life einrichten" : "Lebenslinie prüfen")</a></p>
+}
+
+<section class="pile">
+    <h2>Lebenslinie</h2>
+    <ul class="tasks">
+        @foreach (var entry in Model.Lifeline)
+        {
+            <li>
+                <a class="task-text" href="/lifeline/@entry.Level.Code">
+                    <small>@entry.Level.Name</small>
+                    @(entry.Goal.Length > 0 ? entry.Goal : "Noch offen")
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+<section class="pile">
+    <h2>Was gerade zählt</h2>
+    <ul class="tasks">
+        <li>
+            <a class="task-text" href="/compass">
+                <small>Engpass</small>
+                @(Model.State.BottleneckArea is null ? "Noch offen" : CompassRules.BottleneckLine(Model.State.BottleneckArea, Model.State.BottleneckText))
+            </a>
+        </li>
+        <li>
+            <a class="task-text" href="/projects">
+                <small>Projekte</small>
+                @(Model.ActiveProjects.Count == 0 ? "Noch keins aktiv" : string.Join(", ", Model.ActiveProjects))
+            </a>
+        </li>
+    </ul>
+</section>

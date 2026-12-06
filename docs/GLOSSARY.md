@@ -48,3 +48,10 @@ Every German word of the interface maps to exactly one English name in the code.
 | Fokus | Focus (`/focus`) | |
 | Stoppuhr | FocusBlock, stopwatch | |
 | Pause, Weiter, Stopp | PauseAsync, StopAsync | |
+| Leben | Leben page (`/leben`) | |
+| Lebenslinie: 20 Jahre, 5 Jahre, Dieses Jahr, Saison, Woche | Lifeline, LifelineLevel | `twenty`, `five`, `year`, `season`, `week` |
+| Standort (Lebensbereiche einschätzen) | AreaRating | values 2, 4, 6, 8, 10 |
+| Engpass | Bottleneck | area code plus sentence |
+| Was gerade zählt | ContextLines | |
+| Life einrichten | Onboarding (`/onboarding`) | |
+| Vorschlag von Claude | Suggestion | |

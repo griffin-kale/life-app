@@ -1,5 +1,6 @@
 using Life.Web.Auth;
 using Life.Web.Claude;
+using Life.Web.Compass;
 using Life.Web.Configuration;
 using Life.Web.Data;
 using Life.Web.Items;
@@ -41,6 +42,7 @@ builder.Services.AddSingleton<ItemSorter>();
 builder.Services.AddSingleton<PileSorter>();
 builder.Services.AddSingleton<ProjectRepository>();
 builder.Services.AddSingleton<FocusRepository>();
+builder.Services.AddSingleton<CompassRepository>();
 builder.Services.AddSingleton<ClaudeClient>();
 builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => client.Timeout = TimeSpan.FromSeconds(90));
 builder.Services.AddHostedService<ItemSorterService>();

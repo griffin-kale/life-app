@@ -50,7 +50,7 @@ public sealed partial class TodayTests(AppFixture app)
 
         html = await client.GetStringAsync("/");
         Assert.Contains("<summary>1 erledigt</summary>", html, StringComparison.Ordinal);
-        Assert.Contains("Noch nichts für heute.", html, StringComparison.Ordinal);
+        Assert.Contains("Life einrichten", html, StringComparison.Ordinal);
     }
 
     [Fact]

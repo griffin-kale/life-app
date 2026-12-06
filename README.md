@@ -29,6 +29,9 @@ dotnet list package --vulnerable --include-transitive
 - Piles and the sort run: Claude puts open items on piles (week, delegate, parked, maybe drop) and suggests at most three for today. The person's own list for today is never moved, ranked or merged. Moves by hand are corrections the run learns from
 - Projects: at most three active per person, held by the app and by a database trigger. A fourth starts parked and comes in by swapping. Hours per week as the goal, next step, progress
 - Focus: a stopwatch per task on its own, almost black screen. One runs at a time, pauses do not count, the time counts for the task's project. `wwwroot/js/stopwatch.js` only lets the display tick
+- Lifeline: five levels from twenty years down to the week, one question per screen. Claude suggests a level only from the levels above; a suggestion counts when the person saves it
+- Compass: five areas of life to tap (stay in Life, never go to Claude) and the one bottleneck. Bottleneck and the goals of year, season and week feed both sorters as "Was gerade zählt"
+- Leben page and onboarding by tapping steps, once and then yearly
 - Plan page: suggestions for today with "Auf Heute", then the piles
 - Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 

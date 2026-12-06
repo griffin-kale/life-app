@@ -15,9 +15,9 @@
     {
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">
-                <a href="/" aria-current="@(ViewData["Tab"] as string == "plan" ? null : "page")">Heute</a>
+                <a href="/" aria-current="@(ViewData["Tab"] is null ? "page" : null)">Heute</a>
                 <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
-                <span>Leben</span>
+                <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life" ? "page" : null)">Leben</a>
             </div>
             <a class="round" href="/capture" aria-label="Festhalten">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>

@@ -1,0 +1,34 @@
+@page "/lifeline/{level}"
+@model LifelineModel
+@{
+    ViewData["Title"] = Model.Entry.Level.Name;
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : "Leben")</a></p>
+<p class="quiet meta step">@Model.Entry.Level.Name</p>
+<h1>@Model.Entry.Level.Question</h1>
+
+<form method="post" asp-page-handler="Save" asp-route-from="@Model.From" class="capture">
+    <label for="goal">@Model.Entry.Level.Help</label>
+    <textarea id="goal" name="goal" rows="4" maxlength="300">@(Model.Suggestion ?? Model.Entry.Goal)</textarea>
+    @if (Model.Suggestion is not null)
+    {
+        <p class="quiet">Das ist ein Vorschlag von Claude. Er gilt erst, wenn du speicherst.</p>
+    }
+    @if (Model.NoSuggestion)
+    {
+        <p class="quiet" role="status">Dafür gibt es gerade keinen Vorschlag. Füll zuerst die Stufe darüber aus.</p>
+    }
+    <label for="work">Was trägt deine Arbeit dazu bei? Wenn du magst.</label>
+    <input id="work" name="work" type="text" maxlength="200" value="@Model.Entry.Work" />
+    <div class="actions">
+        <span></span>
+        <button class="primary">Speichern</button>
+    </div>
+</form>
+@if (Model.CanSuggest)
+{
+    <form method="post" asp-page-handler="Suggest" asp-route-from="@Model.From" class="more">
+        <button>Vorschlag von Claude</button>
+    </form>
+}

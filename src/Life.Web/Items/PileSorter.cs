@@ -31,7 +31,7 @@ public enum SortMode
 /// The sort run. Claude puts open items on piles and suggests at most three for today.
 /// Today's own list belongs to the person: the run never moves, ranks or merges what stands there.
 /// </summary>
-public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClock clock, TimeProvider time)
+public sealed class PileSorter(Database database, ClaudeClient claude, Life.Web.Compass.CompassRepository compass, BerlinClock clock, TimeProvider time)
 {
     public const int MaxSuggestions = 3;
 
@@ -157,7 +157,8 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
             return;
         }
 
-        var answer = await claude.AskJsonAsync(userId, Prompt(items, corrections, projects, mode, today), ClaudeModel.Standard, 4000, cancellationToken).ConfigureAwait(false);
+        var context = await compass.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false);
+        var answer = await claude.AskJsonAsync(userId, Prompt(items, corrections, projects, context, mode, today), ClaudeModel.Standard, 4000, cancellationToken).ConfigureAwait(false);
 
         // Claude's answer is unsafe input: only known numbers and known piles count.
         var plan = new Dictionary<int, (string Pile, int Rank, string? Reason)>();
@@ -249,7 +250,7 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
     }
 
     /// <summary>The prompt names only the weekday. Deadlines are relative, ages are days.</summary>
-    private string Prompt(List<OpenItem> items, List<(string? FromPile, string ToPile, string Label)> corrections, List<(string Name, decimal Hours, string NextStep, int Minutes)> projects, SortMode mode, DateOnly today)
+    private string Prompt(List<OpenItem> items, List<(string? FromPile, string ToPile, string Label)> corrections, List<(string Name, decimal Hours, string NextStep, int Minutes)> projects, IReadOnlyList<string> context, SortMode mode, DateOnly today)
     {
         var lines = items.Select((item, n) =>
         {
@@ -280,9 +281,10 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
                 "7. \"reason\": höchstens 10 Wörter, konkret mit Hebel, Frist oder Aufwand. Kein Lob, keine Floskel.",
                 "8. Rang 1 in \"now\" ist die eine Sache des Tages: die eine Sache, durch die alles andere leichter oder unnötig wird."),
         };
+        parts.Insert(3, "Was gerade zählt (vom Menschen selbst):\n" + (context.Count > 0 ? string.Join("\n", context) : "nicht angegeben"));
         if (projects.Count > 0)
         {
-            parts.Insert(3, "Aktive Projekte des Menschen (höchstens drei, Ziel in Stunden pro Woche; was darauf einzahlt, kommt vor allem anderen):\n" + string.Join("\n", projects.Select(p =>
+            parts.Insert(4, "Aktive Projekte des Menschen (höchstens drei, Ziel in Stunden pro Woche; was darauf einzahlt, kommt vor allem anderen):\n" + string.Join("\n", projects.Select(p =>
                 string.Create(CultureInfo.InvariantCulture, $"- {p.Name}: {Math.Round(p.Minutes / 6.0) / 10} von {p.Hours} Stunden diese Woche{(p.NextStep.Length > 0 ? $" | nächster Schritt: {p.NextStep}" : "")}"))));
         }
 

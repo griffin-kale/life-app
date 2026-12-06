@@ -7,7 +7,14 @@
 
 @if (Model.Open.Count == 0)
 {
-    <p class="quiet empty">Noch nichts für heute.</p>
+    @if (Model.NeedsOnboarding)
+    {
+        <p class="empty"><a class="running" href="/onboarding">Life einrichten</a></p>
+    }
+    else
+    {
+        <p class="quiet empty">Noch nichts für heute.</p>
+    }
 }
 else
 {
