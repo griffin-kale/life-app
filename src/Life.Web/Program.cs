@@ -4,6 +4,7 @@ using Life.Web.Configuration;
 using Life.Web.Data;
 using Life.Web.Items;
 using Life.Web.Security;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,7 +56,26 @@ builder.Services.AddAntiforgery(options =>
 });
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
+// Caddy ends TLS and talks plain HTTP to the app. Only its network may say that the request came in over HTTPS.
+var proxyNetwork = builder.Configuration["Life:ProxyNetwork"];
+if (!string.IsNullOrWhiteSpace(proxyNetwork))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor;
+        options.ForwardLimit = 1;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(proxyNetwork));
+    });
+}
+
 var app = builder.Build();
+
+if (!string.IsNullOrWhiteSpace(proxyNetwork))
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler("/error");

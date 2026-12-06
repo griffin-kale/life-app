@@ -34,6 +34,19 @@ public sealed class SecurityTests(AppFixture app)
     }
 
     [Fact]
+    public async Task A_forwarded_https_header_from_an_unknown_sender_is_not_believed()
+    {
+        // No proxy network is configured here, so nobody may claim the request came in over HTTPS.
+        var client = app.Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost"), AllowAutoRedirect = false });
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/login");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+        var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        Assert.DoesNotContain("antiforgery", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Everything_that_is_not_a_page_gets_default_src_none()
     {
         var client = app.CreateClient();

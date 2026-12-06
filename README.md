@@ -33,13 +33,14 @@ dotnet list package --vulnerable --include-transitive
 - `Life:Domain` (configuration, not secret): the host name, also the passkey relying party, e.g. `life.example`
 - Secret files in `/run/secrets` (or `Life:SecretsDirectory`), each at least 32 characters, generated on the server:
   `db_app_connection`, `enrollment_code`, for the migrator `db_owner_connection`; entered by hand: `anthropic_api_key`
+- `Life:ProxyNetwork` (e.g. the Docker network of Caddy): only this network may say that a request came in over HTTPS. Without it the app answers only to direct HTTPS
 - `Life:Sorter=off` stops the background sorter, `Claude:ModelFast`, `Claude:Model`, `Claude:ModelDeep` name the models
 
 ## What is missing
 
 Everything else of Life 0.40: reading links and videos of an item, piles and the daily sort run, repeating items, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
 
-Not checked yet: the pages and `wwwroot/js/passkey.js` in a real browser. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
+Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
 
 ## Deviations from the EB standard
 
