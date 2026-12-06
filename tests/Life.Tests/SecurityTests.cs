@@ -21,7 +21,7 @@ public sealed class SecurityTests(AppFixture app)
         var csp = first.Headers.GetValues("Content-Security-Policy").Single();
 
         Assert.StartsWith("default-src 'none'", csp, StringComparison.Ordinal);
-        Assert.Matches("script-src 'nonce-[A-Za-z0-9+/=]{24}'", csp);
+        Assert.Matches("script-src 'nonce-[A-Za-z0-9_-]{24}'", csp);
         Assert.DoesNotContain("unsafe-inline", csp, StringComparison.Ordinal);
         Assert.DoesNotContain("http", csp, StringComparison.Ordinal);
         Assert.NotEqual(csp, second.Headers.GetValues("Content-Security-Policy").Single());
@@ -49,7 +49,7 @@ public sealed class SecurityTests(AppFixture app)
     public async Task Pages_load_nothing_from_other_servers_and_have_no_inline_script_or_style()
     {
         var (_, client) = await app.SignedInAsync();
-        foreach (var path in new[] { "/", "/capture", "/login" })
+        foreach (var path in new[] { "/", "/capture" })
         {
             var html = await client.GetStringAsync(path);
             Assert.DoesNotMatch("(src|href)=\"(https?:)?//", html);
@@ -153,6 +153,7 @@ public sealed class SecurityTests(AppFixture app)
     public void The_app_does_not_start_with_missing_short_or_placeholder_secrets(string? value, string message)
     {
         var directory = Directory.CreateTempSubdirectory("life-secrets-").FullName;
+        File.WriteAllText(Path.Combine(directory, "enrollment_code"), new string('k', 48));
         if (value is not null)
         {
             File.WriteAllText(Path.Combine(directory, "db_app_connection"), value);

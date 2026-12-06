@@ -25,6 +25,9 @@ public sealed class TestClock : TimeProvider
 /// </summary>
 public sealed class AppFixture : IAsyncLifetime
 {
+    // The app role is shared by all test databases of one run, so its password is drawn once per run.
+    private static readonly string appPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+    private static readonly SemaphoreSlim roleGate = new(1, 1);
     private readonly string suffix = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
     private string secretsDirectory = "";
 
@@ -33,6 +36,8 @@ public sealed class AppFixture : IAsyncLifetime
     public string OwnerConnection { get; private set; } = "";
 
     public string AppConnection { get; private set; } = "";
+
+    public string EnrollmentCode { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
 
     public TestClock Clock { get; } = new();
 
@@ -59,10 +64,11 @@ public sealed class AppFixture : IAsyncLifetime
         var database = $"life_test_{suffix}";
         var ownerRole = $"life_owner_{suffix}";
         var ownerPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
-        var appPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
 
-        await using (var admin = new NpgsqlConnection(AdminConnection))
+        await roleGate.WaitAsync();
+        try
         {
+            await using var admin = new NpgsqlConnection(AdminConnection);
             await admin.OpenAsync();
             // Identifiers and passwords are quoted by PostgreSQL itself (format %I / %L), never glued together here.
             await RunFormattedAsync(admin, "select format('create role %I login password %L', @A, @B)", ownerRole, ownerPassword);
@@ -71,6 +77,10 @@ public sealed class AppFixture : IAsyncLifetime
                 ? "select format('alter role %I login password %L', @A, @B)"
                 : "select format('create role %I login password %L', @A, @B)", "life_app", appPassword);
             await RunFormattedAsync(admin, "select format('create database %I owner %I', @A, @B)", database, ownerRole);
+        }
+        finally
+        {
+            roleGate.Release();
         }
 
         var host = new NpgsqlConnectionStringBuilder(AdminConnection);
@@ -81,10 +91,12 @@ public sealed class AppFixture : IAsyncLifetime
 
         secretsDirectory = Directory.CreateTempSubdirectory("life-secrets-").FullName;
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "db_app_connection"), AppConnection);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "enrollment_code"), EnrollmentCode);
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseSetting("Life:SecretsDirectory", secretsDirectory);
+            host.UseSetting("Life:Domain", "localhost");
             host.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
         });
     }
@@ -116,6 +128,9 @@ public sealed class AppFixture : IAsyncLifetime
         await admin.ExecuteAsync(statement!);
     }
 }
+
+[CollectionDefinition("passkeys")]
+public sealed class PasskeyGroup : ICollectionFixture<AppFixture>;
 
 [CollectionDefinition("app")]
 public sealed class AppGroup : ICollectionFixture<AppFixture>;

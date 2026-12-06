@@ -1,0 +1,192 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Dapper;
+using Life.Web.Configuration;
+using Life.Web.Data;
+using Life.Web.Security;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Identity;
+
+namespace Life.Web.Auth;
+
+/// <summary>Where the app lives. The origin is fixed in configuration, never taken from the request.</summary>
+public sealed record SiteAddress(string Domain)
+{
+    public string Origin => "https://" + Domain;
+}
+
+/// <summary>
+/// The four JSON endpoints passkeys need. Each checks origin, content type, size and CSRF token first.
+/// Answers never say why something was refused.
+/// </summary>
+public static class PasskeyEndpoints
+{
+    private const int MaxBodyBytes = 16 * 1024;
+
+    public static void MapPasskeyEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/setup/options", SetupOptionsAsync);
+        app.MapPost("/setup/finish", SetupFinishAsync);
+        app.MapPost("/login/options", LoginOptionsAsync);
+        app.MapPost("/login/finish", LoginFinishAsync);
+    }
+
+    private static async Task<IResult> SetupOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, SecretFiles secrets, RateLimiter limiter,
+        SetupState setup, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies)
+    {
+        var body = await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false);
+        if (body is null)
+        {
+            return Results.BadRequest();
+        }
+
+        if (!await limiter.AllowAsync("setup", 5, TimeSpan.FromMinutes(15), context.RequestAborted).ConfigureAwait(false))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
+        if (await setup.IsClaimedAsync(context.RequestAborted).ConfigureAwait(false))
+        {
+            return Results.NotFound();
+        }
+
+        string? code;
+        string? displayName;
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            code = json.RootElement.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+            displayName = json.RootElement.TryGetProperty("displayName", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()?.Trim() : null;
+        }
+        catch (JsonException)
+        {
+            return Results.BadRequest();
+        }
+
+        var codeMatches = CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? "")), SHA256.HashData(Encoding.UTF8.GetBytes(secrets.EnrollmentCode)));
+        if (!codeMatches || string.IsNullOrEmpty(displayName) || displayName.Length > 80)
+        {
+            return Results.BadRequest();
+        }
+
+        var userId = Guid.NewGuid();
+        var options = await passkeys.MakeCreationOptionsAsync(new PasskeyUserEntity { Id = userId.ToString("D"), Name = displayName, DisplayName = displayName }, context).ConfigureAwait(false);
+        var cookie = await ceremonies.BeginAsync(new Ceremony("create", options.AttestationState ?? "", userId, displayName), context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Append(CeremonyStore.CookieName, cookie, CeremonyCookie);
+        return Results.Text(options.CreationOptionsJson, "application/json");
+    }
+
+    private static async Task<IResult> SetupFinishAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys,
+        CeremonyStore ceremonies, Database database, SessionStore sessions, TimeProvider clock)
+    {
+        var body = await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false);
+        var ceremony = body is null ? null : await ceremonies.TakeAsync(context.Request.Cookies[CeremonyStore.CookieName], "create", context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Delete(CeremonyStore.CookieName, CeremonyCookie);
+        if (body is null || ceremony?.PendingUserId is not { } userId || ceremony.PendingDisplayName is not { } displayName)
+        {
+            return Results.BadRequest();
+        }
+
+        var attestation = await passkeys.PerformAttestationAsync(new PasskeyAttestationContext { HttpContext = context, CredentialJson = body, AttestationState = ceremony.State }).ConfigureAwait(false);
+        if (!attestation.Succeeded || !attestation.Passkey.IsUserVerified)
+        {
+            return Results.BadRequest();
+        }
+
+        // Claiming the setup, the person and the passkey happen in one transaction. Only the first wins.
+        var created = await database.AsUserAsync(userId, async (connection, transaction) =>
+        {
+            var claimed = await connection.ExecuteAsync(new CommandDefinition("update setup_state set claimed_at = @Now where claimed_at is null",
+                new { Now = clock.GetUtcNow() }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
+            if (claimed != 1)
+            {
+                return false;
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition("insert into users (id, display_name) values (@Id, @DisplayName)",
+                new { Id = userId, DisplayName = displayName }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
+            await PasskeyStore.SaveAsync(connection, transaction, userId, attestation.Passkey, context.RequestAborted).ConfigureAwait(false);
+            return true;
+        }, context.RequestAborted).ConfigureAwait(false);
+        if (!created)
+        {
+            return Results.NotFound();
+        }
+
+        var token = await sessions.StartAsync(userId, context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Append(SessionStore.CookieName, token, SessionStore.CookieOptions);
+        return Results.Json(new { ok = true });
+    }
+
+    private static async Task<IResult> LoginOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies)
+    {
+        if (await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false) is null)
+        {
+            return Results.BadRequest();
+        }
+
+        var options = await passkeys.MakeRequestOptionsAsync(null, context).ConfigureAwait(false);
+        var cookie = await ceremonies.BeginAsync(new Ceremony("get", options.AssertionState ?? "", null, null), context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Append(CeremonyStore.CookieName, cookie, CeremonyCookie);
+        return Results.Text(options.RequestOptionsJson, "application/json");
+    }
+
+    private static async Task<IResult> LoginFinishAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys,
+        CeremonyStore ceremonies, PasskeyStore store, SessionStore sessions)
+    {
+        var body = await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false);
+        var ceremony = body is null ? null : await ceremonies.TakeAsync(context.Request.Cookies[CeremonyStore.CookieName], "get", context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Delete(CeremonyStore.CookieName, CeremonyCookie);
+        if (body is null || ceremony is null)
+        {
+            return Results.BadRequest();
+        }
+
+        var assertion = await passkeys.PerformAssertionAsync(new PasskeyAssertionContext { HttpContext = context, CredentialJson = body, AssertionState = ceremony.State }).ConfigureAwait(false);
+        if (!assertion.Succeeded || !assertion.Passkey.IsUserVerified)
+        {
+            return Results.BadRequest();
+        }
+
+        await store.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey, context.RequestAborted).ConfigureAwait(false);
+        var token = await sessions.StartAsync(assertion.User.Id, context.RequestAborted).ConfigureAwait(false);
+        context.Response.Cookies.Append(SessionStore.CookieName, token, SessionStore.CookieOptions);
+        return Results.Json(new { ok = true });
+    }
+
+    private static CookieOptions CeremonyCookie => new() { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = CeremonyStore.Lifetime, IsEssential = true };
+
+    /// <summary>Returns the body only when origin, content type, size and CSRF token are right. Otherwise null.</summary>
+    private static async Task<string?> ReadGuardedAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site)
+    {
+        var request = context.Request;
+        if (!string.Equals(request.Headers.Origin.ToString(), site.Origin, StringComparison.Ordinal)
+            || request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) != true
+            || request.ContentLength is null or > MaxBodyBytes)
+        {
+            return null;
+        }
+
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context).ConfigureAwait(false);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return null;
+        }
+
+        var buffer = new byte[(int)request.ContentLength.Value];
+        await request.Body.ReadExactlyAsync(buffer, context.RequestAborted).ConfigureAwait(false);
+        return Encoding.UTF8.GetString(buffer);
+    }
+}
+
+/// <summary>Whether the first person has been enrolled.</summary>
+public sealed class SetupState(Database database)
+{
+    public Task<bool> IsClaimedAsync(CancellationToken cancellationToken = default)
+        => database.InContextAsync([(DbContextKey.Setup, "read")], (connection, transaction) => connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "select claimed_at is not null from setup_state", transaction: transaction, cancellationToken: cancellationToken)), cancellationToken);
+}

@@ -9,11 +9,18 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString) => AppConnectionString = appConnectionString;
+    private SecretFiles(string appConnectionString, string enrollmentCode)
+    {
+        AppConnectionString = appConnectionString;
+        EnrollmentCode = enrollmentCode;
+    }
 
     public string AppConnectionString { get; }
 
-    public static SecretFiles Load(string directory) => new(Read(directory, "db_app_connection"));
+    /// <summary>Generated on the server. Lets the first person enrol once, then never again.</summary>
+    public string EnrollmentCode { get; }
+
+    public static SecretFiles Load(string directory) => new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"));
 
     private static string Read(string directory, string name)
     {

@@ -58,6 +58,21 @@ public sealed class SessionStore(Database database, TimeProvider clock)
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task EndAsync(string? token, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(token) || token.Length != 43)
+        {
+            return;
+        }
+
+        var hash = Hash(token);
+        await database.AsSessionAsync(Convert.ToHexStringLower(hash), (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+            "delete from sessions where token_hash = @TokenHash", new { TokenHash = hash }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Cookie per standard: __Host- prefix, Secure, HttpOnly, SameSite=Strict, Path=/, no domain.</summary>
+    public static CookieOptions CookieOptions => new() { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TotalLimit, IsEssential = true };
+
     private static byte[] Hash(string token) => SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(token));
 
     private sealed record SessionRow(Guid UserId, DateTime CreatedAt, DateTime LastSeenAt);

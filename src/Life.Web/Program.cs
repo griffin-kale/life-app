@@ -2,11 +2,32 @@ using Life.Web.Auth;
 using Life.Web.Configuration;
 using Life.Web.Data;
 using Life.Web.Security;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(SecretFiles.Load(builder.Configuration["Life:SecretsDirectory"] ?? "/run/secrets"));
+var domain = builder.Configuration["Life:Domain"];
+if (string.IsNullOrWhiteSpace(domain))
+{
+    throw new InvalidOperationException("Missing setting: Life:Domain");
+}
+
+builder.Services.AddSingleton(new SiteAddress(domain));
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CeremonyStore>();
+builder.Services.AddSingleton<RateLimiter>();
+builder.Services.AddSingleton<SetupState>();
+builder.Services.AddSingleton<PasskeyStore>();
+builder.Services.AddSingleton<IUserStore<LifeUser>>(services => services.GetRequiredService<PasskeyStore>());
+builder.Services.AddIdentityCore<LifeUser>();
+builder.Services.AddScoped<IPasskeyHandler<LifeUser>, PasskeyHandler<LifeUser>>();
+builder.Services.Configure<IdentityPasskeyOptions>(options =>
+{
+    options.ServerDomain = domain;
+    options.UserVerificationRequirement = "required";
+    options.ResidentKeyRequirement = "required";
+});
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<TodayRepository>();
@@ -14,6 +35,7 @@ builder.Services.AddSingleton<BerlinClock>();
 builder.Services.AddScoped<CspNonce>();
 // Umlauts stay readable in the HTML. The encoder still escapes everything that could break out of text or attributes.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddRazorPages();
 builder.Services.AddAntiforgery(options =>
 {
@@ -35,6 +57,7 @@ app.UseMiddleware<SessionMiddleware>();
 app.UseRouting();
 app.UseAntiforgery();
 app.MapGet("/health", () => Results.Text("ok"));
+app.MapPasskeyEndpoints();
 app.MapRazorPages();
 
 await app.RunAsync().ConfigureAwait(false);

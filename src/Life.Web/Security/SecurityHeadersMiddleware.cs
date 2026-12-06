@@ -5,7 +5,8 @@ namespace Life.Web.Security;
 /// <summary>One nonce per request. Pages read it for the few script files the browser requires.</summary>
 public sealed class CspNonce
 {
-    public string Value { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
+    // Base64url, so the value needs no escaping in HTML attributes.
+    public string Value { get; } = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(18));
 }
 
 /// <summary>
@@ -28,7 +29,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
                 : "default-src 'none'; frame-ancestors 'none'";
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "no-referrer";
-            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
             headers["Cross-Origin-Resource-Policy"] = "same-origin";
             headers.StrictTransportSecurity = "max-age=63072000; includeSubDomains";

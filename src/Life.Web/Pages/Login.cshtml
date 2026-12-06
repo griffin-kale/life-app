@@ -1,7 +1,15 @@
 @page
+@model LoginModel
+@inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Anmelden";
     ViewData["Frame"] = false;
 }
 <h1>Life</h1>
-<p class="quiet">Die Anmeldung mit Passkey folgt im nächsten Schritt.</p>
+<form method="post" data-passkey="login" class="sign-in">
+    @Html.AntiForgeryToken()
+    <button class="primary">Mit Passkey anmelden</button>
+    <p id="passkey-status" class="quiet" role="status"></p>
+    <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
+</form>
+<script src="~/js/passkey.js" asp-append-version="true" nonce="@Nonce.Value"></script>

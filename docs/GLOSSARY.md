@@ -17,3 +17,8 @@ Every German word of the interface maps to exactly one English name in the code.
 | Mensch | User | |
 | Sitzung | Session | |
 | Anmelden | SignIn (`/login`) | |
+| Einrichten (erster Mensch) | Setup (`/setup`) | |
+| Einrichtungscode | EnrollmentCode | secret file `enrollment_code` |
+| Passkey | Passkey | |
+| Abmelden | SignOut (`/logout`) | |
+| Anmeldevorgang | Ceremony | `create`, `get` |

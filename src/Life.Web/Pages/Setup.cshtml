@@ -1,0 +1,22 @@
+@page
+@model SetupModel
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Einrichten";
+    ViewData["Frame"] = false;
+}
+<h1>Life einrichten</h1>
+<form method="post" data-passkey="setup" class="capture">
+    @Html.AntiForgeryToken()
+    <label for="code">Einrichtungscode vom Server</label>
+    <input id="code" name="code" type="password" autocomplete="off" required />
+    <label for="displayName">Dein Name</label>
+    <input id="displayName" name="displayName" type="text" maxlength="80" autocomplete="name" required />
+    <div class="actions">
+        <span></span>
+        <button class="primary">Passkey anlegen</button>
+    </div>
+    <p id="passkey-status" class="quiet" role="status"></p>
+    <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
+</form>
+<script src="~/js/passkey.js" asp-append-version="true" nonce="@Nonce.Value"></script>

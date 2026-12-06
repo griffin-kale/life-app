@@ -20,12 +20,23 @@ dotnet list package --vulnerable --include-transitive
 ## What exists
 
 - Foundation: secrets from files, security headers with a nonce CSP, sessions (2 h idle, 12 h total), row level security with FORCE on every table, two database roles, migrator with checksums
+- Sign-in with passkeys only, through the passkey handler of ASP.NET Core Identity in .NET 10, with our own tables and user verification required
+- First person: `/setup` works once, with the enrolment code from the server plus a new passkey. After that the page is gone
+- Sign-out by POST with CSRF token (`/logout`). No button leads there yet
 - Today, thinned out to three things: date, the person's own list, one line "n erledigt" that opens on tap
 - Capture puts a new item at the end of Today
 
+## Settings
+
+- `Life:Domain` (configuration, not secret): the host name, also the passkey relying party, e.g. `life.example`
+- Secret files in `/run/secrets` (or `Life:SecretsDirectory`), each at least 32 characters, generated on the server:
+  `db_app_connection`, `enrollment_code`, for the migrator `db_owner_connection`
+
 ## What is missing
 
-Everything else of Life 0.40: sign-in with passkeys, sorting by Claude with pseudonyms, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings, export, the one-time data move from the old database, Docker image and CI. `/login` is a placeholder, so this branch must not be deployed.
+Everything else of Life 0.40: sorting by Claude with pseudonyms, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
+
+Not checked yet: the pages and `wwwroot/js/passkey.js` in a real browser. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
 
 ## Deviations from the EB standard
 
