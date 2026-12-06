@@ -115,5 +115,45 @@
     <p class="quiet small-note">Eine JSON-Datei mit allem, was du festgehalten hast und Life daraus gerechnet hat, lesbar ohne diese App. Passkeys, Sitzungen und Schlüssel bleiben draußen, die Ablage hat ihren eigenen verschlüsselten Export.</p>
 </section>
 
+<section class="pile" id="feedback" aria-label="Fehler oder Verbesserung melden">
+    <h2>Fehler oder Verbesserung melden</h2>
+    <form method="post" asp-page-handler="Feedback" class="capture">
+        <fieldset class="scale">
+            <legend>Was ist es?</legend>
+            @foreach (var (code, name) in FeedbackRepository.Kinds)
+            {
+                <label><input type="radio" name="kind" value="@code" required /><span>@name</span></label>
+            }
+        </fieldset>
+        <fieldset class="scale">
+            <legend>Wo?</legend>
+            @foreach (var area in FeedbackRepository.Areas)
+            {
+                <label><input type="radio" name="area" value="@area" required /><span>@area</span></label>
+            }
+        </fieldset>
+        <fieldset class="scale">
+            <legend>Wie sehr?</legend>
+            @foreach (var (code, name) in FeedbackRepository.Weights)
+            {
+                <label><input type="radio" name="weight" value="@code" required /><span>@name</span></label>
+            }
+        </fieldset>
+        <label for="feedback-text">Was ist passiert oder was wünschst du dir?</label>
+        <textarea id="feedback-text" name="text" rows="3" maxlength="@FeedbackRepository.MaxText"></textarea>
+        <div class="actions"><span></span><button class="primary">Melden</button></div>
+    </form>
+    @if (Model.Feedback.Count > 0)
+    {
+        <ul class="tasks">
+            @foreach (var entry in Model.Feedback)
+            {
+                <li><span class="task-text">@FeedbackRepository.Kinds.First(k => k.Code == entry.Kind).Name · @entry.Area<small>@(string.IsNullOrEmpty(entry.Text) ? "ohne Beschreibung" : entry.Text.Length > 80 ? entry.Text[..80] + "…" : entry.Text) · @FeedbackRepository.Statuses.GetValueOrDefault(entry.Status, entry.Status)</small></span></li>
+            }
+        </ul>
+    }
+    <p class="quiet small-note">Die Meldung bleibt in Life. Schreib bitte nichts Privates hinein.</p>
+</section>
+
 <p class="quiet small-note">Life · Server in Deutschland</p>
 <script src="~/js/passkey-confirm.js" asp-append-version="true" nonce="@Nonce.Value"></script>

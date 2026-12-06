@@ -372,3 +372,7 @@ body.resting .bar { display: none; }
 .pill.chosen { background: var(--text); color: var(--ground); }
 .small-note { font-size: 0.9rem; }
 .select { font: inherit; color: var(--text); background: var(--surface); border: 0; border-radius: 1rem; padding: 0.9rem 1rem; }
+.log-search { margin-bottom: 0.75rem; }
+.log-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.25rem; }
+.log-filters a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 0.85rem; border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.95rem; }
+.log-filters a[aria-current="page"] { background: var(--text); color: var(--ground); }

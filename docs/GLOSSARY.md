@@ -165,3 +165,5 @@ Every German word of the interface maps to exactly one English name in the code.
 | Mit Passkey bestätigen | confirmation (`sessions.confirmed_until`) | five minutes |
 | Auf allen Geräten abmelden | end all sessions | |
 | Export | export (`life.export.v1`) | JSON |
+| Logbuch, Suche | logbook (`/log`), LogRepository | |
+| Rückmeldung: Fehler, Verbesserung, Idee | feedback (`feedback`) | `bug`, `improvement`, `idea` |
