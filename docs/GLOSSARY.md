@@ -125,3 +125,10 @@ Every German word of the interface maps to exactly one English name in the code.
 | Ruhe: Stille, Atem-Meditation, NSDR, Wim-Hof-Atmung, Runterfahren | RestSession (`/rest`), Kind | `silence`, `breath`, `nsdr`, `wimhof`, `winddown` |
 | Hinweis (gesprochen) | Cue | second from start and text |
 | Atemtakt: einatmen, nachatmen, ausatmen | Pace, Breath | `in`, `after`, `out` |
+| Geld: Ausgabe | Booking | `money_bookings`, cents |
+| Topf: Wochentopf, Sparziel, Taschengeld | Pot, Kind | `week`, `savings`, `child` |
+| Rahmen, Übertrag | Frame, Carry | carry at most one weekly amount |
+| Einnahmen, feste Kosten, Konsumschulden | MoneyItem, Kind | `income`, `fixed`, `debt` |
+| Rücklage, Sparrate, Puffer | Reserve, SavingsRate, BufferMonths | `money_profile` |
+| Stufenplan | MoneyStep | seven steps |
+| Töpfe im Rahmen | Pots, PotsWithin | part of the money ring |

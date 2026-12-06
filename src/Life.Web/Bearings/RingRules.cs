@@ -31,6 +31,11 @@ public sealed record WeekData(
 
     /// <summary>Minutes of rest sessions (silence, breathing, NSDR, Wim Hof, winding down).</summary>
     public int RestMinutes { get; init; }
+
+    /// <summary>Weekly money pots that week, and among them the ones that stayed within their frame. Without pots the part falls away.</summary>
+    public int Pots { get; init; }
+
+    public int PotsWithin { get; init; }
 }
 
 public sealed record WeekRings(DateOnly Monday, IReadOnlyDictionary<string, IReadOnlyList<RingPart>> Parts, IReadOnlyDictionary<string, double?> Rings, IReadOnlyDictionary<string, int?> Feeling)
@@ -92,7 +97,7 @@ public static class RingRules
                 .. week.MealDays > 0 ? [new RingPart("Tage mit Protein-Ziel", week.ProteinDays, 5)] : Array.Empty<RingPart>(),
                 .. Life("body"),
             ],
-            ["money"] = [.. Life("money")],
+            ["money"] = [.. week.Pots > 0 ? [new RingPart("Töpfe im Rahmen", week.PotsWithin, week.Pots)] : Array.Empty<RingPart>(), .. Life("money")],
         };
     }
 

@@ -1,0 +1,86 @@
+@page "/money"
+@model MoneyModel
+@using Life.Web.Money
+@{
+    ViewData["Title"] = "Geld";
+    ViewData["Tab"] = "life";
+    var overview = Model.Overview;
+    var pots = overview.Week.Select(w => (w.Pot.Id, w.Pot.Name)).Concat(overview.Children.Select(c => (c.Pot.Id, c.Pot.Name))).ToList();
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Geld</h1>
+<p class="links"><a href="/money/pots">Töpfe</a><a href="/money/plan">Stufenplan · @overview.Current.Number von 7</a></p>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@foreach (var warning in overview.Warnings)
+{
+    <p class="warning" role="status">@warning</p>
+}
+
+<form method="post" asp-page-handler="Spend" class="capture">
+    <label for="text">Ausgabe, zum Beispiel „12,50 Bäcker“. Nur die Worte ohne Betrag gehen an Claude, um den Topf zu wählen.</label>
+    <input id="text" name="text" type="text" maxlength="160" autocomplete="off" value="@Model.Text" placeholder="12,50 Bäcker" required />
+    @if (pots.Count > 1)
+    {
+        <fieldset class="scale">
+            <legend>Topf</legend>
+            <label><input type="radio" name="potId" value="" checked /><span>Life wählt</span></label>
+            @foreach (var (id, name) in pots)
+            {
+                <label><input type="radio" name="potId" value="@id" /><span>@name</span></label>
+            }
+        </fieldset>
+    }
+    <div class="actions"><span></span><button class="primary">Festhalten</button></div>
+</form>
+
+<h2>Diese Woche</h2>
+@if (overview.Week.Count == 0)
+{
+    <p class="quiet">Noch keine Wochentöpfe. <a href="/money/pots">Lege Töpfe an</a>, zum Beispiel Alltag, Familie und Spaß.</p>
+}
+else
+{
+    <ul class="tasks pots">
+        @foreach (var pot in overview.Week)
+        {
+            <li>
+                <span class="task-text">
+                    <small>@pot.Pot.Name · Rahmen @MoneyRules.Euro(pot.State.Frame)</small>
+                    <span class="@(pot.State.Over ? "over" : null)">@pot.State.Display</span>
+                    <meter class="pot-meter" min="0" max="@Math.Max(1, pot.State.Frame)" high="@Math.Max(1, pot.State.Frame)" value="@Math.Min(pot.Spent, Math.Max(1, pot.State.Frame))" aria-label="@pot.Pot.Name ausgegeben"></meter>
+                </span>
+            </li>
+        }
+    </ul>
+}
+@if (overview.Children.Count > 0)
+{
+    <h2>Taschengeld</h2>
+    <ul class="tasks">
+        @foreach (var child in overview.Children)
+        {
+            <li><span class="task-text"><small>@child.Pot.Name · @MoneyRules.Euro(child.Pot.AmountCents) pro Woche</small>@MoneyRules.Euro(child.Credit) Guthaben</span></li>
+        }
+    </ul>
+}
+
+@if (overview.Bookings.Count > 0)
+{
+    <h2>Zuletzt</h2>
+    <ul class="tasks">
+        @foreach (var booking in overview.Bookings)
+        {
+            <li>
+                <span class="task-text"><small>@booking.Day.ToString("ddd d.M.", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) · @(booking.PotName ?? "ohne Topf")</small>@booking.Text · @MoneyRules.Euro(booking.Cents)</span>
+                <form method="post" asp-page-handler="Delete">
+                    <input type="hidden" name="id" value="@booking.Id" />
+                    <button class="take" aria-label="@booking.Text löschen">Löschen</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+<p class="quiet">Life ist keine Finanzberatung und gibt keine Anlageempfehlungen.</p>

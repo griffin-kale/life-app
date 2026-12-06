@@ -1,0 +1,86 @@
+@page "/money/pots"
+@model MoneyPotsModel
+@using Life.Web.Money
+@{
+    ViewData["Title"] = "Töpfe";
+    ViewData["Tab"] = "life";
+    var overview = Model.Overview;
+}
+<p class="back"><a href="/money">Geld</a></p>
+<h1>Töpfe</h1>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<h2>Wochentöpfe</h2>
+<p class="quiet">Ein Rahmen pro Woche. Was übrig bleibt, wandert in die nächste Woche, höchstens ein Wochenbetrag. Ab Freitag zeigt Life den Rest nur ungefähr.</p>
+<ul class="tasks">
+    @foreach (var pot in overview.Week)
+    {
+        <li>
+            <span class="task-text"><small>pro Woche</small>@pot.Pot.Name · @MoneyRules.Euro(pot.Pot.AmountCents)</span>
+            <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@pot.Pot.Id" /><button class="take" aria-label="@pot.Pot.Name entfernen">Entfernen</button></form>
+        </li>
+    }
+</ul>
+<form method="post" asp-page-handler="Add" class="capture">
+    <input type="hidden" name="kind" value="week" />
+    <label for="week-name">Name</label>
+    <input id="week-name" name="name" type="text" maxlength="40" placeholder="Alltag" required />
+    <label for="week-amount">Euro pro Woche</label>
+    <input id="week-amount" name="amount" type="text" inputmode="decimal" maxlength="12" placeholder="150" required />
+    <div class="actions"><span></span><button>Topf anlegen</button></div>
+</form>
+
+<h2>Sparziele</h2>
+<ul class="tasks">
+    @foreach (var pot in overview.Savings)
+    {
+        <li>
+            <span class="task-text">
+                <small>@pot.Name · Ziel @MoneyRules.Euro(pot.AmountCents)</small>
+                @MoneyRules.Euro(pot.BalanceCents) da (@Math.Min(100, Math.Round(pot.BalanceCents * 100.0 / pot.AmountCents)) %)
+                <meter class="pot-meter" min="0" max="@pot.AmountCents" value="@Math.Min(pot.BalanceCents, pot.AmountCents)" aria-label="@pot.Name gespart"></meter>
+            </span>
+            <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@pot.Id" /><button class="take" aria-label="@pot.Name entfernen">Entfernen</button></form>
+        </li>
+        <li>
+            <form method="post" asp-page-handler="Balance" class="money-row capture">
+                <input type="hidden" name="id" value="@pot.Id" />
+                <input name="balance" type="text" inputmode="decimal" maxlength="14" aria-label="@pot.Name: jetzt da" placeholder="Jetzt da" />
+                <button>Speichern</button>
+            </form>
+        </li>
+    }
+</ul>
+<form method="post" asp-page-handler="Add" class="capture">
+    <input type="hidden" name="kind" value="savings" />
+    <label for="savings-name">Name</label>
+    <input id="savings-name" name="name" type="text" maxlength="40" placeholder="Urlaub" required />
+    <label for="savings-amount">Ziel in Euro</label>
+    <input id="savings-amount" name="amount" type="text" inputmode="decimal" maxlength="14" placeholder="2.000" required />
+    <label for="savings-balance">Schon da (leer heißt nichts)</label>
+    <input id="savings-balance" name="balance" type="text" inputmode="decimal" maxlength="14" />
+    <div class="actions"><span></span><button>Sparziel anlegen</button></div>
+</form>
+
+<h2>Taschengeld</h2>
+<p class="quiet">Jeden Montag kommt der Wochenbetrag dazu. Ausgaben des Kindes hältst du auf der Geld-Seite mit seinem Topf fest.</p>
+<ul class="tasks">
+    @foreach (var child in overview.Children)
+    {
+        <li>
+            <span class="task-text"><small>@MoneyRules.Euro(child.Pot.AmountCents) pro Woche</small>@child.Pot.Name · @MoneyRules.Euro(child.Credit) Guthaben</span>
+            <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@child.Pot.Id" /><button class="take" aria-label="@child.Pot.Name entfernen">Entfernen</button></form>
+        </li>
+    }
+</ul>
+<form method="post" asp-page-handler="Add" class="capture">
+    <input type="hidden" name="kind" value="child" />
+    <label for="child-name">Name des Kindes</label>
+    <input id="child-name" name="name" type="text" maxlength="40" required />
+    <label for="child-amount">Euro pro Woche</label>
+    <input id="child-amount" name="amount" type="text" inputmode="decimal" maxlength="8" placeholder="2" required />
+    <div class="actions"><span></span><button>Kind anlegen</button></div>
+</form>
