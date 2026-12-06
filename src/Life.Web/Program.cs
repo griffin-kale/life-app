@@ -68,6 +68,8 @@ builder.Services.AddSingleton<Life.Web.Whoop.WhoopRepository>();
 builder.Services.AddHostedService<Life.Web.Whoop.WhoopSyncService>();
 builder.Services.AddHttpClient<IClaudeTransport, AnthropicTransport>(client => client.Timeout = TimeSpan.FromSeconds(90));
 builder.Services.AddHostedService<ItemSorterService>();
+builder.Services.AddSingleton<Life.Web.Coach.CoachRepository>();
+builder.Services.AddHostedService<Life.Web.Coach.CoachWriterService>();
 builder.Services.AddScoped<CspNonce>();
 // Umlauts stay readable in the HTML. The encoder still escapes everything that could break out of text or attributes.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));

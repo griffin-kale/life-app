@@ -201,7 +201,7 @@ public sealed partial class CheckinTests(AppFixture app)
 
         var saved = await PostAsync("/morning", ("recovery", "4"), ($"move_{second}", "parked"), ($"move_{first}", "today"), ($"move_{third}", "drop"),
             ($"move_{elsewhere}", "parked"), ($"move_{foreign}", "parked"), ("first", third.ToString()));
-        Assert.Equal("/", saved.Headers.Location!.OriginalString);
+        Assert.Equal("/coach", saved.Headers.Location!.OriginalString);
         Assert.Equal(["Keller sichten", "Angebot schreiben"], await TodayAsync());
         async Task<string?> PileAsync(Guid owner, Guid id) => await Service<Database>().AsUserAsync(owner, (connection, transaction) => connection.ExecuteScalarAsync<string?>(
             "select case when on_today then 'today' else pile end from items where id = @Id", new { Id = id }, transaction));
