@@ -23,6 +23,11 @@ public sealed record WeekData(
     public int MealDays { get; init; }
 
     public int ProteinDays { get; init; }
+
+    /// <summary>Nights WHOOP measured, and among them the nights with at least seven hours of sleep. Without WHOOP the part falls away.</summary>
+    public int SleepNights { get; init; }
+
+    public int GoodNights { get; init; }
 }
 
 public sealed record WeekRings(DateOnly Monday, IReadOnlyDictionary<string, IReadOnlyList<RingPart>> Parts, IReadOnlyDictionary<string, double?> Rings, IReadOnlyDictionary<string, int?> Feeling)
@@ -71,7 +76,12 @@ public static class RingRules
                 .. Life("time"),
             ],
             ["people"] = [new("Erledigtes für Menschen", week.DoneSocial, 3), .. Life("people")],
-            ["rest"] = [new("Morgen-Check-ins", week.Mornings, 5), new("Abend-Check-ins", week.Evenings, 5), .. Life("rest")],
+            ["rest"] =
+            [
+                new("Morgen-Check-ins", week.Mornings, 5), new("Abend-Check-ins", week.Evenings, 5),
+                .. week.SleepNights > 0 ? [new RingPart("Nächte mit 7 Stunden", week.GoodNights, 5)] : Array.Empty<RingPart>(),
+                .. Life("rest"),
+            ],
             ["body"] =
             [
                 .. week.StrengthGoal > 0 ? [new RingPart("Kraft", week.StrengthDays, week.StrengthGoal), new RingPart("Zone 2", week.Zone2Minutes, 180, "Min"), new RingPart("Intervalle", week.Intervals, 1)] : Array.Empty<RingPart>(),

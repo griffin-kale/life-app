@@ -9,12 +9,19 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey)
+    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop)
     {
         AppConnectionString = appConnectionString;
         EnrollmentCode = enrollmentCode;
         AnthropicApiKey = anthropicApiKey;
+        Whoop = whoop;
     }
+
+    /// <summary>
+    /// WHOOP is optional: without its three files Life starts and hides WHOOP. With only some of them it refuses to start,
+    /// because a half-done setup is a mistake, never a choice. Client id and secret come from WHOOP; the token key is generated on the server.
+    /// </summary>
+    public WhoopSecrets? Whoop { get; }
 
     /// <summary>The one value from a foreign service. Entered by hand on the server, hidden.</summary>
     public string AnthropicApiKey { get; }
@@ -24,7 +31,18 @@ public sealed class SecretFiles
     /// <summary>Generated on the server. Lets the first person enrol once, then never again.</summary>
     public string EnrollmentCode { get; }
 
-    public static SecretFiles Load(string directory) => new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"), Read(directory, "anthropic_api_key"));
+    public static SecretFiles Load(string directory)
+    {
+        string[] whoop = ["whoop_client_id", "whoop_client_secret", "whoop_token_key"];
+        var present = whoop.Count(name => File.Exists(Path.Combine(directory, name)));
+        if (present is > 0 and < 3)
+        {
+            throw new InvalidOperationException("Incomplete setting: " + string.Join(", ", whoop.Where(name => !File.Exists(Path.Combine(directory, name)))));
+        }
+
+        return new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"), Read(directory, "anthropic_api_key"),
+            present == 3 ? new WhoopSecrets(Read(directory, whoop[0]), Read(directory, whoop[1]), Read(directory, whoop[2])) : null);
+    }
 
     private static string Read(string directory, string name)
     {
@@ -47,4 +65,10 @@ public sealed class SecretFiles
 
         return value;
     }
+}
+
+/// <summary>The three WHOOP settings. They never appear in a message, a log or a page.</summary>
+public sealed record WhoopSecrets(string ClientId, string ClientSecret, string TokenKey)
+{
+    public override string ToString() => "WhoopSecrets";
 }

@@ -1,6 +1,7 @@
 @page "/body"
 @model BodyModel
 @using Life.Web.Body
+@using Life.Web.Whoop
 @{
     ViewData["Title"] = "Körper";
     ViewData["Tab"] = "life";
@@ -31,6 +32,52 @@
 @if (Model.Week.Missed >= 2)
 {
     <p class="quiet">@Model.Week.Missed geplante Krafteinheiten in Folge ausgefallen. Pass den Plan an, statt nachzuholen.</p>
+}
+
+@if (Model.Whoop.Warning is not null)
+{
+    <p class="warning" role="status">@Model.Whoop.Warning</p>
+}
+@if (Model.Whoop.Available)
+{
+    <section class="capture whoop">
+        <h2>WHOOP</h2>
+        @if (!Model.Whoop.Linked)
+        {
+            <p class="quiet">Schlaf, Erholung und Trainings kommen von WHOOP in Life und bleiben hier. Claude sieht sie nie.</p>
+            <div class="actions"><span></span><a class="primary" href="/whoop/start">WHOOP verbinden</a></div>
+        }
+        else
+        {
+            var last = Model.Whoop.Days.FirstOrDefault(d => d.SleepMinutes is not null || d.Recovery is not null);
+            @if (last is not null)
+            {
+                <ul class="tasks">
+                    @if (last.SleepMinutes is { } sleep)
+                    {
+                        <li><span class="task-text"><small>Schlaf (@last.Day.ToString("ddd d.M.", german))</small>@WhoopRules.Hours(sleep)@(last.SleepPerformance is { } p ? $" · {p} % vom Bedarf" : "")</span></li>
+                    }
+                    @if (last.Recovery is { } recovery)
+                    {
+                        <li><span class="task-text"><small>Erholung</small>@recovery %@(last.Hrv is { } hrv ? $" · HRV {hrv.ToString("0", german)} ms" : "")@(last.RestingHr is { } hr ? $" · Ruhepuls {hr}" : "")</span></li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="quiet">Noch keine Werte von WHOOP.</p>
+            }
+            @if (Model.Whoop.SyncError is not null)
+            {
+                <p class="error" role="alert">@Model.Whoop.SyncError</p>
+            }
+            <p class="quiet">@(Model.Whoop.SyncedAt is { } at ? "Zuletzt abgeholt " + TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).ToString("d.M. 'um' HH:mm", german) + "." : "Noch nicht abgeholt.")</p>
+            <div class="actions">
+                <form method="post" asp-page-handler="WhoopUnlink"><button class="quiet">Trennen</button></form>
+                <form method="post" asp-page-handler="WhoopSync"><button>Jetzt abholen</button></form>
+            </div>
+        }
+    </section>
 }
 
 <form method="post" asp-page-handler="Cardio" class="capture">

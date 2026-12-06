@@ -1,0 +1,16 @@
+@page "/whoop/callback"
+@model WhoopCallbackModel
+@{
+    ViewData["Title"] = "WHOOP";
+    ViewData["Frame"] = false;
+}
+<h1>WHOOP</h1>
+@if (Model.Linked)
+{
+    <p>WHOOP ist verbunden. Life holt Schlaf, Erholung und Trainings alle drei Stunden ab.</p>
+}
+else
+{
+    <p class="error" role="alert">Die Verbindung hat nicht geklappt. Starte sie noch einmal unter Körper.</p>
+}
+<p><a href="/body">Zu Körper</a></p>

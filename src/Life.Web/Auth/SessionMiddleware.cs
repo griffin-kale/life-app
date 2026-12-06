@@ -8,7 +8,7 @@ public sealed record CurrentUser(Guid Id);
 /// </summary>
 public sealed class SessionMiddleware(RequestDelegate next)
 {
-    private static readonly string[] Open = ["/login", "/login/options", "/login/finish", "/setup", "/setup/options", "/setup/finish", "/health", "/error"];
+    private static readonly string[] Open = ["/login", "/login/options", "/login/finish", "/setup", "/setup/options", "/setup/finish", "/health", "/error", "/whoop/callback"];
 
     public async Task InvokeAsync(HttpContext context, SessionStore sessions)
     {

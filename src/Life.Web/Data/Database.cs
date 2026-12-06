@@ -14,6 +14,7 @@ public enum DbContextKey
     RateKey,
     Setup,
     Worker,
+    OAuthState,
 }
 
 /// <summary>
@@ -60,6 +61,7 @@ public sealed class Database(SecretFiles secrets) : IAsyncDisposable
         DbContextKey.RateKey => "app.rate_key",
         DbContextKey.Setup => "app.setup",
         DbContextKey.Worker => "app.worker",
+        DbContextKey.OAuthState => "app.oauth_state",
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 
