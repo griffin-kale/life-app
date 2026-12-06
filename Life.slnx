@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Life.Migrator/Life.Migrator.csproj" />
+    <Project Path="src/Life.Web/Life.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Life.Tests/Life.Tests.csproj" />
+  </Folder>
+</Solution>

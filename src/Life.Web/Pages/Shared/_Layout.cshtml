@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@ViewData["Title"] · Life</title>
+    <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
+</head>
+<body>
+    <main class="page">
+        @RenderBody()
+    </main>
+    @if (ViewData["Frame"] as bool? != false)
+    {
+        <nav class="bar" aria-label="Hauptnavigation">
+            <div class="capsule">
+                <a href="/" aria-current="page">Heute</a>
+                <span>Plan</span>
+                <span>Leben</span>
+            </div>
+            <a class="round" href="/capture" aria-label="Festhalten">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            </a>
+        </nav>
+    }
+</body>
+</html>

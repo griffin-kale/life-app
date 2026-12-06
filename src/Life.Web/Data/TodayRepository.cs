@@ -1,0 +1,60 @@
+using Dapper;
+
+namespace Life.Web.Data;
+
+public sealed record TodayItem(Guid Id, string Text);
+
+/// <summary>Today belongs to the person: their own list in their own order, plus what they finished today.</summary>
+public sealed class TodayRepository(Database database)
+{
+    public const int MaxTextLength = 4000;
+
+    public Task<IReadOnlyList<TodayItem>> OpenAsync(Guid userId, CancellationToken cancellationToken = default)
+        => database.AsUserAsync<IReadOnlyList<TodayItem>>(userId, async (connection, transaction) =>
+            (await connection.QueryAsync<TodayItem>(new CommandDefinition(
+                """
+                select id, text from items
+                where user_id = @UserId and on_today and status in ('new', 'sorted')
+                order by today_rank nulls last, created_at
+                limit 200
+                """,
+                new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList(), cancellationToken);
+
+    public Task<IReadOnlyList<TodayItem>> DoneSinceAsync(Guid userId, DateTimeOffset dayStart, CancellationToken cancellationToken = default)
+        => database.AsUserAsync<IReadOnlyList<TodayItem>>(userId, async (connection, transaction) =>
+            (await connection.QueryAsync<TodayItem>(new CommandDefinition(
+                """
+                select id, text from items
+                where user_id = @UserId and status = 'done' and done_at >= @DayStart
+                order by done_at desc
+                limit 200
+                """,
+                new { UserId = userId, DayStart = dayStart.ToUniversalTime() }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList(), cancellationToken);
+
+    /// <summary>Captures a thought and puts it at the end of today's list. Returns false for empty or oversized text.</summary>
+    public async Task<bool> AddAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+    {
+        var clean = text?.Trim();
+        if (string.IsNullOrEmpty(clean) || clean.Length > MaxTextLength)
+        {
+            return false;
+        }
+
+        await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+            """
+            insert into items (user_id, text, on_today, today_rank)
+            values (@UserId, @Text, true,
+              (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today))
+            """,
+            new { UserId = userId, Text = clean }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    public async Task<bool> MarkDoneAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
+        => await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+            """
+            update items set status = 'done', done_at = now(), on_today = false, today_rank = null
+            where id = @ItemId and user_id = @UserId and status in ('new', 'sorted')
+            """,
+            new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false) == 1;
+}

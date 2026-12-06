@@ -1,0 +1,39 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Heute";
+}
+<h1>@Model.TodayLine</h1>
+
+@if (Model.Open.Count == 0)
+{
+    <p class="quiet empty">Noch nichts für heute.</p>
+}
+else
+{
+    <ul class="tasks">
+        @foreach (var item in Model.Open)
+        {
+            <li>
+                <form method="post" asp-page-handler="Done">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
+                </form>
+                <span class="task-text">@item.Text</span>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.Done.Count > 0)
+{
+    <details class="done">
+        <summary>@Model.Done.Count erledigt</summary>
+        <ul>
+            @foreach (var item in Model.Done)
+            {
+                <li>@item.Text</li>
+            }
+        </ul>
+    </details>
+}

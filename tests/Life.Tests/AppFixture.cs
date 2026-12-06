@@ -1,0 +1,121 @@
+using System.Security.Cryptography;
+using Dapper;
+using Life.Migrator;
+using Life.Web.Auth;
+using Life.Web.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Life.Tests;
+
+/// <summary>A clock the tests can move.</summary>
+public sealed class TestClock : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}
+
+/// <summary>
+/// Starts the whole app against a real PostgreSQL database with two roles, like production:
+/// an owner that runs migrations and an app role without DDL and without BYPASSRLS. All data is invented.
+/// </summary>
+public sealed class AppFixture : IAsyncLifetime
+{
+    private readonly string suffix = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
+    private string secretsDirectory = "";
+
+    public static string AdminConnection => Environment.GetEnvironmentVariable("LIFE_TEST_ADMIN_CONNECTION") ?? "Host=localhost;Username=postgres;Password=postgres;Database=postgres";
+
+    public string OwnerConnection { get; private set; } = "";
+
+    public string AppConnection { get; private set; } = "";
+
+    public TestClock Clock { get; } = new();
+
+    public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+
+    public static string MigrationsDirectory => Path.Combine(RepositoryRoot, "db", "migrations");
+
+    public static string RepositoryRoot
+    {
+        get
+        {
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Life.slnx")))
+            {
+                directory = directory.Parent;
+            }
+
+            return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+        }
+    }
+
+    public async Task InitializeAsync()
+    {
+        var database = $"life_test_{suffix}";
+        var ownerRole = $"life_owner_{suffix}";
+        var ownerPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+        var appPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+
+        await using (var admin = new NpgsqlConnection(AdminConnection))
+        {
+            await admin.OpenAsync();
+            // Identifiers and passwords are quoted by PostgreSQL itself (format %I / %L), never glued together here.
+            await RunFormattedAsync(admin, "select format('create role %I login password %L', @A, @B)", ownerRole, ownerPassword);
+            var appExists = await admin.ExecuteScalarAsync<bool>("select exists (select 1 from pg_roles where rolname = 'life_app')");
+            await RunFormattedAsync(admin, appExists
+                ? "select format('alter role %I login password %L', @A, @B)"
+                : "select format('create role %I login password %L', @A, @B)", "life_app", appPassword);
+            await RunFormattedAsync(admin, "select format('create database %I owner %I', @A, @B)", database, ownerRole);
+        }
+
+        var host = new NpgsqlConnectionStringBuilder(AdminConnection);
+        OwnerConnection = new NpgsqlConnectionStringBuilder { Host = host.Host, Port = host.Port, Database = database, Username = ownerRole, Password = ownerPassword, Pooling = false }.ConnectionString;
+        AppConnection = new NpgsqlConnectionStringBuilder { Host = host.Host, Port = host.Port, Database = database, Username = "life_app", Password = appPassword, Pooling = false }.ConnectionString;
+
+        await MigrationRunner.RunAsync(OwnerConnection, MigrationsDirectory);
+
+        secretsDirectory = Directory.CreateTempSubdirectory("life-secrets-").FullName;
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "db_app_connection"), AppConnection);
+
+        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        {
+            host.UseSetting("Life:SecretsDirectory", secretsDirectory);
+            host.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+        Directory.Delete(secretsDirectory, recursive: true);
+    }
+
+    public HttpClient CreateClient() => Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+    /// <summary>An invented person with a fresh session. Returns the id and a signed-in client.</summary>
+    public async Task<(Guid UserId, HttpClient Client)> SignedInAsync(string name = "Testmensch")
+    {
+        var userId = Guid.NewGuid();
+        var database = Factory.Services.GetRequiredService<Database>();
+        await database.AsUserAsync(userId, (connection, transaction) =>
+            connection.ExecuteAsync("insert into users (id, display_name) values (@Id, @Name)", new { Id = userId, Name = name }, transaction));
+        var token = await Factory.Services.GetRequiredService<SessionStore>().StartAsync(userId);
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", $"{SessionStore.CookieName}={token}");
+        return (userId, client);
+    }
+
+    private static async Task RunFormattedAsync(NpgsqlConnection admin, string formatQuery, string a, string b)
+    {
+        var statement = await admin.ExecuteScalarAsync<string>(formatQuery, new { A = a, B = b });
+        await admin.ExecuteAsync(statement!);
+    }
+}
+
+[CollectionDefinition("app")]
+public sealed class AppGroup : ICollectionFixture<AppFixture>;
