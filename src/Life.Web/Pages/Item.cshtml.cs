@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>One level below Today: everything about one item.</summary>
-public sealed class ItemModel(ItemRepository items, TodayRepository today, BerlinClock clock) : PageModel
+public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.Web.Projects.ProjectRepository projects, BerlinClock clock) : PageModel
 {
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
@@ -19,6 +19,8 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Berli
     };
 
     public ItemDetail Item { get; private set; } = new();
+
+    public IReadOnlyList<Life.Web.Projects.Project> Projects { get; private set; } = [];
 
     public string? CategoryName => Item.Category is not null && CategoryNames.TryGetValue(Item.Category, out var name) ? name : null;
 
@@ -57,6 +59,7 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Berli
         }
 
         Item = item;
+        Projects = [.. (await projects.ListAsync(UserId, cancellationToken).ConfigureAwait(false)).Where(p => p.Status is "active" or "parked" || p.Id == item.ProjectId)];
         return Page();
     }
 
@@ -118,6 +121,12 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Berli
         }
 
         await items.MoveToPileAsync(UserId, id, pile ?? "", clock.Today, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Item", new { id });
+    }
+
+    public async Task<IActionResult> OnPostProjectAsync(Guid id, [FromForm] Guid? projectId, CancellationToken cancellationToken)
+    {
+        await projects.AssignItemAsync(UserId, id, projectId, cancellationToken).ConfigureAwait(false);
         return RedirectToPage("/Item", new { id });
     }
 

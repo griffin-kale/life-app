@@ -20,6 +20,16 @@ public sealed class BerlinClock(TimeProvider clock)
         }
     }
 
+    /// <summary>Monday midnight in Berlin of the running week, as a real instant.</summary>
+    public DateTimeOffset WeekStart
+    {
+        get
+        {
+            var monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7)).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            return new DateTimeOffset(monday, Berlin.GetUtcOffset(monday));
+        }
+    }
+
     /// <summary>A deadline relative to today, so no date goes to Claude: "heute", "morgen", "in 3 Tagen", "2 Tage überfällig".</summary>
     public string Relative(DateOnly? due)
     {

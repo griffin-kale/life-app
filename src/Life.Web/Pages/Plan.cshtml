@@ -6,6 +6,8 @@
 }
 <h1>Plan</h1>
 
+<p class="links"><a href="/projects">Projekte</a>@if (Model.FocusRunning) { <a class="running" href="/focus">Fokus läuft</a> }</p>
+
 @if (Model.Error is not null)
 {
     <p class="error" role="alert">@Model.Error</p>

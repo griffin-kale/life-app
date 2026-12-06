@@ -20,6 +20,10 @@ else
                     <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
                 </form>
                 <a class="task-text" href="/item/@item.Id">@item.Text</a>
+                @if (item.Id == Model.RunningItemId)
+                {
+                    <a class="running" href="/focus">läuft</a>
+                }
             </li>
         }
     </ul>

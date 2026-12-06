@@ -49,6 +49,7 @@ else
     }
     else
     {
+        <form method="post" asp-page="/Focus" asp-page-handler="Start"><input type="hidden" name="itemId" value="@Model.Item.Id" /><button>Fokus starten</button></form>
         <form method="post" asp-page-handler="Done"><button>Abzeichnen</button></form>
         @if (Model.Item.OnToday)
         {
@@ -61,6 +62,20 @@ else
             <form method="post" asp-page-handler="OnToday"><button>Auf Heute</button></form>
         }
         <form method="post" asp-page-handler="SortAgain"><button>Neu einordnen</button></form>
+        @if (Model.Projects.Count > 0)
+        {
+            <form method="post" asp-page-handler="Project" class="move">
+                <label for="projectId">Projekt</label>
+                <select id="projectId" name="projectId">
+                    <option value="">Keins (Nebenbei)</option>
+                    @foreach (var project in Model.Projects)
+                    {
+                        <option value="@project.Id" selected="@(project.Id == Model.Item.ProjectId)">@project.Name</option>
+                    }
+                </select>
+                <button>Zuordnen</button>
+            </form>
+        }
         <form method="post" asp-page-handler="Pile" class="move">
             <label for="pile">Verschieben nach</label>
             <select id="pile" name="pile">

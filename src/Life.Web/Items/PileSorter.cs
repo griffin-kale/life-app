@@ -31,7 +31,7 @@ public enum SortMode
 /// The sort run. Claude puts open items on piles and suggests at most three for today.
 /// Today's own list belongs to the person: the run never moves, ranks or merges what stands there.
 /// </summary>
-public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClock clock)
+public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClock clock, TimeProvider time)
 {
     public const int MaxSuggestions = 3;
 
@@ -118,16 +118,19 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
     {
         var today = clock.Today;
         var todayDate = today.ToDateTime(TimeOnly.MinValue);
-        var (items, corrections) = await database.AsUserAsync(userId, async (connection, transaction) =>
+        var (items, corrections, projects) = await database.AsUserAsync(userId, async (connection, transaction) =>
         {
             var open = (await connection.QueryAsync<OpenItem>(new CommandDefinition(
                 """
                 select id as Id, text as Text, title as Title, title_locked as TitleLocked, next_step as NextStep, category as Category,
                   leverage as Leverage, effort_minutes as EffortMinutes, due_on as DueOn, owner as Owner, delegate_to as DelegateTo,
                   pile as Pile, pile_rank as PileRank, pile_reason as PileReason, on_today as OnToday, today_rank as TodayRank,
-                  manual_day as ManualDay, manual_pile as ManualPile, created_at as CreatedAt
+                  manual_day as ManualDay, manual_pile as ManualPile, created_at as CreatedAt,
+                  (select p.name from projects p where p.id = items.project_id and p.status = 'active') as ProjectName
                 from items
                 where user_id = @UserId and status = 'sorted' and merged_into is null
+                  -- Tasks of parked, handed over or finished projects do not show up in the run.
+                  and (project_id is null or project_id in (select id from projects where user_id = @UserId and status = 'active'))
                   and (category in ('bottleneck', 'decision', 'task', 'project', 'private') or (category = 'idea' and parked_until < now()))
                 order by created_at desc limit 80
                 """,
@@ -139,14 +142,22 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
                 where c.user_id = @UserId order by c.created_at desc limit 20
                 """,
                 new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList();
-            return (open, recent);
+            var active = (await connection.QueryAsync<(string Name, decimal Hours, string NextStep, int Minutes)>(new CommandDefinition(
+                """
+                select p.name, p.hours_per_week, p.next_step,
+                  coalesce((select sum(greatest(0, extract(epoch from (coalesce(f.ended_at, f.paused_at, @Now) - f.started_at)) - f.pause_seconds) / 60)
+                    from focus_blocks f where f.user_id = @UserId and f.project_id = p.id and f.started_at >= @WeekStart), 0)::int
+                from projects p where p.user_id = @UserId and p.status = 'active' order by p.created_at
+                """,
+                new { UserId = userId, Now = time.GetUtcNow(), WeekStart = clock.WeekStart.ToUniversalTime() }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList();
+            return (open, recent, active);
         }, cancellationToken).ConfigureAwait(false);
         if (items.Count == 0)
         {
             return;
         }
 
-        var answer = await claude.AskJsonAsync(userId, Prompt(items, corrections, mode, today), ClaudeModel.Standard, 4000, cancellationToken).ConfigureAwait(false);
+        var answer = await claude.AskJsonAsync(userId, Prompt(items, corrections, projects, mode, today), ClaudeModel.Standard, 4000, cancellationToken).ConfigureAwait(false);
 
         // Claude's answer is unsafe input: only known numbers and known piles count.
         var plan = new Dictionary<int, (string Pile, int Rank, string? Reason)>();
@@ -238,7 +249,7 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
     }
 
     /// <summary>The prompt names only the weekday. Deadlines are relative, ages are days.</summary>
-    private string Prompt(List<OpenItem> items, List<(string? FromPile, string ToPile, string Label)> corrections, SortMode mode, DateOnly today)
+    private string Prompt(List<OpenItem> items, List<(string? FromPile, string ToPile, string Label)> corrections, List<(string Name, decimal Hours, string NextStep, int Minutes)> projects, SortMode mode, DateOnly today)
     {
         var lines = items.Select((item, n) =>
         {
@@ -248,7 +259,7 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
             var who = item.Owner == "delegate" ? "delegieren" + (item.DelegateTo is null ? "" : " an " + item.DelegateTo) : "selbst";
             var age = Math.Max(0, today.DayNumber - DateOnly.FromDateTime(item.CreatedAt).DayNumber);
             return string.Create(CultureInfo.InvariantCulture,
-                $"{n}. {Cut(item.Label, 120)} | Eintrag: {Cut(item.Text, 220).Replace('\n', ' ')} | Kategorie: {item.Category} | Hebel: {item.Leverage?.ToString(CultureInfo.InvariantCulture) ?? "-"} | Aufwand: {Effort(item.EffortMinutes)} | Frist: {clock.Relative(item.DueOn is { } due ? DateOnly.FromDateTime(due) : null)} | Wer: {who} | Bisher: {item.Pile ?? "neu"} | Alter: {age} Tage{manual}");
+                $"{n}. {Cut(item.Label, 120)} | Eintrag: {Cut(item.Text, 220).Replace('\n', ' ')} | Kategorie: {item.Category} | Projekt: {item.ProjectName ?? "keins (Nebenbei)"} | Hebel: {item.Leverage?.ToString(CultureInfo.InvariantCulture) ?? "-"} | Aufwand: {Effort(item.EffortMinutes)} | Frist: {clock.Relative(item.DueOn is { } due ? DateOnly.FromDateTime(due) : null)} | Wer: {who} | Bisher: {item.Pile ?? "neu"} | Alter: {age} Tage{manual}");
         });
 
         var parts = new List<string>
@@ -258,7 +269,7 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
             "Heute ist " + today.ToString("dddd", CultureInfo.GetCultureInfo("de-DE")) + ".",
             string.Join("\n",
                 "Regeln:",
-                "1. Engpass zuerst. Was den Engpass verkleinert, kommt vor allem anderen. Hebel 3 heißt: wirkt direkt auf den Engpass.",
+                "1. Engpass zuerst. Was den Engpass verkleinert, kommt vor allem anderen. Aufgaben aktiver Projekte kommen vor Aufgaben ohne Projekt; „Nebenbei“ füllt \"now\" nur, wenn für die Projekte nichts Sinnvolles offen ist. Hebel 3 heißt: wirkt direkt auf den Engpass.",
                 $"2. \"now\": höchstens {MaxSuggestions} Einträge für heute. Bevorzuge Frist heute oder morgen, hohen Hebel und Schritte, die andere freischalten. Höchstens ein halber Tag unter den dreien. Am Wochenende nur, was wirklich heute sein muss, gern Privates.",
                 "3. \"week\": sinnvoll in dieser Woche. \"delegate\": jemand anderes kann es gut. \"parked\": nicht diese Woche, aber behalten. \"drop\": zahlt auf kein Ziel ein, ist veraltet oder doppelt erledigt. Streichen sparsam vorschlagen.",
                 "4. Was der Mensch heute selbst gesetzt hat, bleibt genau dort.",
@@ -269,6 +280,12 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
                 "7. \"reason\": höchstens 10 Wörter, konkret mit Hebel, Frist oder Aufwand. Kein Lob, keine Floskel.",
                 "8. Rang 1 in \"now\" ist die eine Sache des Tages: die eine Sache, durch die alles andere leichter oder unnötig wird."),
         };
+        if (projects.Count > 0)
+        {
+            parts.Insert(3, "Aktive Projekte des Menschen (höchstens drei, Ziel in Stunden pro Woche; was darauf einzahlt, kommt vor allem anderen):\n" + string.Join("\n", projects.Select(p =>
+                string.Create(CultureInfo.InvariantCulture, $"- {p.Name}: {Math.Round(p.Minutes / 6.0) / 10} von {p.Hours} Stunden diese Woche{(p.NextStep.Length > 0 ? $" | nächster Schritt: {p.NextStep}" : "")}"))));
+        }
+
         if (corrections.Count > 0)
         {
             parts.Add("So hat der Mensch zuletzt korrigiert. Lerne daraus, was ihm wichtiger ist als dir:\n" + string.Join("\n", corrections.Select(c =>
@@ -329,6 +346,8 @@ public sealed class PileSorter(Database database, ClaudeClient claude, BerlinClo
         public string? ManualPile { get; set; }
 
         public DateTime CreatedAt { get; set; }
+
+        public string? ProjectName { get; set; }
 
         public string Label => (TitleLocked ? Title : null) ?? NextStep ?? Title ?? Text;
     }

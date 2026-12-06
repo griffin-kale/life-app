@@ -113,3 +113,19 @@ h2 { margin: 2rem 0 0.25rem; font-size: 1rem; font-weight: 400; color: var(--qui
 .move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; width: 100%; margin-top: 0.75rem; }
 .move label { color: var(--quiet); font-size: 1rem; }
 .move select { font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 0; border-radius: 0.75rem; min-height: 44px; padding: 0 0.75rem; }
+
+.links { display: flex; gap: 1.5rem; margin: -1.25rem 0 1.5rem; font-size: 1rem; }
+.links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--quiet); text-decoration: none; }
+.running, .links a.running { color: var(--accent); text-decoration: none; font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.projects li { padding-left: 0.6rem; }
+.done li.plain { text-decoration: none; }
+.capture select { font: inherit; color: var(--text); background: var(--surface); border: 0; border-radius: 1rem; min-height: 48px; padding: 0 1rem; width: 100%; }
+.new-project { margin-top: 2.5rem; }
+
+/* Focus is almost black in both modes. */
+body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A3ACBD; --line: #232836; --accent: #FF3D62; }
+.focus-project { margin: 3rem 0 0.5rem; color: var(--quiet); font-size: 1rem; }
+.focus-time { margin: 2.5rem 0; font-size: 4.5rem; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--accent); }
+.focus-actions { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.focus-actions form { margin: 0; }
+.focus-actions button:not(.primary) { min-height: 48px; color: var(--quiet); }

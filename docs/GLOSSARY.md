@@ -40,3 +40,11 @@ Every German word of the interface maps to exactly one English name in the code.
 | Korrektur | Correction | |
 | Streichen | Archive | `archived` |
 | Verschieben | MoveToPile | |
+| Projekt | Project | status `active`, `parked`, `handed_over`, `done` |
+| Lebensbereich: Arbeit, Körper, Ruhe, Menschen, Geld, Zeit | Area | `work`, `body`, `rest`, `people`, `money`, `time` |
+| Stunden pro Woche | HoursPerWeek | |
+| Parken, Abgeben, Fertig, Aktivieren, Tauschen | ChangeAsync, SwapAsync | |
+| Nebenbei (Aufgabe ohne Projekt) | item without project | |
+| Fokus | Focus (`/focus`) | |
+| Stoppuhr | FocusBlock, stopwatch | |
+| Pause, Weiter, Stopp | PauseAsync, StopAsync | |

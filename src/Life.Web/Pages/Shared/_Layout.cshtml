@@ -7,7 +7,7 @@
     <title>@ViewData["Title"] · Life</title>
     <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(ViewData["Focus"] as bool? == true ? "focus" : null)">
     <main class="page">
         @RenderBody()
     </main>

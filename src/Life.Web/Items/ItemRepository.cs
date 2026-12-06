@@ -27,6 +27,8 @@ public sealed class ItemDetail
 
     public string? Pile { get; set; }
 
+    public Guid? ProjectId { get; set; }
+
     public string? PileReason { get; set; }
 
     public string? SortError { get; set; }
@@ -42,7 +44,7 @@ public sealed class ItemRepository(Database database)
         => database.AsUserAsync(userId, (connection, transaction) => connection.QuerySingleOrDefaultAsync<ItemDetail>(new CommandDefinition(
             """
             select id as Id, text as Text, status as Status, on_today as OnToday, category as Category, title as Title, title_locked as TitleLocked,
-              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError, pile as Pile, pile_reason as PileReason
+              next_step as NextStep, note as Note, due_on as DueOn, sort_error as SortError, pile as Pile, pile_reason as PileReason, project_id as ProjectId
             from items where id = @ItemId and user_id = @UserId
             """,
             new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)), cancellationToken);

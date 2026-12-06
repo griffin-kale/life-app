@@ -51,10 +51,16 @@ public sealed class TodayRepository(Database database)
     }
 
     public async Task<bool> MarkDoneAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)
-        => await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+        => await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteScalarAsync<int>(new CommandDefinition(
             """
-            update items set status = 'done', done_at = now(), on_today = false, today_rank = null
-            where id = @ItemId and user_id = @UserId and status in ('new', 'sorted')
+            with done as (
+              update items set status = 'done', done_at = now(), on_today = false, today_rank = null
+              where id = @ItemId and user_id = @UserId and status in ('new', 'sorted')
+              returning project_id
+            ), moved as (
+              update projects set moved_at = now() where user_id = @UserId and id in (select project_id from done)
+            )
+            select count(*)::int from done
             """,
             new { UserId = userId, ItemId = itemId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false) == 1;
 }

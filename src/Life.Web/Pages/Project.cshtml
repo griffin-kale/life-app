@@ -1,0 +1,68 @@
+@page "/project/{id:guid}"
+@model ProjectModel
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = Model.Project.Name;
+    ViewData["Frame"] = false;
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/projects">Projekte</a></p>
+<h1>@Model.Project.Name</h1>
+<p class="quiet meta">@ProjectRules.StatusName(Model.Project.Status) · @ProjectRules.AreaName(Model.Project.Area) · @ProjectRules.Duration(Model.Project.MinutesThisWeek) von @Model.Project.HoursPerWeek.ToString("0.#", german) h diese Woche</p>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<form method="post" asp-page-handler="Save" class="capture">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" maxlength="60" value="@Model.Project.Name" required />
+    <label for="nextStep">Nächster Schritt</label>
+    <input id="nextStep" name="nextStep" type="text" maxlength="140" value="@Model.Project.NextStep" />
+    <label for="hours">Stunden pro Woche</label>
+    <input id="hours" name="hours" type="text" inputmode="decimal" value="@Model.Project.HoursPerWeek.ToString("0.#", german)" required />
+    <label for="percent">Wie weit bist du?</label>
+    <select id="percent" name="percent">
+        <option value="">Keine Angabe</option>
+        @foreach (var percent in ProjectRules.PercentChoices)
+        {
+            <option value="@percent" selected="@(percent == Model.Project.Percent)">@percent %</option>
+        }
+    </select>
+    <div class="actions">
+        <span></span>
+        <button class="primary">Speichern</button>
+    </div>
+</form>
+
+<div class="more">
+    @if (Model.Project.Status == "active")
+    {
+        <form method="post" asp-page-handler="Status"><input type="hidden" name="status" value="parked" /><button>Parken</button></form>
+        <form method="post" asp-page-handler="Status"><input type="hidden" name="status" value="handed_over" /><button>Abgeben</button></form>
+        <form method="post" asp-page-handler="Status"><input type="hidden" name="status" value="done" /><button>Fertig</button></form>
+    }
+    else if (Model.ActiveOthers.Count < ProjectRules.Limit)
+    {
+        <form method="post" asp-page-handler="Status"><input type="hidden" name="status" value="active" /><button>Aktivieren</button></form>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Swap" class="move">
+            <label for="outId">Aktivieren statt</label>
+            <select id="outId" name="outId">
+                @foreach (var other in Model.ActiveOthers)
+                {
+                    <option value="@other.Id">@other.Name</option>
+                }
+            </select>
+            <label for="outTo">Das andere</label>
+            <select id="outTo" name="outTo">
+                <option value="parked">parken</option>
+                <option value="handed_over">abgeben</option>
+            </select>
+            <button>Tauschen</button>
+        </form>
+    }
+</div>

@@ -1,0 +1,34 @@
+@page
+@model FocusModel
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Fokus";
+    ViewData["Frame"] = false;
+    ViewData["Focus"] = true;
+}
+@if (Model.Block is null)
+{
+    <p class="back"><a href="/">Heute</a></p>
+    <h1>Fokus</h1>
+    <p class="quiet">Gerade läuft nichts. Starte die Stoppuhr bei einer Aufgabe.</p>
+}
+else
+{
+    <p class="focus-project">@(Model.Block.ProjectName ?? "Nebenbei")</p>
+    <h1>@Model.Block.Title</h1>
+    <p class="focus-time" id="stopwatch" role="timer" data-seconds="@Model.Seconds" data-running="@(Model.Block.Paused ? "false" : "true")">@Model.Clock</p>
+    <noscript><p class="quiet">Die Zeit läuft weiter. Lad die Seite neu, um den Stand zu sehen.</p></noscript>
+    <div class="focus-actions">
+        <form method="post" asp-page-handler="Done"><button class="primary">Abzeichnen</button></form>
+        @if (Model.Block.Paused)
+        {
+            <form method="post" asp-page-handler="Resume"><button>Weiter</button></form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Pause"><button>Pause</button></form>
+        }
+        <form method="post" asp-page-handler="Stop"><button>Stopp</button></form>
+    </div>
+    <script src="~/js/stopwatch.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+}

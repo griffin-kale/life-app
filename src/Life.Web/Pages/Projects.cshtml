@@ -1,0 +1,69 @@
+@page
+@model ProjectsModel
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = "Projekte";
+    ViewData["Tab"] = "plan";
+}
+<p class="back"><a href="/plan">Plan</a></p>
+<h1>Projekte</h1>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+@if (Model.Active.Count == 0)
+{
+    <p class="quiet empty">Noch kein aktives Projekt. Höchstens drei laufen gleichzeitig.</p>
+}
+else
+{
+    <ul class="tasks projects">
+        @foreach (var project in Model.Active)
+        {
+            <li>
+                <a class="task-text" href="/project/@project.Id">
+                    @project.Name
+                    <small>@ProjectRules.Duration(project.MinutesThisWeek) von @project.HoursPerWeek.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) h diese Woche@(project.NextStep.Length > 0 ? " · " + project.NextStep : "")</small>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.Others.Count > 0)
+{
+    <details class="done">
+        <summary>@Model.Others.Count weitere</summary>
+        <ul>
+            @foreach (var project in Model.Others)
+            {
+                <li class="plain"><a href="/project/@project.Id">@project.Name</a> · @ProjectRules.StatusName(project.Status)</li>
+            }
+        </ul>
+    </details>
+}
+
+<form method="post" class="capture new-project">
+    <label for="name">Neues Projekt</label>
+    <input id="name" name="name" type="text" maxlength="60" required />
+    <label for="area">Lebensbereich</label>
+    <select id="area" name="area">
+        @foreach (var (code, name) in ProjectRules.Areas)
+        {
+            <option value="@code">@name</option>
+        }
+    </select>
+    <label for="hours">Stunden pro Woche</label>
+    <select id="hours" name="hours">
+        @foreach (var hours in ProjectRules.HourChoices)
+        {
+            <option value="@hours.ToString(System.Globalization.CultureInfo.InvariantCulture)" selected="@(hours == 4)">@hours.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))</option>
+        }
+    </select>
+    <div class="actions">
+        <span class="quiet">@(Model.Active.Count >= ProjectRules.Limit ? "Drei sind aktiv. Das neue startet geparkt." : "")</span>
+        <button class="primary">Anlegen</button>
+    </div>
+</form>

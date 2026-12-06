@@ -27,6 +27,8 @@ dotnet list package --vulnerable --include-transitive
 - Capture puts a new item at the end of Today
 - Claude sorts each item in the background (type, category, title, next step, effort, deadline). Every prompt passes the pseudonymizer; prompts name only the weekday; the answer is checked against fixed lists
 - Piles and the sort run: Claude puts open items on piles (week, delegate, parked, maybe drop) and suggests at most three for today. The person's own list for today is never moved, ranked or merged. Moves by hand are corrections the run learns from
+- Projects: at most three active per person, held by the app and by a database trigger. A fourth starts parked and comes in by swapping. Hours per week as the goal, next step, progress
+- Focus: a stopwatch per task on its own, almost black screen. One runs at a time, pauses do not count, the time counts for the task's project. `wwwroot/js/stopwatch.js` only lets the display tick
 - Plan page: suggestions for today with "Auf Heute", then the piles
 - Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 
@@ -40,7 +42,7 @@ dotnet list package --vulnerable --include-transitive
 
 ## What is missing
 
-Everything else of Life 0.40: reading links and videos of an item, the person's context and goals in the sort run, repeating items, projects and focus, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
+Everything else of Life 0.40: reading links and videos of an item, the person's context and goals in the sort run, repeating items, timed focus blocks with music, project suggestions and patterns for the coach, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
 
 Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
 
