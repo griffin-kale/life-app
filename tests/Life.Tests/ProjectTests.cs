@@ -146,7 +146,13 @@ public sealed partial class ProjectTests(AppFixture app)
         var project = await Projects.CreateAsync(userId, "Garten", "time", 4, null);
         var task = await ItemAsync(userId, "Beet umgraben", projectId: project, onToday: true);
         var other = await ItemAsync(userId, "Etwas anderes", onToday: true);
-        var start = app.Clock.Now;
+        // Wednesday 10:00 in Berlin of this week, so the 65 minutes never cross into the next week.
+        var original = app.Clock.Now;
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var localNow = TimeZoneInfo.ConvertTime(original, berlin).DateTime;
+        var wednesday = localNow.Date.AddDays(-(((int)localNow.DayOfWeek + 6) % 7) + 2).AddHours(10);
+        var start = new DateTimeOffset(wednesday, berlin.GetUtcOffset(wednesday)).ToUniversalTime();
+        app.Clock.Now = start;
         try
         {
             Assert.True(await focus.StartAsync(userId, task));
@@ -187,7 +193,7 @@ public sealed partial class ProjectTests(AppFixture app)
         }
         finally
         {
-            app.Clock.Now = start;
+            app.Clock.Now = original;
         }
     }
 

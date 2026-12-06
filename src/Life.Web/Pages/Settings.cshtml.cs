@@ -10,7 +10,7 @@ namespace Life.Web.Pages;
 /// Settings: appearance, sign-in and devices, names Claude never sees, links to notifications and the coach's notes, export.
 /// Everything is a plain form except adding a passkey, which the browser's passkey API needs.
 /// </summary>
-public sealed class SettingsModel(SettingsRepository settings) : PageModel
+public sealed class SettingsModel(SettingsRepository settings, FeedbackRepository feedback) : PageModel
 {
     public const string ThemeCookie = "__Host-life-theme";
 
@@ -21,6 +21,8 @@ public sealed class SettingsModel(SettingsRepository settings) : PageModel
     public IReadOnlyList<NameRow> Names { get; private set; } = [];
 
     public bool Confirmed { get; private set; }
+
+    public IReadOnlyList<FeedbackEntry> Feedback { get; private set; } = [];
 
     public string Theme { get; private set; } = "system";
 
@@ -37,11 +39,13 @@ public sealed class SettingsModel(SettingsRepository settings) : PageModel
         Passkeys = await settings.PasskeysAsync(UserId, cancellationToken).ConfigureAwait(false);
         Names = await settings.NamesAsync(UserId, cancellationToken).ConfigureAwait(false);
         Confirmed = await settings.IsConfirmedAsync(SettingsEndpoints.SessionHash(HttpContext), cancellationToken).ConfigureAwait(false);
+        Feedback = await feedback.RecentAsync(UserId, cancellationToken).ConfigureAwait(false);
         Theme = Request.Cookies[ThemeCookie] is "light" or "dark" ? Request.Cookies[ThemeCookie]! : "system";
         Message ??= Done switch
         {
             "passkey" => "Der neue Passkey ist angemeldet.",
             "removed" => "Der Passkey ist entfernt.",
+            "feedback" => "Danke. Die Meldung ist eingegangen.",
             _ => null,
         };
     }
@@ -96,6 +100,18 @@ public sealed class SettingsModel(SettingsRepository settings) : PageModel
         await settings.EndAllSessionsAsync(UserId, cancellationToken).ConfigureAwait(false);
         Response.Cookies.Delete(SessionStore.CookieName, SessionStore.CookieOptions);
         return RedirectToPage("/Login");
+    }
+
+    public async Task<IActionResult> OnPostFeedbackAsync(string? kind, string? area, string? weight, string? text, CancellationToken cancellationToken)
+    {
+        Message = await feedback.AddAsync(UserId, kind, area, weight, text, cancellationToken).ConfigureAwait(false);
+        if (Message is null)
+        {
+            return Redirect("/settings?done=feedback#feedback");
+        }
+
+        await OnGetAsync(cancellationToken).ConfigureAwait(false);
+        return Page();
     }
 
     public async Task<IActionResult> OnPostExportAsync(CancellationToken cancellationToken)

@@ -76,6 +76,8 @@ builder.Services.AddSingleton<Life.Web.Push.WebPushSender>();
 builder.Services.AddSingleton<Life.Web.Push.IPushSender>(services => services.GetRequiredService<Life.Web.Push.WebPushSender>());
 builder.Services.AddSingleton<Life.Web.Push.PushRepository>();
 builder.Services.AddSingleton<Life.Web.Settings.SettingsRepository>();
+builder.Services.AddSingleton<Life.Web.Log.LogRepository>();
+builder.Services.AddSingleton<Life.Web.Settings.FeedbackRepository>();
 builder.Services.AddHostedService<Life.Web.Push.PushService>();
 builder.Services.AddScoped<CspNonce>();
 // Umlauts stay readable in the HTML. The encoder still escapes everything that could break out of text or attributes.

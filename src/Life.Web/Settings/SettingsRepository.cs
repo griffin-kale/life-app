@@ -48,6 +48,7 @@ public sealed class SettingsRepository(Database database, TimeProvider time)
         ["compass"] = "select coalesce(json_agg(t), '[]'::json)::text from compass t where user_id = @UserId",
         ["contacts"] = "select coalesce(json_agg(t), '[]'::json)::text from contacts t where user_id = @UserId",
         ["corrections"] = "select coalesce(json_agg(t), '[]'::json)::text from corrections t where user_id = @UserId",
+        ["feedback"] = "select coalesce(json_agg(t), '[]'::json)::text from feedback t where user_id = @UserId",
         ["focus_blocks"] = "select coalesce(json_agg(t), '[]'::json)::text from focus_blocks t where user_id = @UserId",
         ["items"] = "select coalesce(json_agg(t), '[]'::json)::text from items t where user_id = @UserId",
         ["lifeline"] = "select coalesce(json_agg(t), '[]'::json)::text from lifeline t where user_id = @UserId",
