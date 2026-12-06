@@ -16,6 +16,12 @@ public sealed record Challenge(Guid Id, string Name, DateOnly StartsOn, int Days
     public IReadOnlyDictionary<DateOnly, IReadOnlyList<LifeTask>> Life { get; init; } = new Dictionary<DateOnly, IReadOnlyList<LifeTask>>();
 
     public IReadOnlyDictionary<DateOnly, DayClose> Closed { get; init; } = new Dictionary<DateOnly, DayClose>();
+
+    /// <summary>What was marked by hand. <see cref="Marks"/> adds the focus phases of focus standards, at most 2.</summary>
+    public IReadOnlyDictionary<(Guid StandardId, DateOnly Day), int> Hand { get; init; } = new Dictionary<(Guid, DateOnly), int>();
+
+    /// <summary>Fixed blocks of at least 45 minutes per focus standard and day.</summary>
+    public IReadOnlyDictionary<(Guid StandardId, DateOnly Day), int> Phases { get; init; } = new Dictionary<(Guid, DateOnly), int>();
 }
 
 public sealed record ChallengeOverview(int Counted, int Full, int Past, IReadOnlyList<(string Name, int Days)> Quotas, int LifeDone, IReadOnlyList<(string Name, int Days)> Brakes);

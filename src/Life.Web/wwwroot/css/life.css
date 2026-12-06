@@ -198,3 +198,23 @@ body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A
 .scan { align-self: flex-start; min-height: 44px; color: var(--accent); }
 .scanner video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1rem; background: var(--surface); }
 #scan-status:empty { display: none; }
+
+/* Fixed focus blocks. */
+.focus-phase { margin: 2rem 0 0; color: var(--quiet); font-size: 1rem; }
+.focus-phase + .focus-time { margin-top: 0.5rem; }
+.music { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2rem; }
+.music[hidden] { display: none; }
+.music p { margin: 0; }
+.music-title { min-height: 1.5em; }
+.music input[type="range"] { width: 100%; accent-color: var(--accent); }
+.rating { margin-top: 2rem; }
+.test { margin-top: 3rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.test p { margin: 0; }
+.test form { margin: 0; }
+.test button { min-height: 44px; color: var(--accent); align-self: flex-start; }
+.test button.quiet { color: var(--quiet); }
+
+.capture label.check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.capture label.check input { width: auto; }
+.marks .focus-start { min-height: 44px; display: inline-flex; align-items: center; padding: 0 0.9rem; border-radius: 22px; background: var(--accent); color: #FFFFFF; text-decoration: none; }
+.pill { min-height: 48px; padding: 0 1.5rem; border-radius: 24px; background: var(--surface); color: var(--text); }

@@ -282,7 +282,8 @@ public sealed class WhoopTests(AppFixture app)
             Assert.Contains("verbinde WHOOP neu", (await Whoop.StatusAsync(userId, today)).SyncError, StringComparison.Ordinal);
 
             var rings = await app.Factory.Services.GetRequiredService<RingRepository>().WeeksAsync(userId);
-            Assert.Contains(rings[^1].Parts["rest"], p => p.Name == "Nächte mit 7 Stunden" && p.Actual == 0);
+            // The week of the measured nights, also when the moved clock already stands in the next week.
+            Assert.Contains(rings.Single(r => r.Monday <= today && today < r.Monday.AddDays(7)).Parts["rest"], p => p.Name == "Nächte mit 7 Stunden" && p.Actual == 0);
 
             await Whoop.UnlinkAsync(userId);
             Assert.False((await Whoop.StatusAsync(userId, today)).Linked);
