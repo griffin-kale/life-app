@@ -1,5 +1,7 @@
 using Life.Web.Auth;
 using Life.Web.Body;
+using Life.Web.Security;
+using Life.Web.Whoop;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -7,13 +9,15 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Body: this week's training, today's protein, quick entries for cardio and weight.</summary>
-public sealed class BodyModel(BodyRepository body) : PageModel
+public sealed class BodyModel(BodyRepository body, WhoopRepository whoop, BerlinClock clock) : PageModel
 {
     public BodyWeek Week { get; private set; } = new(0, 3, 0, 0, 0, false);
 
     public FoodDay Food { get; private set; } = new([], 0, 0, 0, 0, FoodRules.ProteinGoal(null), null);
 
     public string? Message { get; private set; }
+
+    public WhoopStatus Whoop { get; private set; } = new(false, false, null, null, [], null);
 
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
@@ -38,9 +42,22 @@ public sealed class BodyModel(BodyRepository body) : PageModel
         return RedirectToPage("/Body");
     }
 
+    public async Task<IActionResult> OnPostWhoopSyncAsync(CancellationToken cancellationToken)
+    {
+        await whoop.SyncAsync(UserId, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Body");
+    }
+
+    public async Task<IActionResult> OnPostWhoopUnlinkAsync(CancellationToken cancellationToken)
+    {
+        await whoop.UnlinkAsync(UserId, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Body");
+    }
+
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         Week = await body.WeekAsync(UserId, cancellationToken).ConfigureAwait(false);
         Food = await body.FoodDayAsync(UserId, cancellationToken).ConfigureAwait(false);
+        Whoop = await whoop.StatusAsync(UserId, clock.Today, cancellationToken).ConfigureAwait(false);
     }
 }

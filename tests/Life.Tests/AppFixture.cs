@@ -74,6 +74,41 @@ public sealed class FakeFoods : Life.Web.Body.IFoodLookup
 }
 
 /// <summary>A clock the tests can move.</summary>
+/// <summary>WHOOP without network: answers come from the test, every call is counted.</summary>
+public sealed class FakeWhoop : Life.Web.Whoop.IWhoopApi
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> calls = new();
+
+    public Func<string, Life.Web.Whoop.WhoopTokens?> Exchange { get; set; } = _ => null;
+
+    public Func<string, Life.Web.Whoop.WhoopTokens?> Refresh { get; set; } = _ => null;
+
+    public Func<string, string, System.Text.Json.Nodes.JsonObject?> Get { get; set; } = (_, _) => new System.Text.Json.Nodes.JsonObject { ["records"] = new System.Text.Json.Nodes.JsonArray() };
+
+    public IReadOnlyList<string> Calls => [.. calls];
+
+    public string? LastRedirectUri { get; private set; }
+
+    public Task<Life.Web.Whoop.WhoopTokens?> ExchangeAsync(string code, string redirectUri, CancellationToken cancellationToken = default)
+    {
+        calls.Enqueue("exchange");
+        LastRedirectUri = redirectUri;
+        return Task.FromResult(Exchange(code));
+    }
+
+    public Task<Life.Web.Whoop.WhoopTokens?> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        calls.Enqueue("refresh");
+        return Task.FromResult(Refresh(refreshToken));
+    }
+
+    public Task<System.Text.Json.Nodes.JsonObject?> GetAsync(string pathAndQuery, string accessToken, CancellationToken cancellationToken = default)
+    {
+        calls.Enqueue("get " + pathAndQuery);
+        return Task.FromResult(Get(pathAndQuery, accessToken));
+    }
+}
+
 public sealed class TestClock : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -108,6 +143,8 @@ public sealed class AppFixture : IAsyncLifetime
     public FakeLinks Links { get; } = new();
 
     public FakeFoods Foods { get; } = new();
+
+    public FakeWhoop Whoop { get; } = new();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
@@ -161,18 +198,23 @@ public sealed class AppFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "db_app_connection"), AppConnection);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "enrollment_code"), EnrollmentCode);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "anthropic_api_key"), "test-only-not-a-real-key-" + suffix + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_client_id"), "test-whoop-client-" + suffix + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_client_secret"), "test-whoop-secret-" + suffix + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_token_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseSetting("Life:SecretsDirectory", secretsDirectory);
             host.UseSetting("Life:Domain", "localhost");
             host.UseSetting("Life:Sorter", "off");
+            host.UseSetting("Life:Whoop", "off");
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock);
                 services.AddSingleton<Life.Web.Claude.IClaudeTransport>(Claude);
                 services.AddSingleton<Life.Web.Items.ILinkReader>(Links);
                 services.AddSingleton<Life.Web.Body.IFoodLookup>(Foods);
+                services.AddSingleton<Life.Web.Whoop.IWhoopApi>(Whoop);
             });
         });
     }

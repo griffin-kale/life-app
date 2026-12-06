@@ -110,3 +110,7 @@ Every German word of the interface maps to exactly one English name in the code.
 | Essen, Mahlzeit: Frühstück, Mittag, Abend, Snack | Food (`/food`), Meal | `breakfast`, `lunch`, `dinner`, `snack` |
 | Barcode-Nummer | Ean | 8, 12, 13 or 14 digits |
 | Protein-Ziel | ProteinGoal | 1.6 g per kg |
+| WHOOP verbinden, trennen | WhoopLink (`/whoop/start`, `/whoop/callback`) | `whoop_links` |
+| Schlaf, Erholung, HRV, Ruhepuls, Belastung | BodyDay | `body_days` (sleep_minutes, recovery, hrv, resting_hr, strain) |
+| Nächte mit 7 Stunden | GoodNights | part of the rest ring, goal 5 |
+| Schlafwarnung | SleepWarning | three nights under 390 minutes |
