@@ -37,6 +37,18 @@
             </a>
         </li>
         <li>
+            <a class="task-text" href="/season">
+                <small>Saison</small>
+                @Model.SeasonLine
+            </a>
+        </li>
+        <li>
+            <a class="task-text" href="/challenge">
+                <small>Challenge</small>
+                @Model.ChallengeLine
+            </a>
+        </li>
+        <li>
             <a class="task-text" href="/projects">
                 <small>Projekte</small>
                 @(Model.ActiveProjects.Count == 0 ? "Noch keins aktiv" : string.Join(", ", Model.ActiveProjects))

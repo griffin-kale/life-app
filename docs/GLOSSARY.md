@@ -55,3 +55,17 @@ Every German word of the interface maps to exactly one English name in the code.
 | Was gerade zählt | ContextLines | |
 | Life einrichten | Onboarding (`/onboarding`) | |
 | Vorschlag von Claude | Suggestion | |
+| Saison (zwölf Wochen) | Season (`/season`) | |
+| Leitsatz | Motto | |
+| Ziel der Saison | SeasonGoal (`/goal/{id}`) | |
+| Zahl zum Zählen, Stand | Target, Progress | |
+| voraus, im Plan, dahinter | Pace | |
+| Wenn-dann-Plan | IfText, ThenText | |
+| Routine (früher Hebel): Termin im Kalender, Ritual | Routine, Kind | `calendar`, `ritual` |
+| Wochenbewertung: Auf Kurs, Anpassen, Daneben | Rating (routine_weeks) | `on_course`, `adjust`, `off` |
+| Challenge (früher Die Hunderter) | Challenge (`/challenge`) | days `30`, `66`, `100` |
+| Standard | Standard | kind `check`, `focus` |
+| Leer, Hälfte, Voll | Mark | no row, `1`, `2` |
+| Der Tag zählt | DayRating.Counts | |
+| Joker | Joker (challenge_jokers) | |
+| Raster der Tage | Grid, GridCell | `full`, `counts`, `missed`, `today`, `open` |

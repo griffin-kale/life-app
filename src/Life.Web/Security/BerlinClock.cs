@@ -10,6 +10,9 @@ public sealed class BerlinClock(TimeProvider clock)
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Berlin).DateTime);
 
+    /// <summary>Minutes since midnight in Berlin.</summary>
+    public int MinuteOfDay => (int)TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Berlin).TimeOfDay.TotalMinutes;
+
     /// <summary>Midnight in Berlin for today as a real instant. Correct on the days the clocks change.</summary>
     public DateTimeOffset DayStart
     {

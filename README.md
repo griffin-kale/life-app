@@ -32,6 +32,10 @@ dotnet list package --vulnerable --include-transitive
 - Lifeline: five levels from twenty years down to the week, one question per screen. Claude suggests a level only from the levels above; a suggestion counts when the person saves it
 - Compass: five areas of life to tap (stay in Life, never go to Claude) and the one bottleneck. Bottleneck and the goals of year, season and week feed both sorters as "Was gerade zählt"
 - Leben page and onboarding by tapping steps, once and then yearly
+- Season: twelve weeks from a Monday, at most three goals, one per area of life, each with an optional number to count, an if-then plan and at most three routines that get one rating per week. Seasons of one person never overlap
+- Challenge: 30, 66 or 100 days with one to three daily standards to tick (empty, half, full). A day counts when every standard has its half. Jokers move the end by a day; for the running day only until ten. One challenge is open at a time
+- The limits of three (goals, routines, standards), the overlap and the single open challenge are held by the database. Children carry the person in their foreign key, so nobody can hang a row on a foreign parent
+- A running challenge, or without one the running season, joins "Was gerade zählt" for both sorters: only week and day number, never a date
 - Plan page: suggestions for today with "Auf Heute", then the piles
 - Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 
@@ -45,7 +49,7 @@ dotnet list package --vulnerable --include-transitive
 
 ## What is missing
 
-Everything else of Life 0.40: reading links and videos of an item, the person's context and goals in the sort run, repeating items, timed focus blocks with music, project suggestions and patterns for the coach, plan, seasons and challenges, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
+Everything else of Life 0.40: reading links and videos of an item, the person's context and goals in the sort run, repeating items, timed focus blocks with music, project suggestions and patterns for the coach, in a challenge the five daily life tasks, the day's close and standards counted by focus blocks (the kind `focus` is stored, everything is ticked by hand), Claude's suggestions for routines, check-ins and the weekly review, body, rest, money, people, calendar, the vault, coach, notifications, settings (including more passkeys and the sign-out button), export, the one-time data move from the old database, Docker image and CI.
 
 Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
 

@@ -10,7 +10,7 @@ namespace Life.Web.Compass;
 public sealed record CompassState(string? BottleneckArea, string BottleneckText, DateOnly? OnboardedOn, IReadOnlyDictionary<string, int> Ratings);
 
 /// <summary>Lifeline and compass of one person. Goals go to Claude only as pseudonyms and without a date, ratings never.</summary>
-public sealed class CompassRepository(Database database, ClaudeClient claude, BerlinClock clock)
+public sealed class CompassRepository(Database database, ClaudeClient claude, BerlinClock clock, Life.Web.Seasons.SeasonRepository seasons, Life.Web.Seasons.ChallengeRepository challenges)
 {
     public async Task<IReadOnlyList<LifelineEntry>> LifelineAsync(Guid userId, CancellationToken cancellationToken = default)
         => LifelineRules.From(await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<(string Level, string Goal, string Work)>(new CommandDefinition(
@@ -116,8 +116,8 @@ public sealed class CompassRepository(Database database, ClaudeClient claude, Be
             new { UserId = userId, Today = clock.Today.ToDateTime(TimeOnly.MinValue) }, transaction, cancellationToken: cancellationToken)), cancellationToken);
 
     /// <summary>
-    /// What counts right now, as lines for Claude's prompts: the bottleneck and the goals of year, season and week.
-    /// Ratings are not part of it. The caller sends it through the pseudonymizer like everything else.
+    /// What counts right now, as lines for Claude's prompts: the bottleneck, the goals of year, season and week,
+    /// and the running challenge or, without one, the running season. Ratings are not part of it. The caller sends it through the pseudonymizer like everything else.
     /// </summary>
     public async Task<IReadOnlyList<string>> ContextLinesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
@@ -130,6 +130,9 @@ public sealed class CompassRepository(Database database, ClaudeClient claude, Be
         }
 
         lines.AddRange(line.Where(e => e.Goal.Length > 0 && e.Level.Code is "year" or "season" or "week").Select(e => $"Ziel {e.Level.Name}: {e.Goal}"));
+        // A running challenge stands for the season until it ends.
+        var daily = await challenges.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false);
+        lines.AddRange(daily.Count > 0 ? daily : await seasons.ContextLinesAsync(userId, cancellationToken).ConfigureAwait(false));
         return lines;
     }
 }

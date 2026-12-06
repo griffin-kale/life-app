@@ -143,6 +143,13 @@ public sealed class AppFixture : IAsyncLifetime
     {
         await Factory.DisposeAsync();
         Directory.Delete(secretsDirectory, recursive: true);
+
+        // Every run leaves its own database and owner role behind otherwise.
+        NpgsqlConnection.ClearAllPools();
+        await using var admin = new NpgsqlConnection(AdminConnection);
+        await admin.OpenAsync();
+        await RunFormattedAsync(admin, "select format('drop database if exists %I with (force)', @A, @B)", $"life_test_{suffix}", "");
+        await RunFormattedAsync(admin, "select format('drop role if exists %I', @A, @B)", $"life_owner_{suffix}", "");
     }
 
     public HttpClient CreateClient() => Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
