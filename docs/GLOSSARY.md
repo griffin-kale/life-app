@@ -144,3 +144,7 @@ Every German word of the interface maps to exactly one English name in the code.
 | Inhaberin, Inhaber (wer Life eingerichtet hat) | Owner | `setup_state.owner_id` |
 | Woche (Tage mit Terminen und freier Zeit) | WeekView (`/days`), WeekDay | not the week start (`/week`) |
 | Rhythmen: Erledigt, Bewegung, Ruhe, Menschen, Geld | Rhythm | a dot per day |
+| Ablage | Vault (`/vault`), VaultBlock | encrypted in the browser |
+| Riegel (Passkey-Bestätigung, fünf Minuten) | vault lock, `vault_open_until` | per session |
+| Wiederherstellungsschlüssel | recovery key | printed once |
+| Abendfrage | evening question | only the date reaches the server |

@@ -1,11 +1,12 @@
 @page "/leben"
 @model LebenModel
 @using Life.Web.Compass
+@inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Leben";
     ViewData["Tab"] = "life";
 }
-<h1>Leben</h1>
+<h1 id="life-title">Leben</h1>
 
 @if (Model.Due is not null)
 {
@@ -64,3 +65,5 @@
         </li>
     </ul>
 </section>
+
+<script src="~/js/vault-door.js" asp-append-version="true" nonce="@Nonce.Value"></script>

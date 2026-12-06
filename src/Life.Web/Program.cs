@@ -53,6 +53,7 @@ builder.Services.AddSingleton<Life.Web.Checkins.CheckinRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.BearingRepository>();
 builder.Services.AddSingleton<Life.Web.Bearings.RingRepository>();
 builder.Services.AddSingleton<ClaudeClient>();
+builder.Services.AddSingleton<Life.Web.Vault.VaultRepository>();
 builder.Services.AddSingleton<Life.Web.Week.WeekRepository>();
 builder.Services.AddSingleton<Life.Web.Calendar.ICloudCalDav>();
 builder.Services.AddSingleton<Life.Web.Calendar.ICalDav>(services => services.GetRequiredService<Life.Web.Calendar.ICloudCalDav>());
@@ -112,6 +113,7 @@ app.UseRouting();
 app.UseAntiforgery();
 app.MapGet("/health", () => Results.Text("ok"));
 app.MapPasskeyEndpoints();
+Life.Web.Vault.VaultEndpoints.MapVaultEndpoints(app);
 app.MapRazorPages();
 
 await app.RunAsync().ConfigureAwait(false);

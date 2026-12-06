@@ -164,10 +164,10 @@ public static class PasskeyEndpoints
         return Results.Json(new { ok = true });
     }
 
-    private static CookieOptions CeremonyCookie => new() { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = CeremonyStore.Lifetime, IsEssential = true };
+    internal static CookieOptions CeremonyCookie => new() { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = CeremonyStore.Lifetime, IsEssential = true };
 
     /// <summary>Returns the body only when origin, content type, size and CSRF token are right. Otherwise null.</summary>
-    private static async Task<string?> ReadGuardedAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site)
+    internal static async Task<string?> ReadGuardedAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site)
     {
         var request = context.Request;
         if (!string.Equals(request.Headers.Origin.ToString(), site.Origin, StringComparison.Ordinal)
