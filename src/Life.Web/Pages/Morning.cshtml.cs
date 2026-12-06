@@ -73,7 +73,9 @@ public abstract class DayCheckinModel(CheckinRepository checkins, TodayRepositor
             await items.PutFirstAsync(UserId, firstId, cancellationToken).ConfigureAwait(false);
         }
 
-        return RedirectToPage("/Index");
+        // The coach writes the sentence of the day in the background; its page shows it as soon as it is there.
+        await HttpContext.RequestServices.GetRequiredService<Life.Web.Coach.CoachRepository>().RequestDayAsync(UserId, Kind, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Coach");
     }
 }
 

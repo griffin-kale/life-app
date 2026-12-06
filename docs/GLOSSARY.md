@@ -148,3 +148,9 @@ Every German word of the interface maps to exactly one English name in the code.
 | Riegel (Passkey-Bestätigung, fünf Minuten) | vault lock, `vault_open_until` | per session |
 | Wiederherstellungsschlüssel | recovery key | printed once |
 | Abendfrage | evening question | only the date reaches the server |
+| Coach | Coach (`/coach`), CoachRepository | |
+| Satz des Tages, Kleine Geste | sentence of the day (`coach_days`), gesture | after the check-in |
+| Was der Coach weiß (Merkzettel) | coach notes (`coach_notes`) | at most 60 |
+| Warnsignale | warnings | computed by Life |
+| Muster (Brillen) | patterns | at most three |
+| Expertenmeinung | expert opinion | strongest model |
