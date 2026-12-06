@@ -28,7 +28,7 @@ public sealed class AppFixture : IAsyncLifetime
     private readonly string suffix = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
     private string secretsDirectory = "";
 
-    public static string AdminConnection => Environment.GetEnvironmentVariable("LIFE_TEST_ADMIN_CONNECTION") ?? "Host=localhost;Username=postgres;Password=postgres;Database=postgres";
+    public static string AdminConnection => Environment.GetEnvironmentVariable("LIFE_TEST_ADMIN_CONNECTION") ?? throw new InvalidOperationException("Missing setting: LIFE_TEST_ADMIN_CONNECTION (admin connection to a local test PostgreSQL)");
 
     public string OwnerConnection { get; private set; } = "";
 

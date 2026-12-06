@@ -13,7 +13,7 @@ Life is Peter's personal app of Griffin & Kale GmbH. This branch is the rebuild 
 
 ```sh
 dotnet build                 # 0 warnings, warnings are errors
-dotnet test                  # needs PostgreSQL, admin connection in LIFE_TEST_ADMIN_CONNECTION
+dotnet test                  # needs a local PostgreSQL; set LIFE_TEST_ADMIN_CONNECTION, there is no default
 dotnet list package --vulnerable --include-transitive
 ```
 
