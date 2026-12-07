@@ -169,3 +169,6 @@ Every German word of the interface maps to exactly one English name in the code.
 | Rückmeldung: Fehler, Verbesserung, Idee | feedback (`feedback`) | `bug`, `improvement`, `idea` |
 | Umzug (alte Datenbank) | data move (`Life.Migrator --move`), Mover, MoveRules | dry run without `--commit` |
 | Probelauf | dry run | rolls back |
+| Umschalten | switch (`deploy/switch.sh`) | old Life stops, new one starts |
+| Zurück zum alten Life | back (`deploy/back.sh`) | nothing is deleted |
+| Sicherung | backup (`deploy/backup.sh`) | newest 30 kept |

@@ -6,8 +6,24 @@ using Life.Web.Data;
 using Life.Web.Items;
 using Life.Web.Projects;
 using Life.Web.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+
+// "healthcheck": the container asks itself, because the image has no shell, curl or wget.
+if (args is ["healthcheck"])
+{
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+    try
+    {
+        using var answer = await http.GetAsync(new Uri("http://127.0.0.1:8080/health")).ConfigureAwait(false);
+        return answer.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+    {
+        return 1;
+    }
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -93,6 +109,13 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Path = "/";
     options.SuppressXFrameOptionsHeader = true;
 });
+// Keys for cookies and form tokens live on their own volume, so a restart does not sign anyone out.
+var keyDirectory = builder.Configuration["Life:KeyDirectory"];
+if (!string.IsNullOrWhiteSpace(keyDirectory))
+{
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory)).SetApplicationName("life");
+}
+
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Caddy ends TLS and talks plain HTTP to the app. Only its network may say that the request came in over HTTPS.
@@ -130,6 +153,7 @@ Life.Web.Settings.SettingsEndpoints.MapSettingsEndpoints(app);
 app.MapRazorPages();
 
 await app.RunAsync().ConfigureAwait(false);
+return 0;
 
 /// <summary>Entry point, public so the tests can start the app as a whole.</summary>
 public partial class Program

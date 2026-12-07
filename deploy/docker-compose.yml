@@ -1,0 +1,135 @@
+# Life on Peter's Hetzner server. Only Caddy is reachable from outside (80/443).
+#
+# Base images come with a fixed digest from deploy/.env (written by setup.sh). Without that file
+# nothing starts. Secrets are single files, never in this repository and never in environment
+# variables. Each container sees only its own folder under /etc/life/secrets, read-only:
+#   db/     the three database passwords (owner: postgres, uid 999)
+#   app/    what the app needs, plus the optional WHOOP and iCloud files (owner: uid 1654)
+#   owner/  the owner connection and, for the move, the old copy (owner: uid 1654)
+name: life-net
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+# For our own containers: no root, no capabilities, read-only file system.
+x-hardened: &hardened
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  pids_limit: 200
+  logging: *logs
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?deploy/.env is missing, run setup.sh first}
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_superuser_password
+    # PostgreSQL needs exactly these capabilities at start to hand the files to its own user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128m
+    mem_limit: 768m
+    pids_limit: 200
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../db/bootstrap:/bootstrap:ro
+      - /etc/life/secrets/db:/run/secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+
+  # Runs once per update and exits. The only container that knows the owner login.
+  migrate:
+    <<: *hardened
+    image: life-net:latest
+    restart: "no"
+    profiles: [tools]
+    entrypoint: ["dotnet", "migrator/Life.Migrator.dll"]
+    command: ["/run/secrets", "db/migrations"]
+    volumes: ["/etc/life/secrets/owner:/run/secrets:ro"]
+    mem_limit: 256m
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
+  # The one-time move from the old Life (deploy/move.sh). Reads the old copy, writes as the owner.
+  move:
+    <<: *hardened
+    image: life-net:latest
+    restart: "no"
+    profiles: [tools]
+    entrypoint: ["dotnet", "migrator/Life.Migrator.dll", "--move", "/run/secrets"]
+    volumes: ["/etc/life/secrets/owner:/run/secrets:ro"]
+    mem_limit: 512m
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
+  web:
+    <<: *hardened
+    build:
+      context: ..
+      args:
+        SDK_IMAGE: "${SDK_IMAGE:?deploy/.env is missing}"
+        RUNTIME_IMAGE: "${RUNTIME_IMAGE:?deploy/.env is missing}"
+    image: life-net:latest
+    environment:
+      Life__Domain: "${DOMAIN:?deploy/.env is missing, run setup.sh first}"
+      Life__SecretsDirectory: /run/secrets
+      Life__KeyDirectory: /keys
+      # Only Caddy may tell the app the visitor's address and "https".
+      Life__ProxyNetwork: 172.30.0.2/32
+    volumes:
+      - keys:/keys
+      - /etc/life/secrets/app:/run/secrets:ro
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "dotnet", "Life.Web.dll", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db: { condition: service_healthy }
+    # No published port: only Caddy reaches the app, through "edge". "edge" is also the way out
+    # to Anthropic, WHOOP, iCloud, the push services and Open Food Facts.
+    networks: [edge, internal]
+
+  caddy:
+    <<: *hardened
+    image: ${CADDY_IMAGE:?deploy/.env is missing}
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    environment:
+      DOMAIN: "${DOMAIN:?}"
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+
+volumes:
+  pgdata:
+  keys:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  internal:
+    internal: true   # the database has no way out
