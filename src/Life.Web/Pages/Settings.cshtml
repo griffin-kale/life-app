@@ -72,7 +72,7 @@
     <noscript><p class="quiet">Einen Passkey hinzufügen braucht JavaScript.</p></noscript>
     <p class="quiet small-note">Hinzufügen und Entfernen fragen zuerst nach einem Passkey, den du schon hast. Der letzte Passkey bleibt immer.</p>
     <div class="more">
-        <form method="post" action="/logout"><button>Abmelden</button></form>
+        <form method="post" action="/logout">@Html.AntiForgeryToken()<button>Abmelden</button></form>
         <form method="post" asp-page-handler="EndAll"><button>Auf allen Geräten abmelden</button></form>
     </div>
 </section>

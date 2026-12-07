@@ -18,6 +18,7 @@ dotnet run --project src/Life.Migrator -- --new-push-key <secrets>   # once on t
 dotnet run --project src/Life.Migrator -- --move <secrets> [--commit]  # once: the old data into the new schema, see "Data move"
 dotnet test                  # needs a local PostgreSQL; set LIFE_TEST_ADMIN_CONNECTION, there is no default
 node --test tests/js/*.test.mjs   # vault crypto against a vector of the old app, plan rules
+PGHOST=… PGUSER=… PGPASSWORD=… bash tests/e2e/run.sh   # browser run, see tests/e2e/README.md
 dotnet list package --vulnerable --include-transitive
 ```
 
@@ -84,9 +85,9 @@ dotnet list package --vulnerable --include-transitive
 
 ## What is missing
 
-Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos. The browser run of the standard (`tests/e2e`: real Chrome, axe-core on every view) does not exist yet.
+Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos.
 
-Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. The image was not built in Claude's workspace (no access to the registries); CI builds and checks it.
+The browser run (`tests/e2e`) checks 88 views at 390 px, light and dark, with axe-core and for console errors, in CI on every push. It found and fixed: "Abmelden" in the settings failed for lack of a form token, and the accent red missed 4.5:1 as text on the light ground and under white text in dark mode (now `--accent-text` and `--on-accent`). Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. The image was not built in Claude's workspace (no access to the registries); CI builds and checks it.
 
 ## Going live (Peter, on the server)
 

@@ -34,6 +34,17 @@ public sealed class SecurityTests(AppFixture app)
     }
 
     [Fact]
+    public void A_local_origin_with_a_port_exists_only_for_localhost_in_development()
+    {
+        Assert.Equal("https://life.example", Life.Web.Auth.SiteAddress.Create("life.example", isDevelopment: false, developmentOrigin: null).Origin);
+        Assert.Equal("https://localhost:5443", Life.Web.Auth.SiteAddress.Create("localhost", isDevelopment: true, "https://localhost:5443").Origin);
+        Assert.Throws<InvalidOperationException>(() => Life.Web.Auth.SiteAddress.Create("localhost", isDevelopment: false, "http://localhost:5080"));
+        Assert.Throws<InvalidOperationException>(() => Life.Web.Auth.SiteAddress.Create("life.example", isDevelopment: true, "http://localhost:5080"));
+        Assert.Throws<InvalidOperationException>(() => Life.Web.Auth.SiteAddress.Create("localhost", isDevelopment: true, "http://evil.example"));
+        Assert.Throws<InvalidOperationException>(() => Life.Web.Auth.SiteAddress.Create("localhost", isDevelopment: true, "http://localhost.evil.example"));
+    }
+
+    [Fact]
     public async Task A_forwarded_https_header_from_an_unknown_sender_is_not_believed()
     {
         // No proxy network is configured here, so nobody may claim the request came in over HTTPS.

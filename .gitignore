@@ -4,3 +4,4 @@ obj/
 .vs/
 secrets/
 deploy/.env
+tests/e2e/node_modules/

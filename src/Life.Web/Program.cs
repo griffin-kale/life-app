@@ -34,7 +34,7 @@ if (string.IsNullOrWhiteSpace(domain))
     throw new InvalidOperationException("Missing setting: Life:Domain");
 }
 
-builder.Services.AddSingleton(new SiteAddress(domain));
+builder.Services.AddSingleton(SiteAddress.Create(domain, builder.Environment.IsDevelopment(), builder.Configuration["Life:DevelopmentOrigin"]));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<CeremonyStore>();
 builder.Services.AddSingleton<RateLimiter>();

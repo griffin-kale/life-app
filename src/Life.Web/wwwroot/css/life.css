@@ -6,6 +6,9 @@
   --quiet: #56607A;
   --line: #D3D8E0;
   --accent: #D40A3C;
+  /* Text in the accent colour on the light ground needs a darker red for 4.5:1. */
+  --accent-text: #B80835;
+  --on-accent: #FFFFFF;
   --bar: #1D2A45;
   --bar-text: #C3CAD8;
   --bar-active: #FFFFFF;
@@ -20,6 +23,9 @@
     --quiet: #A3ACBD;
     --line: #2A3142;
     --accent: #FF3D62;
+    --accent-text: #FF3D62;
+    /* White on this lighter red reaches only 3.4:1, the dark ground 5.2:1. */
+    --on-accent: #121621;
     --bar: #1B202C;
     --bar-text: #A3ACBD;
     --bar-active: #E3E7EE;
@@ -33,6 +39,8 @@
   --quiet: #A3ACBD;
   --line: #2A3142;
   --accent: #FF3D62;
+  --accent-text: #FF3D62;
+  --on-accent: #121621;
   --bar: #1B202C;
   --bar-text: #A3ACBD;
   --bar-active: #E3E7EE;
@@ -79,10 +87,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   font: inherit; color: var(--text); background: var(--surface);
   border: 0; border-radius: 1rem; padding: 1rem; resize: vertical; width: 100%;
 }
-.error { color: var(--accent); margin: 0; font-size: 1rem; }
+.error { color: var(--accent-text); margin: 0; font-size: 1rem; }
 .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
 .actions a { min-height: 44px; display: inline-flex; align-items: center; color: var(--quiet); text-decoration: none; }
-.primary { min-height: 48px; padding: 0 1.5rem; border-radius: 24px; background: var(--accent); color: #FFFFFF; font-weight: 500; }
+.primary { min-height: 48px; padding: 0 1.5rem; border-radius: 24px; background: var(--accent); color: var(--on-accent); font-weight: 500; }
 
 /* The bar sits on a solid strip so the list never shines through. */
 .bar {
@@ -122,23 +130,23 @@ h2 { margin: 2rem 0 0.25rem; font-size: 1rem; font-weight: 400; color: var(--qui
 .pile:first-of-type h2 { margin-top: 0; }
 .pile .tasks li { padding-left: 0.6rem; justify-content: space-between; }
 .task-text small { display: block; color: var(--quiet); font-size: 0.875rem; }
-.take { min-height: 44px; padding: 0 0.25rem; color: var(--accent); font-size: 1rem; white-space: nowrap; }
+.take { min-height: 44px; padding: 0 0.25rem; color: var(--accent-text); font-size: 1rem; white-space: nowrap; }
 .move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; width: 100%; margin-top: 0.75rem; }
 .move label { color: var(--quiet); font-size: 1rem; }
 .move select { font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 0; border-radius: 0.75rem; min-height: 44px; padding: 0 0.75rem; }
 
 .links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin: -1.25rem 0 1.5rem; font-size: 1rem; }
 .links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--quiet); text-decoration: none; }
-.running, .links a.running { color: var(--accent); text-decoration: none; font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.running, .links a.running { color: var(--accent-text); text-decoration: none; font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
 .projects li { padding-left: 0.6rem; }
 .done li.plain { text-decoration: none; }
 .capture select { font: inherit; color: var(--text); background: var(--surface); border: 0; border-radius: 1rem; min-height: 48px; padding: 0 1rem; width: 100%; }
 .new-project { margin-top: 2.5rem; }
 
 /* Focus is almost black in both modes. */
-body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A3ACBD; --line: #232836; --accent: #FF3D62; }
+body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A3ACBD; --line: #232836; --accent: #FF3D62; --accent-text: #FF3D62; --on-accent: #0B0D12; }
 .focus-project { margin: 3rem 0 0.5rem; color: var(--quiet); font-size: 1rem; }
-.focus-time { margin: 2.5rem 0; font-size: 4.5rem; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--accent); }
+.focus-time { margin: 2.5rem 0; font-size: 4.5rem; font-weight: 200; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--accent-text); }
 .focus-actions { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
 .focus-actions form { margin: 0; }
 .focus-actions button:not(.primary) { min-height: 48px; color: var(--quiet); }
@@ -201,14 +209,14 @@ body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A
 .sets input { width: 5rem; }
 
 /* WHOOP on the body page. */
-.actions a.primary { color: #FFFFFF; justify-content: center; }
+.actions a.primary { color: var(--on-accent); justify-content: center; }
 .actions form { margin: 0; }
 .actions button.quiet { min-height: 44px; }
 .warning { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0.5rem; padding: 0.75rem 1rem; margin: 0 0 1.5rem; }
 .whoop { margin-bottom: 2rem; }
 
 /* Barcode with the camera on the food page. */
-.scan { align-self: flex-start; min-height: 44px; color: var(--accent); }
+.scan { align-self: flex-start; min-height: 44px; color: var(--accent-text); }
 .scanner video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1rem; background: var(--surface); }
 #scan-status:empty { display: none; }
 
@@ -224,12 +232,12 @@ body.focus { --ground: #0B0D12; --surface: #151922; --text: #E3E7EE; --quiet: #A
 .test { margin-top: 3rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .test p { margin: 0; }
 .test form { margin: 0; }
-.test button { min-height: 44px; color: var(--accent); align-self: flex-start; }
+.test button { min-height: 44px; color: var(--accent-text); align-self: flex-start; }
 .test button.quiet { color: var(--quiet); }
 
 .capture label.tick-line { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .capture label.tick-line input { width: auto; }
-.marks .focus-start { min-height: 44px; display: inline-flex; align-items: center; padding: 0 0.9rem; border-radius: 22px; background: var(--accent); color: #FFFFFF; text-decoration: none; }
+.marks .focus-start { min-height: 44px; display: inline-flex; align-items: center; padding: 0 0.9rem; border-radius: 22px; background: var(--accent); color: var(--on-accent); text-decoration: none; }
 .pill { min-height: 48px; padding: 0 1.5rem; border-radius: 24px; background: var(--surface); color: var(--text); }
 
 /* Rest. */
@@ -251,7 +259,7 @@ body.resting .bar { display: none; }
 .pot-meter::-webkit-meter-bar { background: var(--surface); border: 0; border-radius: 0.25rem; }
 .pot-meter::-webkit-meter-optimum-value, .pot-meter::-webkit-meter-suboptimum-value { background: var(--text); border-radius: 0.25rem; }
 .pot-meter::-moz-meter-bar { background: var(--text); border-radius: 0.25rem; }
-.over { color: var(--accent); }
+.over { color: var(--accent-text); }
 .step-done { color: var(--quiet); text-decoration: line-through; }
 .money-row { display: flex; gap: 0.5rem; }
 .money-row input { flex: 1; }
@@ -275,7 +283,7 @@ body.resting .bar { display: none; }
 .week-days a { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.5rem 0; border-radius: 0.75rem; color: var(--text); text-decoration: none; background: var(--surface); font-size: 0.85rem; }
 .week-days a b { font-size: 1.1rem; font-weight: 500; }
 .week-days a small { color: var(--quiet); font-size: 0.75rem; }
-.week-days a.today span { color: var(--accent); }
+.week-days a.today span { color: var(--accent-text); }
 .week-days a[aria-current="page"] { background: var(--text); color: var(--ground); }
 .week-days a[aria-current="page"] small { color: var(--ground); opacity: 0.8; }
 .rhythms li { align-items: center; }
@@ -318,7 +326,7 @@ body.resting .bar { display: none; }
 .vault-phases { margin: 0; padding-left: 1.25rem; }
 .vault-phases li { padding: 0.4rem 0; }
 .vault-phases li small { display: block; color: var(--quiet); font-size: 0.875rem; }
-.vault-phases li.now b { color: var(--accent); }
+.vault-phases li.now b { color: var(--accent-text); }
 .vault-list { margin: 0; padding-left: 1.25rem; }
 .vault-list li { padding: 0.3rem 0; }
 .vault-goal { font-size: 1.15rem; }
@@ -367,7 +375,7 @@ body.resting .bar { display: none; }
 .push-kinds { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .push-kinds legend { color: var(--quiet); font-size: 1rem; margin-bottom: 0.5rem; padding: 0; }
 .milestones li.open .task-text { color: var(--quiet); }
-.milestones li.reached .task-text::before { content: "✓ "; color: var(--accent); }
+.milestones li.reached .task-text::before { content: "✓ "; color: var(--accent-text); }
 .quiet-take { color: var(--quiet); }
 .pill.chosen { background: var(--text); color: var(--ground); }
 .small-note { font-size: 0.9rem; }

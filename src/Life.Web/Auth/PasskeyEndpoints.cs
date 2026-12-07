@@ -13,7 +13,27 @@ namespace Life.Web.Auth;
 /// <summary>Where the app lives. The origin is fixed in configuration, never taken from the request.</summary>
 public sealed record SiteAddress(string Domain)
 {
-    public string Origin => "https://" + Domain;
+    public string Origin { get; private init; } = "https://" + Domain;
+
+    /// <summary>
+    /// The address from configuration. Only for the browser run on a developer machine or in CI: in Development,
+    /// with the domain "localhost", an origin with a port like https://localhost:5443 may stand in.
+    /// Anywhere else the setting is refused.
+    /// </summary>
+    public static SiteAddress Create(string domain, bool isDevelopment, string? developmentOrigin)
+    {
+        if (string.IsNullOrWhiteSpace(developmentOrigin))
+        {
+            return new SiteAddress(domain);
+        }
+
+        if (!isDevelopment || domain != "localhost" || !System.Text.RegularExpressions.Regex.IsMatch(developmentOrigin, @"^https?://localhost(:[0-9]{2,5})?$"))
+        {
+            throw new InvalidOperationException("Setting not allowed here: Life:DevelopmentOrigin");
+        }
+
+        return new SiteAddress(domain) { Origin = developmentOrigin };
+    }
 }
 
 /// <summary>
