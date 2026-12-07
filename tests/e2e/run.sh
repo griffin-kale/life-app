@@ -16,7 +16,7 @@ app_pw="$(openssl rand -hex 24)"
 app_pid=""
 
 cleanup() {
-	[[ -n "$app_pid" ]] && kill "$app_pid" 2>/dev/null || true
+	if [[ -n "$app_pid" ]]; then kill "$app_pid" 2>/dev/null || true; fi
 	psql -q -c "drop database if exists $db with (force)" -c "drop role if exists ${db}_owner" >/dev/null 2>&1 || true
 	rm -rf "$work"
 }
