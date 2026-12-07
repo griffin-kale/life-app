@@ -28,6 +28,41 @@ if (args.Length == 2 && args[0] == "--new-push-key")
     return 0;
 }
 
+// Life.Migrator --move <secrets-directory> [--commit]
+// Moves Peter's data from the old database (file "old_db_connection") into the new one (file "db_owner_connection").
+// Without --commit it is a dry run: same work, same counts, then everything rolls back.
+if (args.Length is 2 or 3 && args[0] == "--move" && (args.Length == 2 || args[2] == "--commit"))
+{
+    var oldFile = Path.Combine(args[1], "old_db_connection");
+    var ownerFile = Path.Combine(args[1], "db_owner_connection");
+    if (!File.Exists(oldFile) || !File.Exists(ownerFile))
+    {
+        Console.Error.WriteLine("Missing setting: old_db_connection or db_owner_connection");
+        return 1;
+    }
+
+    var commit = args.Length == 3;
+    var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, berlin));
+    try
+    {
+        var report = await Life.Migrator.Move.Mover.RunAsync(
+            (await File.ReadAllTextAsync(oldFile).ConfigureAwait(false)).Trim(), (await File.ReadAllTextAsync(ownerFile).ConfigureAwait(false)).Trim(), commit, today).ConfigureAwait(false);
+        foreach (var line in report.Lines())
+        {
+            Console.WriteLine(line);
+        }
+
+        Console.WriteLine(commit ? "Umzug gespeichert." : "Probelauf: nichts gespeichert. Für den echten Umzug --commit anhängen.");
+        return 0;
+    }
+    catch (Life.Migrator.Move.MoveRefusedException refused)
+    {
+        Console.Error.WriteLine(refused.Message);
+        return 1;
+    }
+}
+
 // The owner connection string is read from the file "db_owner_connection". It never comes from the environment.
 var secretsDirectory = args.Length > 0 ? args[0] : "/run/secrets";
 var migrationsDirectory = args.Length > 1 ? args[1] : "db/migrations";
