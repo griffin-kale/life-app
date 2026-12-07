@@ -1,64 +1,98 @@
-# Prüft jede Änderung, bevor sie nach main darf: Typen, Einheitstests, Sicherheits-Audit, Build, Ende-zu-Ende-Tests.
+# Checks every push and every pull request. Nothing is deployed from here.
 name: CI
-
-# Läuft für jeden Pull Request, auf main und als Vorstufe des Release (workflow_call).
-on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_call:
-
+on: [push, pull_request]
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
 
 jobs:
-  pruefen:
+  test:
+    name: Build, tests, packages
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16
         env:
-          POSTGRES_USER: life
-          POSTGRES_PASSWORD: life-ci-only
-          POSTGRES_DB: life
-        ports: ['5432:5432']
+          POSTGRES_PASSWORD: ci-only-superuser   # test database of this job only, gone when the job ends
+        ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U life"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgres://life:life-ci-only@localhost:5432/life
-      NEXT_TELEMETRY_DISABLED: 1
+      LIFE_TEST_ADMIN_CONNECTION: "Host=127.0.0.1;Port=5432;Username=postgres;Password=ci-only-superuser;Database=postgres"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Abhängigkeiten (ohne Installationsskripte)
-        run: npm ci --ignore-scripts
-      - name: Typen
-        run: npm run typecheck
-      - name: Einheitstests
-        run: npm run test:unit
-      - name: Sicherheits-Audit
-        run: npm audit --audit-level=high
-      - name: Build
-        run: npm run build
-      - name: Browser für Tests
-        run: npx playwright install --with-deps chromium
-      - name: Ende-zu-Ende-Tests
-        run: npm run test:e2e
-      - name: Testbericht bei Fehlern
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Restore from the lock files only
+        run: dotnet restore --locked-mode
+      - name: Build (warnings are errors)
+        run: dotnet build --no-restore -c Release
+      - name: Tests (rules, database with row-level security, the app as a whole, the data move)
+        run: dotnet test --no-build -c Release
+      - name: Browser code (vault crypto against a vector of the old app, plan rules)
+        run: node --test tests/js/*.test.mjs
+      - name: No package with a known vulnerability, direct or transitive
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          ! grep -qi "has the following vulnerable packages" vulnerable.txt
+      - name: Browser run (real Chrome, every page, axe-core, no console errors)
+        env: { PGHOST: 127.0.0.1, PGUSER: postgres, PGPASSWORD: ci-only-superuser }
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-fund
+          npm audit --prefix tests/e2e --audit-level=low
+          bash tests/e2e/run.sh Release
+
+  scripts:
+    name: Server scripts and configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Shell scripts
+        run: shellcheck -x -s bash deploy/*.sh tests/e2e/run.sh
+      - name: Caddyfile
+        run: docker run --rm -e DOMAIN=life.example.invalid -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+      - name: Compose file
+        run: |
+          printf 'DOMAIN=life.example.invalid\nPOSTGRES_IMAGE=postgres:16\nCADDY_IMAGE=caddy:2\nSDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0\nRUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra\n' > deploy/.env
+          docker compose -f deploy/docker-compose.yml --profile tools config -q
+
+  secrets:
+    name: No secrets in the repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Search the whole history
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.18.4 detect --source /repo --redact --verbose
+
+  image:
+    name: Production image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Build exactly the image that runs on the server
+        run: docker build -t life-net:ci .
+      - name: Runs without root and carries nothing but production code
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' life-net:ci)" = "1654:1654"
+          docker create --name inspect life-net:ci >/dev/null
+          docker export inspect | tar -t > files.txt
+          grep -q '^app/Life.Web.dll$' files.txt
+          grep -q '^app/migrator/Life.Migrator.dll$' files.txt
+          grep -q '^app/db/migrations/0001_' files.txt
+          ! grep -Ei '(^|/)(Life\.Tests|xunit|Microsoft\.AspNetCore\.Mvc\.Testing)' files.txt
+          ! grep -E '^(bin|usr/bin)/(sh|bash|curl|wget)$' files.txt
+      - name: Refuses to start without its secrets
+        run: |
+          ! docker run --rm -e Life__Domain=life.example.invalid life-net:ci 2> refuse.txt
+          grep -q "Missing setting: db_app_connection" refuse.txt

@@ -1,0 +1,187 @@
+// Browser run of Life in a real Chrome against the real app, with invented data only.
+// Passkey setup and sign-in with Chrome's virtual authenticator, the main flows, then every page
+// at 390 px in light and dark. On every view: axe-core (WCAG 2.2 AA) and no console errors,
+// which includes violations of the Content-Security-Policy.
+//
+//   node tests/e2e/run.mjs <base url> <enrolment code> [screenshot folder]
+//
+// tests/e2e/run.sh prepares a database and the app and calls this. See tests/e2e/README.md.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import puppeteer from 'puppeteer-core';
+
+const require = createRequire(import.meta.url);
+const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const [base, enrolmentCode, shotDir] = process.argv.slice(2);
+const problems = [];
+const checked = [];
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME ?? '/usr/bin/google-chrome',
+  // The certificate of the local run is made fresh each time; Chrome accepts it only here.
+  args: ['--no-sandbox', '--disable-gpu', '--force-prefers-reduced-motion', '--ignore-certificate-errors'],
+  acceptInsecureCerts: true,
+});
+
+function expect(condition, message) {
+  if (!condition) problems.push(message);
+}
+
+async function newPage(context) {
+  const page = await context.newPage();
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console error on ${page.url()}: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`script error on ${page.url()}: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.status() >= 500) problems.push(`HTTP ${response.status()} for ${response.url()}`);
+  });
+  return page;
+}
+
+async function check(page, label) {
+  await page.evaluate(axeSource);
+  const result = await page.evaluate(() =>
+    axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+  for (const violation of result.violations) {
+    const data = violation.nodes[0].any?.[0]?.data;
+    const detail = data?.contrastRatio ? ` (${data.fgColor} on ${data.bgColor}, ${data.contrastRatio}:1)` : '';
+    problems.push(`a11y on ${label}: ${violation.id} (${violation.impact}) – ${violation.nodes.length}x, e.g. ${violation.nodes[0].html.slice(0, 140)}${detail}`);
+  }
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(!wide, `${label}: wider than the screen at 390 px`);
+  checked.push(label);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/${label.replace(/[^a-z0-9]+/gi, '-')}.png`, fullPage: true });
+}
+
+async function go(page, path, label) {
+  const response = await page.goto(base + path, { waitUntil: 'networkidle0' });
+  expect(response.status() === 200, `GET ${path} answered ${response.status()}`);
+  if (label) await check(page, label);
+}
+
+// Fills the fields of one form by name and sends it like a person would, without JavaScript tricks on the server side.
+async function post(page, formSelector, values = {}) {
+  await page.$eval(formSelector, (form, entries) => {
+    for (const [name, value] of entries) {
+      const fields = [...form.querySelectorAll(`[name="${name}"]`)];
+      if (!fields.length) throw new Error(`no field ${name}`);
+      for (const field of fields) {
+        if (field.type === 'radio' || field.type === 'checkbox') field.checked = [].concat(value).map(String).includes(field.value);
+        else field.value = value;
+      }
+    }
+  }, Object.entries(values));
+  const [response] = await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle0' }),
+    page.$eval(formSelector, (form) => form.requestSubmit()),
+  ]);
+  expect(response && response.status() < 400, `form ${formSelector} on ${page.url()} answered ${response?.status()}`);
+}
+
+const path = (page) => new URL(page.url()).pathname;
+const text = (page) => page.evaluate(() => document.body.innerText);
+
+try {
+  const context = await browser.createBrowserContext();
+  const page = await newPage(context);
+  const cdp = await page.createCDPSession();
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+
+  // ----- first person: enrolment code and passkey ---------------------------------------------
+  await go(page, '/setup', 'setup');
+  await page.type('#code', enrolmentCode);
+  await page.type('#displayName', 'Erfundene Testperson');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('form[data-passkey] button')]);
+  expect(path(page) === '/', `after setup the browser is on ${page.url()}`);
+  await check(page, 'today-empty');
+
+  // ----- capture, Today, item ------------------------------------------------------------------
+  await go(page, '/capture', 'capture');
+  await post(page, 'form.capture', { text: 'Erfundene Aufgabe für heute' });
+  expect((await text(page)).includes('Erfundene Aufgabe für heute'), 'the captured item is not on Today');
+  await check(page, 'today-one');
+  const itemLink = await page.$eval('a[href^="/item/"]', (a) => a.getAttribute('href')).catch(() => null);
+  expect(itemLink, 'no link from Today to the item');
+  if (itemLink) await go(page, itemLink, 'item');
+
+  // ----- projects, season, challenge --------------------------------------------------------------
+  await go(page, '/projects', 'projects-empty');
+  await post(page, 'form.new-project', { name: 'Erfundenes Projekt', area: 'work', hours: '2' });
+  expect((await text(page)).includes('Erfundenes Projekt'), 'the project is not listed');
+  await check(page, 'projects');
+
+  await go(page, '/season', 'season-empty');
+  await post(page, 'form[action*="handler=Start"]', { motto: 'Erfundener Leitsatz für zwölf Wochen' });
+  await check(page, 'season-started');
+  await post(page, 'form.new-project', { title: 'Erfundenes Ziel für die Saison', area: 'body', target: '12' });
+  expect((await text(page)).includes('Erfundenes Ziel für die Saison'), 'the season goal is not listed');
+  await check(page, 'season-goal');
+
+  await go(page, '/challenge', 'challenge-empty');
+  await post(page, 'form[action*="handler=Start"]', { name: 'Erfundene Challenge', days: '30', standard1: 'Lesen', standard2: 'Laufen' });
+  await check(page, 'challenge');
+
+  // ----- check-ins, week ---------------------------------------------------------------------------
+  await go(page, '/morning', 'morning');
+  await post(page, 'form.capture', { recovery: '4' });
+  await go(page, '/evening', 'evening');
+  await post(page, 'form.capture', { day: '4', good: 'Ein erfundener guter Moment' });
+  await go(page, '/week', 'week');
+
+  // ----- body, rest, money, people ------------------------------------------------------------------
+  await go(page, '/body', 'body');
+  await post(page, 'form[action*="handler=Weight"]', { weight: '80' });
+  await go(page, '/rest', 'rest');
+  await post(page, 'form[action*="handler=Add"]', { kind: 'breath', minutes: '10' });
+  await go(page, '/money/pots', 'money-pots-empty');
+  await post(page, 'form[action*="handler=Add"]', { kind: 'week', name: 'Erfundener Wochentopf', amount: '150' });
+  await check(page, 'money-pots');
+  await go(page, '/money', 'money');
+  await post(page, 'form[action*="handler=Spend"]', { text: 'Erfundener Einkauf 12,50' });
+  await check(page, 'money-spent');
+  await go(page, '/people', 'people-empty');
+  await post(page, 'form.capture[action*="handler=Add"]', { name: 'Erfundene Freundin', circle: 'friends' });
+  expect((await text(page)).includes('Erfundene Freundin'), 'the person is not listed');
+  await check(page, 'people');
+
+  // ----- settings, logbook ------------------------------------------------------------------------
+  await go(page, '/settings', 'settings');
+  await post(page, 'form[action*="handler=AddName"]', { name: 'Erfundene Firma', kind: 'company' });
+  await post(page, 'form[action*="handler=Feedback"]', { kind: 'idea', area: 'Heute', weight: 'minor', text: 'Eine erfundene Idee' });
+  await go(page, '/log?q=Erfundene', 'log-search');
+  expect((await text(page)).includes('Erfundene Aufgabe für heute'), 'the search does not find the item');
+
+  // ----- every page, light and dark --------------------------------------------------------------
+  const pages = ['/', '/plan', '/leben', '/projects', '/focus', '/lifeline/year', '/compass', '/onboarding', '/season', '/challenge',
+    '/morning', '/evening', '/week', '/days', '/bearings', '/bearings/1', '/rings', '/body', '/training', '/food', '/rest',
+    '/money', '/money/pots', '/money/plan', '/people', '/calendar', '/coach', '/notifications', '/settings', '/log', '/vault'];
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+    for (const p of pages) await go(page, p, `${scheme}${p.replace(/\//g, '-') || '-today'}`);
+  }
+
+  // ----- sign out and back in with the passkey --------------------------------------------------
+  await go(page, '/settings', null);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.$eval('form[action="/logout"]', (form) => form.requestSubmit())]);
+  expect(path(page) === '/login', `after sign-out the browser is on ${page.url()}`);
+  await check(page, 'login');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('form[data-passkey] button')]);
+  expect(path(page) === '/', `passkey sign-in ended on ${page.url()}`);
+  expect((await text(page)).includes('Erfundene Aufgabe für heute'), 'after signing in again Today misses the item');
+} catch (error) {
+  problems.push(`run stopped: ${error.stack ?? error}`);
+} finally {
+  await browser.close();
+}
+
+console.log(`${checked.length} views checked`);
+if (problems.length) {
+  console.log(problems.join('\n'));
+  process.exit(1);
+}
+console.log('no accessibility violations, no console errors');

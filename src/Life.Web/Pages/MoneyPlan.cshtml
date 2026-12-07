@@ -1,0 +1,73 @@
+@page "/money/plan"
+@model MoneyPlanModel
+@using Life.Web.Money
+@{
+    ViewData["Title"] = "Stufenplan";
+    ViewData["Tab"] = "life";
+    var overview = Model.Overview;
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+    string Plain(long cents) => cents == 0 ? "" : (cents / 100m).ToString(cents % 100 == 0 ? "#,0" : "#,0.00", german);
+}
+<p class="back"><a href="/money">Geld</a></p>
+<h1>Stufenplan</h1>
+<p class="quiet meta">Stufe @overview.Current.Number von 7: @overview.Current.Title</p>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+<ol class="tasks steps">
+    @foreach (var step in overview.Steps)
+    {
+        <li>
+            <span class="task-text">
+                <small>Stufe @step.Number@(step.Done ? " · geschafft" : step.Number == overview.Current.Number ? " · jetzt dran" : "")</small>
+                <span class="@(step.Done ? "step-done" : null)">@step.Title</span>
+                <small>@step.Explanation</small>
+                @if (!step.Done && step.Progress is { } progress)
+                {
+                    <meter class="pot-meter" min="0" max="1" value="@progress.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Stufe @step.Number geschafft zu"></meter>
+                }
+            </span>
+        </li>
+    }
+</ol>
+
+<h2>Im Monat</h2>
+<p>@MoneyRules.Euro(overview.Profile.Income) rein · @MoneyRules.Euro(MoneyRules.Monthly(overview.Profile)) raus (feste Kosten und Wochentöpfe)</p>
+@foreach (var (kind, title) in MoneyRules.ItemKinds)
+{
+    var items = overview.Items.Where(i => i.Kind == kind).ToList();
+    <h2>@title@(items.Count > 0 ? $" · {MoneyRules.Euro(items.Sum(i => i.Cents))}" : "")</h2>
+    <ul class="tasks">
+        @foreach (var item in items)
+        {
+            <li>
+                <span class="task-text">@item.Name · @MoneyRules.Euro(item.Cents)</span>
+                <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@item.Id" /><button class="take" aria-label="@item.Name löschen">Löschen</button></form>
+            </li>
+        }
+    </ul>
+    <form method="post" asp-page-handler="Item" class="capture money-row">
+        <input type="hidden" name="kind" value="@kind" />
+        <input name="name" type="text" maxlength="60" aria-label="@title: Name" placeholder="@(kind == "income" ? "Gehalt" : kind == "fixed" ? "Miete" : "Ratenkauf")" required />
+        <input name="amount" type="text" inputmode="decimal" maxlength="14" aria-label="@title: Betrag im Monat" placeholder="Betrag" required />
+        <button aria-label="@title hinzufügen">+</button>
+    </form>
+}
+
+<form method="post" asp-page-handler="Profile" class="capture">
+    <h2>Rücklage und Puffer</h2>
+    <label for="reserve">Rücklage auf dem Tagesgeld</label>
+    <input id="reserve" name="reserve" type="text" inputmode="decimal" maxlength="16" value="@Plain(overview.Profile.Reserve)" />
+    <label for="rate">Sparrate pro Monat</label>
+    <input id="rate" name="rate" type="text" inputmode="decimal" maxlength="14" value="@Plain(overview.Profile.SavingsRate)" />
+    <fieldset class="scale">
+        <legend>Puffer</legend>
+        @foreach (var months in MoneyRules.BufferChoices)
+        {
+            <label><input type="radio" name="months" value="@months" checked="@(months == overview.Profile.BufferMonths)" /><span>@months Monate</span></label>
+        }
+    </fieldset>
+    <div class="actions"><span></span><button class="primary">Speichern</button></div>
+</form>
+<p class="quiet">Angelehnt an Dave Ramseys Baby Steps und die Empfehlungen der Verbraucherzentrale. Life ist keine Finanzberatung und gibt keine Anlageempfehlungen.</p>

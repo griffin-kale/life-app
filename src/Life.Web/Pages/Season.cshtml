@@ -1,0 +1,139 @@
+@page "/season"
+@model SeasonModel
+@using Life.Web.Seasons
+@{
+    ViewData["Title"] = "Saison";
+    ViewData["Tab"] = "life";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+
+@if (Model.Season is not { } season)
+{
+    <h1>Saison</h1>
+    <p class="quiet">Zwölf Wochen, höchstens drei Ziele. Eins reicht.</p>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Start" class="capture">
+        <label for="start">Start</label>
+        <select id="start" name="start">
+            @foreach (var day in Model.StartChoices)
+            {
+                <option value="@day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@SeasonRules.DayLine(day)</option>
+            }
+        </select>
+        <label for="motto">Leitsatz, wenn du magst</label>
+        <input id="motto" name="motto" type="text" maxlength="140" />
+        <div class="actions">
+            <span></span>
+            <button class="primary">Saison starten</button>
+        </div>
+    </form>
+    @if (Model.Ideas.Count > 0)
+    {
+        <section class="pile" aria-label="Vorschläge des Coachs">
+            <h2>Vorschläge des Coachs</h2>
+            <ul class="tasks">
+                @foreach (var (area, title) in Model.Ideas)
+                {
+                    <li><span class="task-text">@title<small>@Life.Web.Projects.ProjectRules.AreaName(area)</small></span></li>
+                }
+            </ul>
+            <p class="quiet">Nach dem Start übernimmst du sie mit einem Tipp.</p>
+        </section>
+    }
+}
+else
+{
+    <h1>@SeasonRules.Name(season.StartsOn)</h1>
+    <p class="quiet meta">@(Model.Week == 0 ? "Startet am " + SeasonRules.DayLine(season.StartsOn) : $"Woche {Model.Week} von {SeasonRules.Weeks}") · bis @SeasonRules.DayLine(season.EndsOn)</p>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+
+    @if (season.Goals.Count == 0)
+    {
+        <p class="quiet empty">Noch kein Ziel. Fang mit dem an, das am meisten bewegt.</p>
+    }
+    else
+    {
+        <ul class="tasks projects">
+            @foreach (var goal in season.Goals)
+            {
+                <li>
+                    <a class="task-text" href="/goal/@goal.Id">
+                        @goal.Title
+                        <small>@SeasonRules.GoalLine(goal, Model.Week)</small>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (season.Goals.Count < SeasonRules.MaxGoals && Model.Ideas.Count > 0)
+    {
+        <section class="pile" aria-label="Vorschläge des Coachs">
+            <h2>Vorschläge des Coachs</h2>
+            <ul class="tasks">
+                @foreach (var (area, title) in Model.Ideas)
+                {
+                    <li>
+                        <span class="task-text">@title<small>@Life.Web.Projects.ProjectRules.AreaName(area)</small></span>
+                        <form method="post" asp-page-handler="Goal">
+                            <input type="hidden" name="seasonId" value="@season.Id" />
+                            <input type="hidden" name="area" value="@area" />
+                            <input type="hidden" name="title" value="@title" />
+                            <button class="take">Übernehmen</button>
+                        </form>
+                        <form method="post" asp-page-handler="DropIdea">
+                            <input type="hidden" name="area" value="@area" />
+                            <button class="take quiet-take" aria-label="Verwerfen: @title">Verwerfen</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (season.Goals.Count < SeasonRules.MaxGoals)
+    {
+        <form method="post" asp-page-handler="Goal" class="capture new-project">
+            <input type="hidden" name="seasonId" value="@season.Id" />
+            <label for="title">Neues Ziel</label>
+            <input id="title" name="title" type="text" maxlength="140" required />
+            <label for="area">Lebensbereich</label>
+            <select id="area" name="area">
+                @foreach (var (code, name) in Model.FreeAreas)
+                {
+                    <option value="@code">@name</option>
+                }
+            </select>
+            <label for="target">Zahl zum Zählen, wenn es eine gibt</label>
+            <input id="target" name="target" type="text" inputmode="numeric" maxlength="6" />
+            <div class="actions">
+                <span></span>
+                <button class="primary">Ziel anlegen</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p class="quiet">Drei Ziele stehen. Mehr trägt eine Saison nicht.</p>
+    }
+
+    <details class="done">
+        <summary>Leitsatz und mehr</summary>
+        <form method="post" asp-page-handler="Motto" class="capture">
+            <input type="hidden" name="seasonId" value="@season.Id" />
+            <label for="motto">Leitsatz</label>
+            <input id="motto" name="motto" type="text" maxlength="140" value="@season.Motto" />
+            <div class="actions"><span></span><button>Speichern</button></div>
+        </form>
+        <form method="post" asp-page-handler="Discard" class="more">
+            <input type="hidden" name="seasonId" value="@season.Id" />
+            <button>Saison mit allen Zielen löschen</button>
+        </form>
+    </details>
+}

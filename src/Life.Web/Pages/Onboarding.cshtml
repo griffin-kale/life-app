@@ -1,0 +1,26 @@
+@page "/onboarding"
+@model OnboardingModel
+@{
+    ViewData["Title"] = "Life einrichten";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Life einrichten</h1>
+<p class="quiet meta">Tipp einen Schritt an. Die Reihenfolge hilft, du kannst aber springen.</p>
+
+<ul class="tasks steps">
+    @foreach (var step in Model.Steps)
+    {
+        <li>
+            <a class="task-text" href="@step.Url">
+                <small>@(step.Done ? "Erledigt" : "Offen")</small>
+                @step.Name
+            </a>
+        </li>
+    }
+</ul>
+
+<form method="post" class="actions finish">
+    <span class="quiet">@Model.Open offen</span>
+    <button class="primary">Fertig</button>
+</form>

@@ -1,0 +1,79 @@
+@page "/evening"
+@model EveningModel
+@using Life.Web.Checkins
+@{
+    ViewData["Title"] = "Abend";
+    ViewData["Frame"] = false;
+    var chosen = Model.Answers.TryGetValue("day", out var value) && value.Count > 0 ? value[0] : "";
+    var drains = Model.Answers.TryGetValue("drains", out var picked) ? picked : [];
+    var good = Model.Answers.TryGetValue("good", out var text) && text.Count > 0 ? text[0] : "";
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>Der Tag</h1>
+@if (Model.Done)
+{
+    <p class="quiet">Für heute schon beantwortet. Eine neue Antwort ersetzt die alte.</p>
+}
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<form method="post" class="capture">
+    <fieldset class="scale">
+        <legend>@CheckinRules.Day.Text</legend>
+        @foreach (var (step, name) in CheckinRules.Day.Scale)
+        {
+            <label><input type="radio" name="day" value="@step" checked="@(chosen == step.ToString(System.Globalization.CultureInfo.InvariantCulture))" /><span>@name</span></label>
+        }
+    </fieldset>
+    <fieldset class="scale">
+        <legend>Was hat Kraft gekostet?</legend>
+        @foreach (var (code, name) in CheckinRules.Drains)
+        {
+            <label><input type="checkbox" name="drains" value="@code" checked="@drains.Contains(code)" /><span>@name</span></label>
+        }
+    </fieldset>
+
+    @if (Model.Open.Count > 0)
+    {
+        <h2>Wo du morgen weitermachst</h2>
+        @foreach (var item in Model.Open)
+        {
+            <fieldset class="scale">
+                <legend>@item.Text</legend>
+                <label><input type="radio" name="move_@item.Id" value="today" checked /><span>Morgen früh</span></label>
+                <label><input type="radio" name="move_@item.Id" value="week" /><span>Diese Woche</span></label>
+                <label><input type="radio" name="move_@item.Id" value="parked" /><span>Parken</span></label>
+            </fieldset>
+        }
+    }
+    else
+    {
+        <p class="quiet">Alles von heute ist erledigt.</p>
+    }
+
+    @if (Model.Running is { } challenge)
+    {
+        var brakes = Model.Answers.TryGetValue("brakes", out var chosenBrakes) ? chosenBrakes : Model.Close.Brakes;
+        var note = Model.Answers.TryGetValue("note", out var typed) && typed.Count > 0 ? typed[0] : Model.Close.Note;
+        <h2>@challenge.Name · heute @Model.Rating.Percent %</h2>
+        <p class="quiet">@(Model.Rating.Counts ? "Der Tag zählt." : "Fehlt noch: " + string.Join(", ", Model.Missing) + ".") <a href="/challenge">Zur Challenge</a></p>
+        <fieldset class="scale">
+            <legend>Was hat gebremst?</legend>
+            @foreach (var (code, name) in Life.Web.Seasons.LifeTaskRules.Brakes)
+            {
+                <label><input type="checkbox" name="brakes" value="@code" checked="@brakes.Contains(code)" /><span>@name</span></label>
+            }
+        </fieldset>
+        <label for="note">Der Tag in einem Satz, wenn du magst</label>
+        <input id="note" name="note" type="text" maxlength="300" value="@note" />
+    }
+
+    <label for="good">Drei gute Dinge von heute, wenn du magst</label>
+    <textarea id="good" name="good" rows="3" maxlength="1500">@good</textarea>
+    <div class="actions">
+        <span></span>
+        <button class="primary">Tag abschließen</button>
+    </div>
+</form>

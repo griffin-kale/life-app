@@ -1,0 +1,45 @@
+@page "/log"
+@model LogModel
+@using Life.Web.Log
+@{
+    ViewData["Title"] = "Logbuch";
+    ViewData["Tab"] = "plan";
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/plan">Plan</a></p>
+<h1>Logbuch</h1>
+
+<form method="get" class="capture log-search" role="search">
+    <label for="q" class="sr">Suchen</label>
+    <input id="q" name="q" type="search" value="@Model.Query" maxlength="@LogRepository.MaxQuery" placeholder="Suchen" enterkeyhint="search" />
+    <input type="hidden" name="f" value="@Model.Filter" />
+</form>
+<nav class="log-filters" aria-label="Filter">
+    @foreach (var (code, name) in LogRepository.Filters)
+    {
+        <a href="/log?f=@code@(string.IsNullOrEmpty(Model.Query) ? "" : "&q=" + Uri.EscapeDataString(Model.Query))" aria-current="@(Model.Filter == code ? "page" : null)">@name</a>
+    }
+</nav>
+
+@if (Model.Entries.Count == 0)
+{
+    <p class="quiet empty">@(string.IsNullOrWhiteSpace(Model.Query) ? "Hier ist noch nichts. Alles, was du festhältst, findest du hier wieder." : $"Kein Eintrag enthält „{Model.Query.Trim()}“.")</p>
+}
+else
+{
+    <ul class="tasks">
+        @foreach (var entry in Model.Entries)
+        {
+            <li>
+                <a class="task-text" href="/item/@entry.Id">
+                    @(entry.Title ?? (entry.Text.Length > 140 ? entry.Text[..140] + "…" : entry.Text))
+                    <small>@entry.CreatedAt.ToString("d. MMM yyyy", german) · @(LogRepository.TypeNames.GetValueOrDefault(entry.Type, "Gedanke"))@(entry.Status == "done" ? " · erledigt" : entry.Status == "archived" ? " · archiviert" : "")</small>
+                </a>
+            </li>
+        }
+    </ul>
+    @if (Model.Entries.Count == LogRepository.Limit)
+    {
+        <p class="quiet small-note">Die neuesten @LogRepository.Limit. Die Suche findet auch ältere.</p>
+    }
+}

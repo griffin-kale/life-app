@@ -1,0 +1,123 @@
+@page "/goal/{id:guid}"
+@model GoalModel
+@using Life.Web.Seasons
+@{
+    ViewData["Title"] = Model.Goal.Title;
+    ViewData["Frame"] = false;
+    var plan = SeasonRules.IfThen(Model.Goal.IfText, Model.Goal.ThenText);
+}
+<p class="back"><a href="/season">Saison</a></p>
+<h1>@Model.Goal.Title</h1>
+<p class="quiet meta">@SeasonRules.GoalLine(Model.Goal, Model.Week)@(plan.Length > 0 ? " · " + plan : "")</p>
+
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+@if (Model.Goal.Target is not null)
+{
+    <div class="more count">
+        <form method="post" asp-page-handler="Step"><input type="hidden" name="up" value="true" /><button class="take">Eins mehr</button></form>
+        <form method="post" asp-page-handler="Step"><input type="hidden" name="up" value="false" /><button>Eins weniger</button></form>
+    </div>
+}
+
+<section class="pile">
+    <h2>Routinen@(Model.CanRate ? " · wie lief diese Woche?" : "")</h2>
+    @if (Model.Goal.Routines.Count == 0)
+    {
+        <p class="quiet">Noch keine. Eine Routine ist das, was du jede Woche dafür tust.</p>
+    }
+    @foreach (var routine in Model.Goal.Routines)
+    {
+        <div class="routine">
+            <p>@routine.Title <small class="quiet">@(SeasonRules.Kinds.First(k => k.Code == routine.Kind).Name)</small></p>
+            <div class="marks">
+                @if (Model.CanRate)
+                {
+                    @foreach (var (code, name) in SeasonRules.Ratings)
+                    {
+                        <form method="post" asp-page-handler="Rate">
+                            <input type="hidden" name="routineId" value="@routine.Id" />
+                            <input type="hidden" name="rating" value="@(routine.Rating == code ? "" : code)" />
+                            <button aria-pressed="@(routine.Rating == code ? "true" : "false")">@name</button>
+                        </form>
+                    }
+                }
+                <form method="post" asp-page-handler="RemoveRoutine">
+                    <input type="hidden" name="routineId" value="@routine.Id" />
+                    <button class="quiet-button" aria-label="Routine @routine.Title entfernen">Entfernen</button>
+                </form>
+            </div>
+        </div>
+    }
+    @if (Model.Suggestion is { } suggestion)
+    {
+        <p class="quiet">Vorschläge von Claude. Es gilt nur, was du übernimmst.</p>
+        @foreach (var title in suggestion.Routines)
+        {
+            <form method="post" asp-page-handler="Routine" class="routine">
+                <input type="hidden" name="title" value="@title" />
+                <input type="hidden" name="kind" value="calendar" />
+                <p>@title</p>
+                <div class="marks"><button>Übernehmen</button></div>
+            </form>
+        }
+    }
+    @if (Model.NoSuggestion)
+    {
+        <p class="quiet" role="status">Dafür gibt es gerade keinen Vorschlag.</p>
+    }
+    @if (Model.Goal.Routines.Count < SeasonRules.MaxRoutines)
+    {
+        <form method="post" asp-page-handler="Routine" class="capture new-project">
+            <label for="routineTitle">Neue Routine</label>
+            <input id="routineTitle" name="title" type="text" maxlength="100" required />
+            <label for="kind">Art</label>
+            <select id="kind" name="kind">
+                @foreach (var (code, name) in SeasonRules.Kinds)
+                {
+                    <option value="@code">@name</option>
+                }
+            </select>
+            <div class="actions"><span></span><button>Routine anlegen</button></div>
+        </form>
+        @if (Model.Suggestion is null)
+        {
+            <form method="post" asp-page-handler="Suggest" class="more"><button>Vorschlag von Claude</button></form>
+        }
+    }
+</section>
+
+<form method="post" asp-page-handler="Save" class="capture">
+    <h2>Ziel</h2>
+    <label for="title">In einem Satz</label>
+    <input id="title" name="title" type="text" maxlength="140" value="@Model.Goal.Title" required />
+    <label for="target">Zahl zum Zählen</label>
+    <input id="target" name="target" type="text" inputmode="numeric" maxlength="6" value="@Model.Goal.Target" />
+    <label for="progress">Stand</label>
+    <input id="progress" name="progress" type="text" inputmode="numeric" maxlength="6" value="@Model.Goal.Progress" />
+    <label for="ifText">Was kommt am ehesten dazwischen?</label>
+    <input id="ifText" name="ifText" type="text" maxlength="100" value="@Model.Goal.IfText" list="obstacles" />
+    <datalist id="obstacles">
+        @foreach (var obstacle in SeasonRules.Obstacles)
+        {
+            <option value="@obstacle"></option>
+        }
+    </datalist>
+    <label for="thenText">Was machst du dann?</label>
+    <input id="thenText" name="thenText" type="text" maxlength="140" value="@(Model.Goal.ThenText.Length == 0 && Model.Suggestion is { Then.Length: > 0 } offered ? offered.Then : Model.Goal.ThenText)" />
+    @if (Model.Goal.ThenText.Length == 0 && Model.Suggestion is { Then.Length: > 0 })
+    {
+        <p class="quiet">Der Dann-Satz ist ein Vorschlag von Claude. Er gilt erst, wenn du speicherst.</p>
+    }
+    <div class="actions">
+        <span></span>
+        <button class="primary">Speichern</button>
+    </div>
+</form>
+
+<form method="post" asp-page-handler="Remove" class="more">
+    <button>Ziel löschen</button>
+</form>

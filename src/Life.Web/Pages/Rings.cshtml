@@ -1,0 +1,70 @@
+@page "/rings"
+@model RingsModel
+@using Life.Web.Bearings
+@using Life.Web.Checkins
+@using Life.Web.Compass
+@{
+    ViewData["Title"] = "Kompass";
+    ViewData["Tab"] = "life";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Kompass</h1>
+<p class="quiet meta">Level @Model.Total.Number · @Model.Total.Points Punkte · noch @Model.Total.ToNext bis zum nächsten. Ein voller Ring bringt 100 Punkte pro Woche.</p>
+
+@if (Model.NewMilestones.Count > 0)
+{
+    <p class="warning" role="status">Neuer Meilenstein: @string.Join(", ", Model.NewMilestones)</p>
+}
+
+<ul class="tasks rings">
+    @foreach (var (code, name, _) in CompassRules.LifeAreas)
+    {
+        var ring = Model.Now.Rings[code];
+        var feeling = Model.Now.Feeling[code];
+        <li>
+            <svg class="ring" viewBox="0 0 40 40" width="44" height="44" aria-hidden="true">
+                <circle class="track" cx="20" cy="20" r="16" />
+                <circle class="fill" cx="20" cy="20" r="16" stroke-dasharray="@RingRules.Dash(ring)" transform="rotate(-90 20 20)" />
+            </svg>
+            <span class="task-text">
+                @name · @RingRules.Percent(ring)
+                <small>
+                    @if (Model.Now.Parts[code].Count == 0)
+                    {
+                        <text>Kommt, sobald Life dazu etwas misst.</text>
+                    }
+                    else
+                    {
+                        @string.Join(" · ", Model.Now.Parts[code].Select(p => p.Name + " " + RingRules.PartLine(p)))
+                    }
+                    @if (feeling is { } said)
+                    {
+                        <text> · Wochenstart: @CheckinRules.Areas.First(a => a.Code == code).Scale.First(s => s.Value == said).Name</text>
+                    }
+                    · Level @Model.Levels[code].Number
+                </small>
+                <ol class="weeks" aria-label="@name in den letzten acht Wochen">
+                    @foreach (var week in Model.Weeks)
+                    {
+                        <li class="@RingRules.Cell(week.Rings[code])"><span class="sr">Woche ab @week.Monday.ToString("d.M.", System.Globalization.CultureInfo.InvariantCulture): @RingRules.Percent(week.Rings[code])</span></li>
+                    }
+                </ol>
+            </span>
+        </li>
+    }
+</ul>
+
+<section class="pile" aria-label="Meilensteine">
+    <h2>Meilensteine · @Model.Milestones.Count(m => m.ReachedOn is not null) von @Model.Milestones.Count</h2>
+    <ul class="tasks milestones">
+        @foreach (var state in Model.Milestones.OrderBy(m => m.ReachedOn is null).ThenByDescending(m => m.ReachedOn))
+        {
+            <li class="@(state.ReachedOn is null ? "open" : "reached")">
+                <span class="task-text">
+                    @state.Milestone.Name
+                    <small>@MilestoneRules.AreaName(state.Milestone.Area) · @(state.ReachedOn is { } day ? "erreicht am " + day.ToString("d. MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) : state.Milestone.How)</small>
+                </span>
+            </li>
+        }
+    </ul>
+</section>

@@ -1,0 +1,63 @@
+@page
+@model IndexModel
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Heute";
+}
+<h1>@Model.TodayLine</h1>
+
+@if (Model.Open.Count == 0)
+{
+    @if (Model.NeedsOnboarding)
+    {
+        <p class="empty"><a class="running" href="/onboarding">Life einrichten</a></p>
+    }
+    else
+    {
+        <p class="quiet empty">Noch nichts für heute.</p>
+    }
+}
+else
+{
+    <ul class="tasks" id="today">
+        @foreach (var item in Model.Open)
+        {
+            <li data-id="@item.Id">
+                <form method="post" asp-page-handler="Done">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
+                </form>
+                <a class="task-text" href="/item/@item.Id">@item.Text</a>
+                @if (item.Id == Model.RunningItemId)
+                {
+                    <a class="running" href="/focus">läuft</a>
+                }
+                <span class="grip" hidden aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6" /><circle cx="9" cy="3" r="1.6" /><circle cx="3" cy="9" r="1.6" /><circle cx="9" cy="9" r="1.6" /><circle cx="3" cy="15" r="1.6" /><circle cx="9" cy="15" r="1.6" /></svg></span>
+            </li>
+        }
+    </ul>
+    @if (Model.Open.Count > 1)
+    {
+        @* Dragging sends the whole order here. Without script the item page has "Nach oben" and "Nach unten". *@
+        <form id="order" method="post" asp-page-handler="Order" hidden></form>
+        <script src="~/js/reorder.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+    }
+}
+
+@if (Model.QuestionOpen)
+{
+    <p class="done"><a href="/vault">Eine Frage ist noch offen</a></p>
+}
+
+@if (Model.Done.Count > 0)
+{
+    <details class="done">
+        <summary>@Model.Done.Count erledigt</summary>
+        <ul>
+            @foreach (var item in Model.Done)
+            {
+                <li><a href="/item/@item.Id">@item.Text</a></li>
+            }
+        </ul>
+    </details>
+}

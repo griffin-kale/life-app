@@ -1,0 +1,13 @@
+@model Guid
+@using Life.Web.People
+<div class="marks contact">
+    @foreach (var (code, name, _) in PeopleRules.Contacts)
+    {
+        <form method="post" action="/people?handler=Contact">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model" />
+            <input type="hidden" name="choice" value="@code" />
+            <button>@name</button>
+        </form>
+    }
+</div>

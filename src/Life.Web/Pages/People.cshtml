@@ -1,0 +1,129 @@
+@page "/people"
+@model PeopleModel
+@using Life.Web.People
+@{
+    ViewData["Title"] = "Menschen";
+    ViewData["Tab"] = "life";
+    var overview = Model.Overview;
+    string Hours(int minutes) => (minutes / 60.0).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " Std.";
+}
+<p class="back"><a href="/leben">Leben</a></p>
+<h1>Menschen</h1>
+<p class="quiet meta">Diese Woche @Hours(overview.WeekMinutes) mit Menschen, davon Familie @Hours(overview.FamilyMinutes)</p>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+@if (overview.Birthdays.Count > 0)
+{
+    <h2>Geburtstage</h2>
+    <ul class="tasks">
+        @foreach (var p in overview.Birthdays)
+        {
+            <li><span class="task-text">@p.Person.Name · @(p.UntilBirthday switch { 0 => "heute", 1 => "morgen", var d => $"in {d} Tagen" })</span></li>
+        }
+    </ul>
+}
+
+@if (overview.Due.Count > 0)
+{
+    <h2>Länger nichts gehört</h2>
+    <ul class="tasks people">
+        @foreach (var p in overview.Due.Take(6))
+        {
+            <li>
+                <span class="task-text"><small class="over">@p.SinceText</small>@p.Person.Name</span>
+                <partial name="_ContactButtons" model="p.Person.Id" />
+            </li>
+        }
+    </ul>
+}
+
+@if (overview.Suggestions.Count > 0)
+{
+    <h2>Neu in deinen Einträgen</h2>
+    <ul class="tasks people">
+        @foreach (var name in overview.Suggestions)
+        {
+            <li>
+                <span class="task-text">@name</span>
+                <div class="marks">
+                    @foreach (var (code, circle, _) in PeopleRules.Circles)
+                    {
+                        <form method="post" asp-page-handler="Add"><input type="hidden" name="name" value="@name" /><input type="hidden" name="circle" value="@code" /><button>@circle</button></form>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@foreach (var (code, circleName, _) in PeopleRules.Circles)
+{
+    var list = overview.All.Where(p => p.Person.Circle == code).ToList();
+    if (list.Count == 0)
+    {
+        continue;
+    }
+
+    <h2>@circleName</h2>
+    <ul class="tasks people">
+        @foreach (var p in list)
+        {
+            <li>
+                <a class="task-text" href="/people?open=@p.Person.Id#p-@p.Person.Id" id="p-@p.Person.Id">
+                    <small class="@(p.Due ? "over" : null)">@p.SinceText@(p.Hours > 0 ? $" · {Hours(p.Person.Minutes)}" : "")</small>
+                    @p.Person.Name
+                    @if (p.Friendship is { } friendship)
+                    {
+                        <small>@friendship.Stage@(friendship.Next is { } next ? $", noch {Math.Max(0, Math.Round(next - p.Hours))} Stunden bis zur nächsten Stufe" : "")</small>
+                    }
+                </a>
+                <partial name="_ContactButtons" model="p.Person.Id" />
+            </li>
+            @if (Model.Open == p.Person.Id)
+            {
+                <li class="person-detail">
+                    <div class="capture">
+                        <p class="quiet">Kreis</p>
+                        <div class="marks">
+                            @foreach (var (c, n, _) in PeopleRules.Circles)
+                            {
+                                <form method="post" asp-page-handler="Circle"><input type="hidden" name="id" value="@p.Person.Id" /><input type="hidden" name="circle" value="@c" /><button aria-pressed="@(c == p.Person.Circle ? "true" : "false")">@n</button></form>
+                            }
+                        </div>
+                        <p class="quiet">Wie oft Kontakt?</p>
+                        <div class="marks">
+                            @foreach (var (days, n) in PeopleRules.Rhythms)
+                            {
+                                <form method="post" asp-page-handler="Rhythm"><input type="hidden" name="id" value="@p.Person.Id" /><input type="hidden" name="days" value="@days" /><button aria-pressed="@(days == p.Person.RhythmDays ? "true" : "false")">@n</button></form>
+                            }
+                        </div>
+                        <form method="post" asp-page-handler="Birthday" class="capture money-row">
+                            <input type="hidden" name="id" value="@p.Person.Id" />
+                            <input type="date" name="birthday" aria-label="Geburtstag von @p.Person.Name" value="@(p.Person.Birthday?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" />
+                            <button>Speichern</button>
+                        </form>
+                        <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@p.Person.Id" /><button class="quiet">@p.Person.Name entfernen</button></form>
+                    </div>
+                </li>
+            }
+        }
+    </ul>
+}
+
+<form method="post" asp-page-handler="Add" class="capture">
+    <h2>Mensch hinzufügen</h2>
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" maxlength="60" required />
+    <fieldset class="scale">
+        <legend>Kreis</legend>
+        @foreach (var (code, circleName, _) in PeopleRules.Circles)
+        {
+            <label><input type="radio" name="circle" value="@code" checked="@(code == "friends")" /><span>@circleName</span></label>
+        }
+    </fieldset>
+    <div class="actions"><span></span><button class="primary">Hinzufügen</button></div>
+    <p class="quiet">Namen hier gehen nie im Klartext an Claude. Steht ein Name in einem Eintrag, zählt Life das als Kontakt.</p>
+</form>

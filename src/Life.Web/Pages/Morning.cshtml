@@ -1,0 +1,60 @@
+@page "/morning"
+@model MorningModel
+@using Life.Web.Checkins
+@{
+    ViewData["Title"] = "Morgen";
+    ViewData["Frame"] = false;
+    var chosen = Model.Answers.TryGetValue("recovery", out var value) && value.Count > 0 ? value[0] : "";
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>Guten Morgen</h1>
+@if (Model.Done)
+{
+    <p class="quiet">Für heute schon beantwortet. Eine neue Antwort ersetzt die alte.</p>
+}
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+
+<form method="post" class="capture">
+    <fieldset class="scale">
+        <legend>@CheckinRules.Recovery.Text</legend>
+        @foreach (var (step, name) in CheckinRules.Recovery.Scale)
+        {
+            <label><input type="radio" name="recovery" value="@step" checked="@(chosen == step.ToString(System.Globalization.CultureInfo.InvariantCulture))" /><span>@name</span></label>
+        }
+    </fieldset>
+
+    @if (Model.Open.Count > 0)
+    {
+        <h2>Was auf Heute steht</h2>
+        @foreach (var item in Model.Open)
+        {
+            <fieldset class="scale">
+                <legend>@item.Text</legend>
+                <label><input type="radio" name="move_@item.Id" value="today" checked /><span>Heute</span></label>
+                <label><input type="radio" name="move_@item.Id" value="week" /><span>Diese Woche</span></label>
+                <label><input type="radio" name="move_@item.Id" value="parked" /><span>Parken</span></label>
+            </fieldset>
+        }
+        @if (Model.Open.Count > 1)
+        {
+            <label for="first">Womit fängst du an?</label>
+            <select id="first" name="first">
+                @foreach (var item in Model.Open)
+                {
+                    <option value="@item.Id">@item.Text</option>
+                }
+            </select>
+        }
+    }
+    else
+    {
+        <p class="quiet">Auf Heute steht noch nichts. Ein freier Start.</p>
+    }
+    <div class="actions">
+        <span></span>
+        <button class="primary">Tag starten</button>
+    </div>
+</form>

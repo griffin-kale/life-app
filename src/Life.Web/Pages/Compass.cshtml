@@ -1,0 +1,40 @@
+@page "/compass"
+@model CompassModel
+@using Life.Web.Compass
+@using Life.Web.Projects
+@{
+    ViewData["Title"] = "Standort und Engpass";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : "Leben")</a></p>
+<h1>Wo stehst du gerade?</h1>
+
+<form method="post" asp-route-from="@Model.From" class="capture">
+    @foreach (var (code, name, question) in CompassRules.LifeAreas)
+    {
+        <fieldset class="scale">
+            <legend>@question</legend>
+            @foreach (var (value, label) in CompassRules.Scale)
+            {
+                <label>
+                    <input type="radio" name="rating_@code" value="@value" checked="@(Model.State.Ratings.TryGetValue(code, out var current) && current == value)" />
+                    <span>@label</span>
+                </label>
+            }
+        </fieldset>
+    }
+    <label for="area">Wo klemmt es am meisten?</label>
+    <select id="area" name="area">
+        <option value="">Noch offen</option>
+        @foreach (var (code, name) in ProjectRules.Areas)
+        {
+            <option value="@code" selected="@(code == Model.State.BottleneckArea)">@name</option>
+        }
+    </select>
+    <label for="text">In einem Satz, wenn du magst</label>
+    <input id="text" name="text" type="text" maxlength="140" value="@Model.State.BottleneckText" />
+    <div class="actions">
+        <span></span>
+        <button class="primary">Speichern</button>
+    </div>
+</form>

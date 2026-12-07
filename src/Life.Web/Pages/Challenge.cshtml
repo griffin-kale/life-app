@@ -1,0 +1,193 @@
+@page "/challenge"
+@model ChallengeModel
+@using Life.Web.Seasons
+@{
+    ViewData["Title"] = "Challenge";
+    ViewData["Tab"] = "life";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+}
+<p class="back"><a href="/leben">Leben</a></p>
+
+@if (Model.Current is not { } challenge)
+{
+    <h1>Challenge</h1>
+    <p class="quiet">Eine feste Zahl Tage, höchstens drei Dinge, die du jeden Tag machst. Die Hälfte zählt schon.</p>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Start" class="capture">
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" maxlength="40" required />
+        <label for="days">Länge</label>
+        <select id="days" name="days">
+            @foreach (var days in ChallengeRules.Lengths)
+            {
+                <option value="@days">@days Tage, @ChallengeRules.JokersFor(days) Joker</option>
+            }
+        </select>
+        <label for="tomorrow">Start</label>
+        <select id="tomorrow" name="tomorrow">
+            <option value="false">Heute</option>
+            <option value="true">Morgen</option>
+        </select>
+        <label for="standard1">Das mache ich jeden Tag</label>
+        <input id="standard1" name="standard1" type="text" maxlength="24" required />
+        <label class="tick-line"><input type="checkbox" name="focus1" value="true" /> zählt über Fokus-Blöcke</label>
+        <label for="standard2">Und das, wenn du magst</label>
+        <input id="standard2" name="standard2" type="text" maxlength="24" />
+        <label class="tick-line"><input type="checkbox" name="focus2" value="true" /> zählt über Fokus-Blöcke</label>
+        <label for="standard3">Und das</label>
+        <input id="standard3" name="standard3" type="text" maxlength="24" />
+        <label class="tick-line"><input type="checkbox" name="focus3" value="true" /> zählt über Fokus-Blöcke</label>
+        <div class="actions">
+            <span></span>
+            <button class="primary">Challenge starten</button>
+        </div>
+    </form>
+}
+else
+{
+    var jokersLeft = challenge.Jokers - challenge.JokerDays.Count;
+    <h1>@challenge.Name</h1>
+    <p class="quiet meta">
+        @if (Model.Over)
+        {
+            <text>Geschafft. @Model.Grid.Count(c => c.State is "full" or "counts") von @challenge.Days Tagen zählen.</text>
+        }
+        else if (Model.IsJokerToday)
+        {
+            <text>Heute ist Joker. Der Tag zählt nicht mit.</text>
+        }
+        else if (Model.DayNumber == 0)
+        {
+            <text>Startet morgen.</text>
+        }
+        else
+        {
+            <text>Tag @Model.DayNumber von @challenge.Days · heute @Model.Rating.Percent % · @(Model.Rating.Counts ? "der Tag zählt" : "fehlt noch: " + string.Join(", ", Model.Missing))</text>
+        }
+    </p>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+
+    @if (Model.DayNumber > 0)
+    {
+        @foreach (var standard in challenge.Standards)
+        {
+            var mark = challenge.Marks.GetValueOrDefault((standard.Id, Model.Today));
+            @if (standard.Kind == "focus")
+            {
+                var hand = challenge.Hand.GetValueOrDefault((standard.Id, Model.Today));
+                var phases = challenge.Phases.GetValueOrDefault((standard.Id, Model.Today));
+                <div class="routine">
+                    <p>@standard.Name <small class="quiet">@(mark == 2 ? "voll" : mark == 1 ? "halb" : "offen") · @(phases == 1 ? "1 Phase" : $"{phases} Phasen")@(hand > 0 ? $", {hand} nachgetragen" : "")</small></p>
+                    <div class="marks">
+                        <a class="focus-start" href="/focus?standard=@standard.Id">Fokus</a>
+                        @if (mark < 2)
+                        {
+                            <form method="post" asp-page-handler="Mark">
+                                <input type="hidden" name="standardId" value="@standard.Id" />
+                                <input type="hidden" name="value" value="@(hand + 1)" />
+                                <button aria-label="Eine Phase für @standard.Name nachtragen">+1</button>
+                            </form>
+                        }
+                        @if (hand > 0)
+                        {
+                            <form method="post" asp-page-handler="Mark">
+                                <input type="hidden" name="standardId" value="@standard.Id" />
+                                <input type="hidden" name="value" value="@(hand - 1)" />
+                                <button aria-label="Nachtrag für @standard.Name zurücknehmen">−1</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                continue;
+            }
+            <div class="routine">
+                <p>@standard.Name</p>
+                <div class="marks">
+                    @foreach (var (value, label) in ChallengeRules.MarkChoices)
+                    {
+                        <form method="post" asp-page-handler="Mark">
+                            <input type="hidden" name="standardId" value="@standard.Id" />
+                            <input type="hidden" name="value" value="@value" />
+                            <button aria-pressed="@(mark == value ? "true" : "false")">@label</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    @if (Model.DayNumber > 0 && Model.Life.Count > 0)
+    {
+        <h2>Fünf kleine Dinge fürs Leben</h2>
+        <ul class="tasks">
+            @foreach (var task in Model.Life)
+            {
+                <li>
+                    <form method="post" asp-page-handler="Life">
+                        <input type="hidden" name="area" value="@task.Area" />
+                        <input type="hidden" name="done" value="@(task.Done ? "false" : "true")" />
+                        <button class="check@(task.Done ? " checked" : "")" aria-pressed="@(task.Done ? "true" : "false")" aria-label="@task.Text"><span></span></button>
+                    </form>
+                    <span class="task-text"><small>@LifeTaskRules.AreaName(task.Area)</small>@task.Text</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <ol class="grid" aria-label="Die Tage der Challenge">
+        @foreach (var cell in Model.Grid)
+        {
+            <li class="@cell.State"><span class="sr">Tag @cell.Number: @(cell.State switch { "full" => "voll", "counts" => "zählt", "missed" => "zählt nicht", "today" => "heute", _ => "offen" })</span></li>
+        }
+    </ol>
+    <p class="quiet">@(jokersLeft == 1 ? "1 Joker frei" : $"{jokersLeft} Joker frei") · letzter Tag @SeasonRules.DayLine(Model.End)</p>
+
+    <div class="more">
+        @foreach (var (day, label) in Model.JokerChoices)
+        {
+            <form method="post" asp-page-handler="Joker">
+                <input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd", invariant)" />
+                <input type="hidden" name="set" value="true" />
+                <button>Joker für @label.ToLowerInvariant()</button>
+            </form>
+        }
+        @foreach (var day in challenge.JokerDays.Where(d => ChallengeRules.JokerError(challenge, d, Model.Today, 0, false) is null && d > Model.Today))
+        {
+            <form method="post" asp-page-handler="Joker">
+                <input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd", invariant)" />
+                <input type="hidden" name="set" value="false" />
+                <button>Joker am @SeasonRules.DayLine(day) zurücknehmen</button>
+            </form>
+        }
+    </div>
+    @if (Model.Overview is { } overview)
+    {
+        <details class="done" open="@Model.Over">
+            <summary>Übersicht</summary>
+            <ul>
+                <li class="plain">@overview.Counted Tage zählen, davon @overview.Full voll</li>
+                @foreach (var (name, days) in overview.Quotas)
+                {
+                    <li class="plain">@name: an @(days == 1 ? "1 Tag" : $"{days} Tagen")</li>
+                }
+                <li class="plain">@overview.LifeDone Leben-Aufgaben erledigt</li>
+                @if (overview.Brakes.Count > 0)
+                {
+                    <li class="plain">Gebremst hat: @string.Join(", ", overview.Brakes.Select(b => $"{b.Name} ({b.Days})"))</li>
+                }
+            </ul>
+        </details>
+    }
+    <details class="done">
+        <summary>@(Model.Over ? "Abschließen" : "Vorzeitig beenden")</summary>
+        <form method="post" asp-page-handler="End" class="more">
+            <button>Challenge abschließen</button>
+        </form>
+    </details>
+}

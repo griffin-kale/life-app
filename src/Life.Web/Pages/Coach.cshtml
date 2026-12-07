@@ -1,0 +1,92 @@
+@page "/coach"
+@model CoachModel
+@{
+    ViewData["Title"] = "Coach";
+    ViewData["Tab"] = "plan";
+}
+<p class="back"><a href="/plan">Plan</a></p>
+<h1>Coach</h1>
+
+@if (Model.View.Warnings.Count > 0)
+{
+    <ul class="coach-warnings" aria-label="Warnsignale">
+        @foreach (var warning in Model.View.Warnings)
+        {
+            <li>@warning</li>
+        }
+    </ul>
+}
+
+@if (Model.Day is { } day)
+{
+    @if (day.Status == "done")
+    {
+        <p class="coach-text">@day.Text</p>
+        @if (day.Gesture is { } gesture)
+        {
+            <p class="coach-gesture"><b>Kleine Geste</b> @gesture</p>
+        }
+    }
+    else if (day.Status == "waiting")
+    {
+        <p class="quiet">Der Coach schreibt … <a href="/coach">Neu laden</a></p>
+    }
+    else
+    {
+        <p class="quiet">Der Coach konnte gerade keinen Satz schreiben. Die Warnsignale oben rechnet Life selbst.</p>
+    }
+}
+else if (Model.DueCheckin is { } due)
+{
+    <p class="quiet">Nach dem @(due == "morning" ? "Morgen" : "Abend")-Check-in schreibt der Coach einen Satz zum Tag. <a href="/@due">@(due == "morning" ? "Morgen" : "Abend")</a></p>
+}
+
+<section class="pile" aria-label="Gespräch">
+    <h2>Gespräch heute</h2>
+    @if (Model.View.Messages.Count > 0)
+    {
+        <ol class="chat">
+            @foreach (var message in Model.View.Messages)
+            {
+                <li class="chat-@message.Role@(message.Expert && message.Role == "coach" ? " expert" : "")">@if (message.Expert && message.Role == "coach") {<small>Expertenmeinung</small>}@message.Text</li>
+            }
+        </ol>
+    }
+    <span id="chat-end"></span>
+    <form method="post" asp-page-handler="Chat" class="capture coach-form">
+        <label for="message" class="sr">Nachricht an den Coach</label>
+        <textarea id="message" name="message" rows="3" maxlength="4000" placeholder="Schreib dem Coach" required></textarea>
+        <label class="tick-line"><input type="checkbox" name="expert" value="true" /> Gründlich, als Expertenmeinung (dauert länger)</label>
+        <div class="actions"><span></span><button class="primary">Senden</button></div>
+    </form>
+    <form method="post" asp-page-handler="Chat" class="coach-prompts">
+        @foreach (var prompt in CoachModel.Prompts)
+        {
+            <button class="pill" name="message" value="@prompt">@prompt</button>
+        }
+    </form>
+</section>
+
+<details class="done" id="notes">
+    <summary>Was der Coach weiß · @Model.View.Notes.Count</summary>
+    @if (Model.View.Notes.Count == 0)
+    {
+        <p>Noch nichts. Sag dem Coach etwas Festes, etwa einen Rahmen oder eine Entscheidung, dann steht es hier.</p>
+    }
+    else
+    {
+        <ul class="tasks coach-notes">
+            @foreach (var note in Model.View.Notes)
+            {
+                <li>
+                    <span class="task-text">@note.Text</span>
+                    <form method="post" asp-page-handler="Forget">
+                        <input type="hidden" name="id" value="@note.Id" />
+                        <button class="take" aria-label="Streichen: @note.Text">Streichen</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    <p>Der Coach liest diese Liste bei jeder Antwort, Namen nur als Platzhalter. Beträge sieht Claude nie, nur Platzhalter.</p>
+</details>

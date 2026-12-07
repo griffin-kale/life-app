@@ -1,0 +1,139 @@
+@page
+@model FocusModel
+@using Life.Web.Projects
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Fokus";
+    ViewData["Frame"] = false;
+    ViewData["Focus"] = true;
+}
+@if (Model.Block is null)
+{
+    <p class="back"><a href="/">Heute</a></p>
+    <h1>Fokus</h1>
+    @if (Model.Message is not null)
+    {
+        <p class="error" role="alert">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Block" class="capture">
+        @if (Model.ItemId is { } item)
+        {
+            <input type="hidden" name="itemId" value="@item" />
+        }
+        <fieldset class="scale">
+            <legend>Fokus und Pause</legend>
+            @foreach (var (minutes, pause) in BlockRules.Lengths)
+            {
+                <label><input type="radio" name="length" value="@minutes-@pause" checked="@(minutes == 50)" /><span>@minutes + @pause</span></label>
+            }
+        </fieldset>
+        <fieldset class="scale">
+            <legend>Musik</legend>
+            @if (Model.NextTestMusic is not null)
+            {
+                <label><input type="radio" name="music" value="test" checked /><span>Musiktest</span></label>
+            }
+            @foreach (var (code, name) in BlockRules.Music)
+            {
+                <label><input type="radio" name="music" value="@code" checked="@(Model.NextTestMusic is null && code == "classic")" /><span>@name</span></label>
+            }
+        </fieldset>
+        @if (Model.Standards.Count > 0)
+        {
+            <label for="standard">Zählt für</label>
+            <select id="standard" name="standardId">
+                <option value="">Keinen Standard</option>
+                @foreach (var (id, name) in Model.Standards)
+                {
+                    <option value="@id" selected="@(id == Model.StandardId)">@name</option>
+                }
+            </select>
+            <p class="quiet">Ein Block ab @BlockRules.PhaseMinutes Minuten Fokus zählt als Phase. Eine Phase ist die Hälfte, zwei sind voll.</p>
+        }
+        <div class="actions"><span></span><button class="primary">Fokus starten</button></div>
+    </form>
+
+    <section class="test">
+        <h2>Musiktest</h2>
+        @if (Model.Test is null)
+        {
+            <p class="quiet">Zwei Wochen lang wechseln Klassik, Fokus-Welle und Stille. Nach jedem Block sagst du, wie es lief. Danach weißt du, womit du am häufigsten im Fluss bist.</p>
+            <form method="post" asp-page-handler="TestStart"><button>Test starten</button></form>
+        }
+        else
+        {
+            <p>Tag @Model.Test.Day von @BlockRules.TestDays@(Model.NextTestMusic is { } next ? $" · als Nächstes {BlockRules.MusicName(next)}" : "")</p>
+            <ul class="tasks">
+                @foreach (var row in Model.Test.Rows)
+                {
+                    <li><span class="task-text"><small>@BlockRules.MusicName(row.Music)</small>@row.Blocks bewertet · @row.Flow im Fluss@(row.Share is { } share ? $" · {Math.Round(share * 100)} %" : "")</span></li>
+                }
+            </ul>
+            <p>@Model.Test.Sentence</p>
+            <form method="post" asp-page-handler="TestEnd"><button class="quiet">Test beenden</button></form>
+        }
+    </section>
+}
+else if (Model.Block.IsBlock)
+{
+    var phaseName = Model.Phase switch { BlockPhase.Focus => "Fokus", BlockPhase.Break => "Pause", _ => "Vorbei" };
+    <p class="focus-project">@(Model.Block.StandardName ?? Model.Block.ProjectName ?? "Fokus") · @Model.Block.PlannedMinutes + @Model.Block.BreakMinutes</p>
+    <h1>@Model.Block.Title</h1>
+    <p class="focus-phase" id="block-phase">@phaseName</p>
+    <p class="focus-time" id="block" role="timer"
+       data-phase="@Model.Phase.ToString().ToLowerInvariant()" data-seconds="@Model.Seconds" data-break="@((Model.Block.BreakMinutes ?? 0) * 60)">@(Model.Phase == BlockPhase.Over ? "0:00" : Model.Clock)</p>
+    <noscript><p class="quiet">Die Zeit läuft weiter. Lad die Seite neu, um den Stand zu sehen. Musik braucht JavaScript.</p></noscript>
+    @if (Model.Block.Music is { } music && music != "silence")
+    {
+        <div id="music" class="music" hidden data-music="@music"
+             data-pieces="@string.Join(",", MusicPieces.All.Select(p => Url.Content($"~/music/{p.File}.m4a")))"
+             data-titles="@string.Join("|", MusicPieces.All.Select(p => p.Title))">
+            <p class="quiet">@BlockRules.MusicName(music)@(Model.Block.MusicTest ? " · Musiktest" : "")</p>
+            <p id="music-title" class="music-title"></p>
+            <div class="focus-actions">
+                <button type="button" id="music-play" class="pill">Musik an</button>
+                @if (music != "noise")
+                {
+                    <button type="button" id="music-next">Nächstes Stück</button>
+                }
+            </div>
+            <label for="music-volume" class="quiet">Lautstärke</label>
+            <input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.6" />
+        </div>
+    }
+    else
+    {
+        <p class="quiet">@(Model.Block.MusicTest ? "Musiktest: diesmal Stille." : "Stille.")</p>
+    }
+    <form method="post" asp-page-handler="End" class="capture rating">
+        <fieldset class="scale">
+            <legend>Wie lief es?</legend>
+            @foreach (var (code, name) in BlockRules.Ratings)
+            {
+                <label><input type="radio" name="rating" value="@code" /><span>@name</span></label>
+            }
+        </fieldset>
+        <div class="actions"><span></span><button class="@(Model.Phase == BlockPhase.Focus ? "pill" : "primary")">@(Model.Phase == BlockPhase.Focus ? "Früher beenden" : "Beenden")</button></div>
+    </form>
+    <script src="~/js/block.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+}
+else
+{
+    <p class="focus-project">@(Model.Block.ProjectName ?? "Nebenbei")</p>
+    <h1>@Model.Block.Title</h1>
+    <p class="focus-time" id="stopwatch" role="timer" data-seconds="@Model.Seconds" data-running="@(Model.Block.Paused ? "false" : "true")">@Model.Clock</p>
+    <noscript><p class="quiet">Die Zeit läuft weiter. Lad die Seite neu, um den Stand zu sehen.</p></noscript>
+    <div class="focus-actions">
+        <form method="post" asp-page-handler="Done"><button class="primary">Abzeichnen</button></form>
+        @if (Model.Block.Paused)
+        {
+            <form method="post" asp-page-handler="Resume"><button>Weiter</button></form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Pause"><button>Pause</button></form>
+        }
+        <form method="post" asp-page-handler="Stop"><button>Stopp</button></form>
+    </div>
+    <script src="~/js/stopwatch.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+}

@@ -1,81 +1,121 @@
-# Life
+# Life (.NET)
 
-Peters App für Gedanken, Aufgaben und Wissen. Festhalten per Text, Diktat oder Kurzbefehl. Claude ordnet jeden Eintrag ein, priorisiert die Aufgaben gegen den Engpass und hält bei Wissen die Kernidee und eine Frage fest.
+Life is Peter's personal app of Griffin & Kale GmbH. This branch is the rebuild on .NET 10 after the EB standard for .NET projects (skill `eb-dotnet-standard`, template `griffin-kale/eb-portal`, branch `dotnet`). The Next.js app on `main` stays live until this one covers everything.
 
-Läuft komplett in Deutschland auf einem eigenen Hetzner-Server. Claude kommt über die Anthropic-API und sieht nur Pseudonyme: Namen, Kontakte und IBANs gehen als Platzhalter raus, Gesundheitswerte nur zusammengefasst und ohne Datum. Life gehört der Griffin & Kale GmbH. Regeln für die Arbeit am Projekt stehen in [CLAUDE.md](CLAUDE.md), alle Versionen in [CHANGELOG.md](CHANGELOG.md).
+## Layout
 
-## Was drin ist
+- `src/Life.Web` – ASP.NET Core Razor Pages, rendered on the server, forms work without JavaScript
+- `src/Life.Migrator` – applies `db/migrations/*.sql` with the owner role, separate from the app
+- `tests/Life.Tests` – xUnit against a real PostgreSQL, the app starts as a whole
+- `docs/GLOSSARY.md` – German interface words and their English names
+- `Dockerfile`, `deploy/` – one image for app and migrator, compose with PostgreSQL and Caddy, server scripts; `db/bootstrap` creates the two roles; `.github/workflows/ci.yml` checks every push
 
-- **Erfassen:** Textfeld mit Mikrofon (wo der Browser es kann) oder Tastatur-Diktat. Auf dem iPhone zusätzlich per Kurzbefehl über Aktionstaste und Teilen-Menü (`POST /api/capture`).
-- **Heute:** oben der Engpass, darunter „Jetzt dran“ mit höchstens drei Aufgaben. Jede lässt sich abhaken, auf eine Uhrzeit legen oder mit „Nicht heute“ in die Woche schieben. Beides lässt sich rückgängig machen.
-- **Priorisieren:** Claude gibt jeder Aufgabe Ziel, Hebel auf den Engpass (0 bis 3), Aufwand, Frist und Zuständigkeit. Beim ersten Öffnen am Tag sortiert Claude alle offenen Aufgaben gemeinsam in Jetzt, Diese Woche, Delegieren, Geparkt und Streichen vorgeschlagen, mit einer Zeile Begründung. Doppelte Einträge führt Claude zusammen. Neue Aufgaben ordnet Claude gleich ein, ohne die Jetzt-Liste umzuwerfen.
-- **Lernen:** Jede Verschiebung von dir landet als Korrektur in der Datenbank. Die letzten 20 gehen beim nächsten Sortieren mit. Was du binnen zwei Minuten rückgängig machst, zählt nicht.
-- **Woche:** Ziele mit offenen und erledigten Aufgaben, alle Stapel, Verschieben per Auswahlrad, Streichvorschläge annehmen oder behalten.
-- **Einordnen:** Typ (Gedanke, Zitat, Video, Buch, Artikel), Kategorie (Engpass, Entscheidung, Aufgabe, Projekt, Privat, Notiz, Idee, Wissen), Art von Wohlstand nach Sahil Bloom, nächster Schritt. Ideen werden 72 Stunden geparkt.
-- **Links:** YouTube-Titel über oEmbed, bei anderen Seiten Titel und Textauszug. Nur öffentliche Adressen werden abgerufen.
-- **Logbuch:** Filter nach Typ, Erledigt und Archiviert, Suche.
-- **Export:** alles als eine Markdown-Datei (`/api/export`).
-- **Anmeldung:** per Passkey (Face ID), ersatzweise mit Passwort und sechsstelligem Code aus 1Password. Einrichten mit einmaligem Code unter `/setup`.
-- **Gestaltung:** nach Apples Gestaltungsregeln fürs Web: Schrift folgt der iPhone-Textgröße, Feedback beim Drücken, durchscheinende Leisten mit Scroll-Kante, Zurück-Navigation, Meldungen kommen und gehen auf demselben Weg, Rücksicht auf „Bewegung reduzieren“, „Transparenz reduzieren“ und „Kontrast erhöhen“.
-
-## Aufbau
-
-| Teil | Technik |
-|---|---|
-| App | Next.js 15, TypeScript, keine externen Skripte oder Schriften (Fraunces liegt im Projekt) |
-| Datenbank | PostgreSQL 16 im selben Server |
-| HTTPS | Caddy, Zertifikat automatisch |
-| Claude | `@anthropic-ai/sdk`, Modelle `claude-haiku-5-5` und `claude-sonnet-5-5`, vorher pseudonymisiert (`lib/pseudonym.ts`) |
-| Prüfung | GitHub Actions: Typen, Einheitstests, `npm audit`, Build, Playwright-Tests auf iPhone-Breite |
-| Auslieferung | Versions-Tag baut ein Paket bei GitHub (ghcr.io, privat), der Server holt es ab |
-
-## Inbetriebnahme
-
-1. Hetzner Cloud: Server **CPX02** oder größer, Ubuntu 24.04, Nürnberg oder Falkenstein, SSH-Schlüssel vom Mac, Backups an.
-2. DNS bei Hetzner: A- und AAAA-Eintrag `life.gneuss.xyz` auf die Server-Adressen.
-3. Server einrichten:
-   ```sh
-   scp deploy/setup-server.sh root@SERVER-IP:/root/
-   ssh root@SERVER-IP 'bash /root/setup-server.sh life.gneuss.xyz'
-   ```
-   Das richtet Firewall, Anmeldung nur per Schlüssel, automatische Sicherheitsupdates, Swap und das tägliche Datenbank-Backup ein und erzeugt alle Geheimnisse in `/opt/life/deploy/.env`.
-4. Anthropic: In der Console der Griffin & Kale GmbH einen API-Schlüssel nur für Life anlegen, Ausgabenlimit setzen, Auftragsverarbeitungsvertrag annehmen. Peter trägt den Schlüssel selbst ein: `ssh life-server`, dann `nano /opt/life/deploy/.env`, Zeile `ANTHROPIC_API_KEY=`.
-5. Für fertige Pakete von GitHub einmalig auf dem Server: `docker login ghcr.io -u GITHUB-NAME` mit einem Token, das nur `read:packages` darf. In der `.env` `GHCR_IMAGE=ghcr.io/GITHUB-NAME/life-app` setzen.
-6. Vom Mac: `bash deploy/deploy.sh SERVER-IP v0.4.0` (oder `--build`, solange es noch kein Paket gibt).
-7. Auf dem iPhone `https://life.gneuss.xyz/setup` öffnen, `SETUP_TOKEN` aus der `.env` eingeben, Passkey anlegen. In Safari: Teilen → „Zum Home-Bildschirm“.
-8. Kurzbefehl einrichten (Anleitung in der App unter Einstellungen) mit dem `CAPTURE_TOKEN`.
-
-## Updates und Versionen
-
-1. Jede Änderung kommt als Pull Request. GitHub Actions prüft sie, Peter gibt mit „Merge“ frei.
-2. Release: Tag setzen, zum Beispiel `git tag -a v0.4.1 -m "…" && git push origin v0.4.1`. GitHub baut das Paket.
-3. Aufspielen: `bash deploy/deploy.sh SERVER-IP v0.4.1`. Das Skript wartet, bis `/api/health` antwortet.
-4. Zurück: `bash deploy/deploy.sh SERVER-IP v0.4.0`. Datenbankänderungen sind immer nur Ergänzungen, deshalb passt auch eine ältere Version zu den Daten.
-
-## Betrieb
-
-- **Sicherheitsupdates des Systems:** laufen automatisch (unattended-upgrades).
-- **Abhängigkeiten:** Dependabot meldet Updates als Pull Request.
-- **Datensicherung:** täglich 3:15 Uhr nach `/opt/life/deploy/backups`, 30 Tage, dazu die Hetzner-Backups des ganzen Servers.
-- **Lebenszeichen:** `https://life.gneuss.xyz/api/health`
-- **Neues Gerät:** `/setup` mit dem `SETUP_TOKEN` öffnen und einen weiteren Passkey anlegen.
-- **Handy verloren:** `SESSION_SECRET` in der `.env` ändern und neu starten. Damit sind alle Geräte abgemeldet und Passwort und Code ungültig. Danach den Passkey des verlorenen Geräts in den iCloud-Einstellungen löschen und Passwort und Code bei Bedarf unter `/setup` neu einrichten.
-
-## Sicherheit
-
-Geschützt ist: Anmeldung per Passkey oder Passwort plus Einmal-Code (scrypt, Code nur einmal gültig), Sitzung im `httpOnly`-Cookie, alle Daten hinter der Anmeldung, Kurzbefehl mit eigenem Schlüssel, Begrenzung der Anfragen, strenge Sicherheits-Header (CSP ohne fremde Quellen), Abruf fremder Links ohne Zugriff auf interne Adressen, Claude-Antworten nur gegen feste Listen übernommen, keine Installationsskripte von Abhängigkeiten.
-
-Bekannte Grenzen, bewusst in Kauf genommen:
-- Die CSP erlaubt Inline-Skripte, weil Next.js sie ohne Nonces braucht. Fremde Quellen bleiben gesperrt.
-- Die Begrenzung zählt im Arbeitsspeicher. Das passt, solange genau ein App-Prozess läuft.
-- Eine Sitzung gilt 30 Tage. Einzeln widerrufen geht noch nicht, alle zusammen über `SESSION_SECRET`.
-- Das tägliche Datenbank-Backup liegt auf demselben Server. Die Hetzner-Backups liegen getrennt davon.
-
-## Lokal entwickeln
+## Commands
 
 ```sh
-cp .env.example .env.local   # Werte eintragen, DATABASE_URL auf eine lokale Postgres zeigen lassen
-npm ci && npm run dev
-npm run typecheck && npm run test:unit
-npm run build && npm run test:e2e   # Postgres und Claude-Attrappe, siehe playwright.config.ts
+dotnet build                 # 0 warnings, warnings are errors
+dotnet run --project src/Life.Migrator -- --new-push-key <secrets>   # once on the server, for notifications
+dotnet run --project src/Life.Migrator -- --move <secrets> [--commit]  # once: the old data into the new schema, see "Data move"
+dotnet test                  # needs a local PostgreSQL; set LIFE_TEST_ADMIN_CONNECTION, there is no default
+node --test tests/js/*.test.mjs   # vault crypto against a vector of the old app, plan rules
+PGHOST=… PGUSER=… PGPASSWORD=… bash tests/e2e/run.sh   # browser run, see tests/e2e/README.md
+dotnet list package --vulnerable --include-transitive
 ```
+
+## What exists
+
+- Foundation: secrets from files, security headers with a nonce CSP, sessions (2 h idle, 12 h total), row level security with FORCE on every table, two database roles, migrator with checksums
+- Sign-in with passkeys only, through the passkey handler of ASP.NET Core Identity in .NET 10, with our own tables and user verification required
+- First person: `/setup` works once, with the enrolment code from the server plus a new passkey. After that the page is gone
+- Sign-out by POST with CSRF token (`/logout`), from the settings
+- Today, thinned out to three things: date, the person's own list, one line "n erledigt" that opens on tap
+- Capture puts a new item at the end of Today
+- Claude sorts each item in the background (type, category, title, next step, effort, deadline). Every prompt passes the pseudonymizer; prompts name only the weekday; the answer is checked against fixed lists
+- Piles and the sort run: Claude puts open items on piles (week, delegate, parked, maybe drop) and suggests at most three for today. The person's own list for today is never moved, ranked or merged. Moves by hand are corrections the run learns from
+- Projects: at most three active per person, held by the app and by a database trigger. A fourth starts parked and comes in by swapping. Hours per week as the goal, next step, progress
+- Focus: a stopwatch per task on its own, almost black screen. One runs at a time, pauses do not count, the time counts for the task's project. `wwwroot/js/stopwatch.js` only lets the display tick
+- Fixed focus blocks (`/focus`, linked from Plan): 25 + 5, 50 + 10 or 90 + 20 minutes, music Klassik, Fokus-Welle (16 Hz volume wave), brown noise or silence, then a rating (zäh, okay, im Fluss). A forgotten block closes an hour after its break. The music test alternates Klassik, Fokus-Welle and Stille for 14 days and names a winner only with 3 rated blocks per kind and 10 points ahead. A block can count for a focus standard of the running challenge: from 45 minutes of focus it is a phase, one phase is half, two are full, plus phases marked by hand. Ten CC0 recordings in `wwwroot/music` (sources and checksums in `docs/MUSIK-QUELLEN.md`, a test checks the SHA-256). `wwwroot/js/block.js` counts down, rings a gong made in the browser and plays the music after a tap (browsers allow sound only from a tap)
+- Lifeline: five levels from twenty years down to the week, one question per screen. Claude suggests a level only from the levels above; a suggestion counts when the person saves it
+- Compass: five areas of life to tap (stay in Life, never go to Claude) and the one bottleneck. Bottleneck and the goals of year, season and week feed both sorters as "Was gerade zählt"
+- Leben page and onboarding by tapping steps, once and then yearly
+- Season: twelve weeks from a Monday, at most three goals, one per area of life, each with an optional number to count, an if-then plan and at most three routines that get one rating per week. Seasons of one person never overlap
+- Challenge: 30, 66 or 100 days with one to three daily standards to tick (empty, half, full) and five small life tasks, one per area of life. A day counts when every standard has its half and all five life tasks are done. Jokers move the end by a day; for the running day only until ten. One challenge is open at a time
+- The life tasks are prescribed once per challenge day on the first look: Claude gets the day number, the weekday and the last days' tasks (masked), nothing else. Each answer is checked per area; a missing, long, marked-up or unresolved placeholder text is replaced by a fixed task for exactly that area
+- The evening closes a challenge day with one sentence and what slowed it down (fixed list). The challenge page shows counters: days that count, full days, days per standard, life tasks done, brakes
+- Claude suggests up to three routines and a then-sentence per season goal. Nothing is saved until the person takes a routine over or saves the goal
+- The limits of three (goals, routines, standards), the overlap and the single open challenge are held by the database. Children carry the person in their foreign key, so nobody can hang a row on a foreign parent
+- Check-ins: in the morning how rested, in the evening how the day was, what cost strength and three good things. Both list the open tasks of Today so the person keeps each or hands it back to the week or the parked pile; the morning also asks what comes first. One per kind and day, a second one replaces the first
+- Week start: last week in numbers (tasks done, focus time, time per active project against its hours), five statements on the areas of life, how the bottleneck moved, every two weeks the WHO-5, and the goal of the week, which lands on the lifeline. Check-in answers stay in Life and go to no prompt
+- Location assessment in three stages (where you stand, where to, what slows you down), about twelve minutes each, answers by tapping and in the person's own words. Stage one sets the self-ratings of the five areas; the old ones move into a history. Claude gets the words, never the ratings, and suggests; each suggestion is checked against the kinds the stage allows. Taking one over reads it from the stored evaluation by its place, never from the form: focus, values and what stays aside land in the bearings, year and week on the lifeline, the bottleneck in the compass, a season goal in the season. If Claude is down, the answers stay and the evaluation can be asked for again
+- Compass: one ring per area of life for this week and the seven before, drawn as SVG on the server. A ring is the mean of its parts, each at most 100 percent; parts without data fall away. A full ring is 100 points a week; levels grow with the square. So far the parts are tasks done, focus time against the projects' hours, check-ins, tasks for people and the life tasks of a challenge; the week start's answers show next to each ring
+- Plan offers the check-in that fits the hour (morning before noon, evening from five) until it is done, and the week start until the week is started
+- A running challenge, or without one the running season, joins "Was gerade zählt" for both sorters: only week and day number, never a date
+- Links: when an item carries a web address, the sorter reads title, source and an excerpt through `WebLinkReader` and gives them to Claude, the page text marked as foreign. The reader takes only https on port 443, no credentials, follows at most three redirects one by one, resolves DNS itself at connect time and refuses as soon as one address is internal (loopback, private, link local and cloud metadata, carrier NAT, multicast, documentation ranges, IPv6 unique local, IPv4 inside IPv6); no cookies, at most 1.5 MB in 8 seconds, only HTML. For YouTube only the video id goes to the fixed oEmbed address. The item page shows the source as a link, and only an https address ever becomes one
+- Today can be reordered by dragging the grip of a row (`wwwroot/js/reorder.js`, a plain form post with the page's CSRF token). Only a complete list of exactly the open items on Today counts. Without script the item page keeps "Nach oben" and "Nach unten"
+- Body: a strength plan after the model of RP Hypertrophy for home (kettlebell, TRX, bands), blocks of five weeks with a deload; after each session reps, pump, soreness and joints adjust sets and exercises, pain swaps the exercise. Cardio (zone 2, intervals, mobility) by minutes. Missed planned sessions in a row are named
+- Food: a meal as a sentence (Claude estimates ranges, the sentence goes masked) or by barcode, read with the camera or typed in (only the number goes to Open Food Facts at its fixed address, through the guarded reader; a cache per person for 90 days). The camera reader is `wwwroot/js/barcode.js` with the pinned decoder `wwwroot/js/vendor/zxing-browser-0.2.1.min.js` (see `vendor/README.md`), loaded on the first tap with the page nonce; the camera is allowed only on `/food`, the picture never leaves the device. Protein against 1.6 g per kilo of body weight; weight stays in Life. Strength, zone 2, intervals and days with the protein goal are parts of the body ring
+- WHOOP (optional): linked from the body page through WHOOP's sign-in (OAuth 2). The return from WHOOP comes from another site without the session cookie, so a one-time state (stored only as SHA-256, ten minutes, used once) says whose return it is. Tokens sealed with AES-256-GCM, key from `whoop_token_key`, the person's id bound in; renewed under a row lock. Every three hours Life fetches sleep, recovery, cycles, workouts and weight from `api.prod.whoop.com` only, through the guarded connect step, no redirects. Values stay in Life and never go to Claude. Workouts become strength, zone 2, intervals or other; nights with seven hours are a part of the rest ring; three nights under 6.5 hours bring a warning on the body page
+- Rest (`/rest`, linked from Körper): silence, Atem-Meditation, NSDR, Wim-Hof-Atmung (starts only after ticking three safety rules) and Runterfahren with cyclic sighing and a link to the evening questions. `wwwroot/js/rest.js` runs the session in the browser (gong made there, cues spoken by the device's voice, breathing circle, Wim Hof rounds on taps, screen kept awake) and sends kind and seconds at the end as a plain form; under a minute nothing is kept. The cues come from `RestRules` as JSON in the page. Without script a session can be entered afterwards. Minutes per week are a part of the rest ring (goal 60)
+- Money (`/money`, linked from Leben): a spending as one line ("12,50 Bäcker"), weekly pots with a frame, carry of at most one week and from Friday only a range, pocket money credited each Monday, savings goals (`/money/pots`), a seven-step plan with income, fixed costs, consumer debts, reserve, monthly savings and buffer (`/money/plan`). Amounts in cents, per person. Without a chosen pot Life takes the only weekly pot or asks Claude with the words of the spending and the weekly pot names, never an amount; pocket money pots carry a child's name and are only chosen by hand. Weekly pots within their frame are a part of the money ring
+- People (`/people`, linked from Leben): circles Familie, Freunde, Team, Netzwerk und Kunden with a contact rhythm, birthdays in the next two weeks, who is due, contacts in one tap (meet 1 or 3 hours, call, message), friendship hours after Hall 2018. A person's name becomes a protected name, so it reaches Claude only as a placeholder. A known name in a new entry counts as a contact, matched in Life without Claude. Names the sorter learned appear as suggestions. Time with people and people contacted are parts of the people ring
+- Calendar (`/calendar`, linked from Leben): reads the iCloud calendar of the person who set Life up (`setup_state.owner_id`), every 30 minutes between 6 and 22 o'clock and on a tap, yesterday to nine days ahead. Read-only CalDAV only to `caldav.icloud.com` and `pNN-caldav.icloud.com` over https, through the guarded connect step, redirects checked hop by hop, XML without DTD, at most 5 MB. iCalendar is read in `ICalendar` without a package (time zones, all-day, DURATION, RRULE with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, EXDATE, RECURRENCE-ID, cancelled). Today between 8 and 19 o'clock with free gaps; calendars as Privat, Familie or Arbeit, each can be hidden. `CalendarRules.CoachLines` is what Claude may later learn: no date, family only as „Familie“, sensitive titles as „Termin privat“, unknown names as „jemandem“
+- Week (`/days`, linked from Plan): seven days as tabs with appointments and free time between 8 and 19 o'clock (only with the calendar), then the rhythms Erledigt, Bewegung, Ruhe, Menschen and Geld with a dot per day. Rhythms count the week; an empty day is no gap
+- Vault (`/vault`, no menu entry; a long press on the title of Leben opens it, `wwwroot/js/vault-door.js`): encrypted end to end in the browser with the format of Life 0.40, so old blocks stay readable (`wwwroot/js/vault-crypto.js`: a random content key, AES-GCM, wrapped with a key from the passphrase by PBKDF2-SHA-256 with 600,000 rounds and with a printed recovery key in Crockford Base32). A fresh passkey of the same person opens the lock of this session on the server for five minutes from the last use; the passphrase opens the content key, which lives only in the page and is gone when the page goes to the background, after two minutes without input or on "Sperren". The server keeps salt, wrapped keys and opaque blocks, checks only their form (at most 2,000 blocks) and never caches an answer. Inside (`wwwroot/js/vault.js`, `vault-plan.js`): the living plan read from a JSON file with versions and a diff before taking a new one, today's habits and the evening question, week habits, week tasks and the week review, milestones, year goals and phases, assumptions each quarter, the year rating, thoughts, an encrypted export and a plain plan download. Heute shows the neutral line "Eine Frage ist noch offen" from 18 o'clock until the question is answered; only the date is stored. Passphrase and recovery key both lost: "LÖSCHEN" typed deletes everything. The page needs JavaScript, because the crypto runs in the browser
+- Coach (`/coach`, linked from Plan; morning and evening check-in lead there): Life's own warnings first (missed strength sessions, short nights, pots over their frame, bottleneck items lying longer than three days), then the sentence of the day, which `CoachWriterService` writes in the background after the morning or evening check-in (`Life:Coach` = off stops it), with a small gesture in the morning. A conversation by plain form, optionally as an expert opinion with the strongest model. Claude may propose at most three actions (remember, forget, put on Today, week goal, park or activate a project, savings target, reserve, savings rate); `CoachRules` checks each against fixed lists and limits, Life does it and writes the confirmation itself. The notes ("Was der Coach weiß", at most 60) are visible and can be struck. Claude gets the ground as lines: notes, "Was gerade zählt", active projects with stalls, patterns (new ideas while a project stalls, pushed three times, estimates doubled, two hours of stopwatch), calendar lines, Today, the body as counts and words, money as counts, people who are due and birthdays, check-ins as scale words. Never a sleep time, a pulse, a weight, a WHO-5 score or a free text of a check-in; every amount in the prompt becomes [Betrag n], and money actions accept only such a placeholder
+- Notifications (`/notifications`, linked from Leben): Web Push without a package. `PushRules` encrypts each message for one device after RFC 8291 (aes128gcm, tested against the RFC's own example) and signs the request with VAPID (ES256, twelve hours). Only push services of Apple, Google, Mozilla and Microsoft count as endpoints, no redirects, ten seconds at most; a device the service no longer knows is removed. `PushService` looks once a minute (`Life:Push` = off stops it): morning and evening check-in at the person's times, one warning a day from the coach's warnings, 15 o'clock when nothing of Today is done, Monday 8:30 for the week start. Each kind at most once a day, claimed before sending; late by up to two hours it still goes, later not. A device joins by `wwwroot/js/push.js` and the service worker `wwwroot/sw.js` (shows the notification, opens only paths of Life); which notifications and when is a plain form. Life works as a home screen app (`manifest.webmanifest`, icons). The key is the file `vapid_private_key`, made on the server with `Life.Migrator --new-push-key <secrets directory>` (mode 600, never overwritten); without it Life hides notifications
+- Milestones on the compass (`/rings`): thirteen, from the first strength session to the perfect week (`MilestoneRules`). Life looks at them when the compass opens and stores each on the day it is first seen; none is ever taken back. First projects (`/projects`): as long as a person has no project, items the sorter called a project and the standards of the running challenge are offered; Claude may tick the three that shrink the bottleneck most (only places in the list count, without Claude the first three); at most three are created, two hours a week each, with their item hung on. Season goals from the coach: the action `saison_vorschlag` (only without a running season, one per area) puts them on `/season`, where the person takes or drops each
+- Settings (`/settings`, linked from Leben): appearance per device (a cookie: like the device, light or dark), links to notifications, the coach's notes and the calendar, passkeys with name and last use, sign out and sign out everywhere (ends every session of the person), names Claude never sees (own names and people from the list stay; names added by hand or learned by the sorter can go), and the export as one JSON file (fixed query per table; passkeys, sessions, tokens, devices, the calendar copy and the vault stay out). Adding or removing a passkey needs a fresh confirmation with a passkey the person already has (`/confirm/*`, five minutes for this session only, `wwwroot/js/passkey-confirm.js`); a new passkey is its own ceremony kind and the last passkey always stays
+- Logbook (`/log`, linked from Plan): everything captured, newest 200 first, filters for type, done and archived, and a search over text, title, note and core idea as a plain GET form (the term is a parameter, `%`, `_` and `\` count as themselves). Feedback on the settings page: what it is, where and how much, all by tapping, own words on top; it stays in Life's database and goes into the export
+- Data move (`Life.Migrator --move`, `src/Life.Migrator/Move`): reads the old database read-only and writes Peter's data in one transaction as the owner role, with his row context, into a database whose first person has just enrolled. Without `--commit` it is a dry run with the same counts. It refuses when nobody has enrolled yet or when the new database already holds entries, so it runs once. German codes become English ones (`MoveRules`); a row the new checks refuse is left behind and counted; the output holds counts only. Challenges with more than three standards move whole and as ended (Peter, 7.12.2026); seasons and levers over three move whole as well, the limits are off only inside the move's transaction. Items and vault blocks keep their ids, vault blocks move byte for byte. Not moved: old passkeys (their user handle is the old id `peter`, the new sign-in compares it with the new id), sessions, push subscriptions (new key), the calendar copy, the old coach day texts, the WHOOP token, notification times, ideas for buying time and notes on people (no place in the new schema; the output counts them)
+- Sign-in limit: 20 attempts per 15 minutes for each of `/login/options` and `/login/finish`, counted per address (IPv4 whole, IPv6 by its /64), so a stranger cannot lock the owner out. The address enters the database only as an HMAC with a key that lives in memory, new on every start. Behind Caddy the address comes from `X-Forwarded-For`, trusted only from Caddy's fixed address
+- `dotnet Life.Web.dll healthcheck` asks the running app at `/health` (the image has no shell); `Life:KeyDirectory` keeps the keys for cookies and form tokens on their own volume
+- Plan page: suggestions for today with "Auf Heute", then the piles
+- Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
+
+## Settings
+
+- `Life:Domain` (configuration, not secret): the host name, also the passkey relying party, e.g. `life.example`
+- Secret files in `/run/secrets` (or `Life:SecretsDirectory`), each at least 32 characters, generated on the server:
+  `db_app_connection`, `enrollment_code`, for the migrator `db_owner_connection`; entered by hand: `anthropic_api_key`
+- WHOOP, optional, all three or none (with only some the app refuses to start): `whoop_client_id` and `whoop_client_secret` from the WHOOP developer dashboard, entered by hand; `whoop_token_key` generated on the server. Redirect address at WHOOP: `https://<Life:Domain>/whoop/callback`. Without the files Life hides WHOOP
+- `Life:ProxyNetwork` (e.g. the Docker network of Caddy): only this network may say that a request came in over HTTPS. Without it the app answers only to direct HTTPS
+- iCloud calendar, optional, both or none: `icloud_user` (Apple ID) and `icloud_app_password` (app-specific password from appleid.apple.com, four groups of four letters), entered by hand. Without them Life hides the calendar
+- `Life:KeyDirectory`: folder for the data-protection keys (in the container `/keys`, its own volume)
+- `Life:Sorter=off` stops the background sorter, `Life:Whoop=off` the WHOOP sync, `Life:Calendar=off` the calendar sync, `Claude:ModelFast`, `Claude:Model`, `Claude:ModelDeep` name the models
+
+## What is missing
+
+Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos.
+
+The browser run (`tests/e2e`) checks 88 views at 390 px, light and dark, with axe-core and for console errors, in CI on every push. It found and fixed: "Abmelden" in the settings failed for lack of a form token, and the accent red missed 4.5:1 as text on the light ground and under white text in dark mode (now `--accent-text` and `--on-accent`). Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. The image was not built in Claude's workspace (no access to the registries); CI builds and checks it.
+
+## Going live (Peter, on the server)
+
+The new Life runs in `/opt/life-net` next to the old one in `/opt/life`, with its own database, secrets in `/etc/life/secrets` (one folder per container) and backups in `/var/backups/life`. From the Mac, `bash deploy/deploy.sh <server> <step>` copies the code and runs the step in one connection (Touch ID twice).
+
+1. `setup`: asks for the Anthropic key (hidden), generates everything else, builds, creates the empty database. Nothing goes public, the old Life keeps running.
+2. `switch`: backs up the old database, stops the old app and its Caddy (data and database stay), starts the new Life and shows the enrolment code once.
+3. Enrol at `https://<domain>/setup` with the full name.
+4. `move`: loads a copy of the old database as `life_old` with a read-only login, dry run, then the move after typing UMZIEHEN.
+5. On the server: `bash /opt/life-net/deploy/backup.sh --install` for a nightly backup (keeps the newest 30 of the new Life), `deploy/secret.sh whoop|icloud` for the optional services.
+6. Later versions: `deploy.sh <server>` (update: backup, build, migrate, restart). Back to the old Life at any time: `back`.
+
+## Data move
+
+`deploy/move.sh` does this on the server; by hand it is:
+
+1. Enrol in the new app with the enrolment code and a new passkey. Use the full name, so it becomes a protected name.
+2. The connection to the old database goes into the secret file `old_db_connection` (a read-only login is enough). Claude never sees it.
+3. `Life.Migrator --move <secrets>`: dry run, prints counts per table.
+4. `Life.Migrator --move <secrets> --commit`: the real move. A second run refuses.
+5. Open the vault with the old passphrase; set notification times and devices again; the old passkey can go from the iPhone's passwords.
+
+## Deviations from the EB standard
+
+- Browser code from outside: `@zxing/browser` 0.2.1 (with `@zxing/library` 0.23.0) as one pinned file under `wwwroot/js/vendor`, approved by Peter on 6.12.2026. A test checks its SHA-256.
+- `xunit.runner.visualstudio` is referenced so `dotnet test` finds the tests. It belongs to xUnit but is not named in the package list of the standard.
+
+## Decisions (Peter, 6.12.2026)
+
+- Razor Pages, no Blazor. New English schema, the old database stays untouched as a backup. Sessions as in the standard. Peter deploys, Claude has no server access.
+- Passwords and one-time codes are gone, only passkeys. Secrets are files. Claude is called over plain HTTP, without an extra package.

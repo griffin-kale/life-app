@@ -1,6 +1,8 @@
-node_modules
-.next
-.env*
-deploy/.env
-deploy/backups
-.git
+**/bin/
+**/obj/
+.git/
+tests/
+docs/
+deploy/
+secrets/
+**/*.user
