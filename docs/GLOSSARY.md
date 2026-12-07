@@ -172,3 +172,4 @@ Every German word of the interface maps to exactly one English name in the code.
 | Umschalten | switch (`deploy/switch.sh`) | old Life stops, new one starts |
 | Zurück zum alten Life | back (`deploy/back.sh`) | nothing is deleted |
 | Sicherung | backup (`deploy/backup.sh`) | newest 30 kept |
+| Code per Mail | mail code, `MailLogin` | 8 digits, 10 minutes |

@@ -19,4 +19,25 @@
     <p id="passkey-status" class="quiet" role="status"></p>
     <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
 </form>
+@if (Model.MailAvailable)
+{
+    <form method="post" asp-page-handler="Mail" class="capture">
+        <h2>Oder ohne Passkey, mit Code per Mail</h2>
+        <p class="quiet">Life schickt dir dann bei jeder Anmeldung einen Code an diese Adresse.</p>
+        <label for="mail-code">Einrichtungscode vom Server</label>
+        <input id="mail-code" name="code" type="password" autocomplete="off" required />
+        <label for="mail-name">Dein Name</label>
+        <input id="mail-name" name="displayName" type="text" maxlength="80" autocomplete="name" required />
+        <label for="mail-email">Deine Mailadresse</label>
+        <input id="mail-email" name="email" type="email" maxlength="254" autocomplete="email" required />
+        <div class="actions">
+            <span></span>
+            <button>Mit Mail einrichten</button>
+        </div>
+        @if (Model.Message is not null)
+        {
+            <p class="quiet" role="status">@Model.Message</p>
+        }
+    </form>
+}
 <script src="~/js/passkey.js" asp-append-version="true" nonce="@Nonce.Value"></script>

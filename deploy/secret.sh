@@ -4,6 +4,7 @@
 #   bash /opt/life-net/deploy/secret.sh anthropic   new Anthropic key
 #   bash /opt/life-net/deploy/secret.sh whoop       WHOOP client ID and secret (developer.whoop.com)
 #   bash /opt/life-net/deploy/secret.sh icloud      Apple ID and app-specific password (appleid.apple.com)
+#   bash /opt/life-net/deploy/secret.sh mail        sign-in codes by mail: Apple ID, app-specific password, sender address
 
 # shellcheck disable=SC2154 # variables set through printf -v
 # shellcheck source=deploy/lib.sh
@@ -31,9 +32,18 @@ case "${1:-}" in
 		[[ "$apple_id" == *@* && "$app_password" =~ ^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$ ]] || die "Apple-ID oder Passwort hat nicht die erwartete Form. Nichts geändert."
 		printf '%s' "$apple_id" | write_secret app icloud_user
 		printf '%s' "$app_password" | write_secret app icloud_app_password ;;
-	*) die "Bitte anthropic, whoop oder icloud angeben." ;;
+	mail)
+		echo "Versand über iCloud+ (smtp.mail.me.com). Ein eigenes app-spezifisches Passwort auf appleid.apple.com anlegen, z. B. Life Mail."
+		ask_secret "Apple-ID (Anmeldung bei iCloud)" mail_user
+		ask_secret "App-spezifisches Passwort" mail_password
+		read -rp "Absender, eine Adresse deiner Domain in iCloud+ (z. B. life@gneuss.xyz): " mail_from
+		[[ "$mail_user" == *@* && "$mail_from" == *@* && ${#mail_password} -ge 16 ]] || die "Ein Wert hat nicht die erwartete Form. Nichts geändert."
+		printf '%s' "$mail_user" | write_secret app mail_user
+		printf '%s' "$mail_password" | write_secret app mail_password
+		printf '%s' "$mail_from" | write_secret app mail_from ;;
+	*) die "Bitte anthropic, whoop, icloud oder mail angeben." ;;
 esac
-unset value client_id client_secret apple_id app_password
+unset value client_id client_secret apple_id app_password mail_user mail_password
 if [[ -n "$(dc ps -q web 2>/dev/null)" ]]; then
 	dc up -d --force-recreate web
 	wait_for_web

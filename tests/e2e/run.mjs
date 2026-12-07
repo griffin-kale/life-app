@@ -170,6 +170,10 @@ try {
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.$eval('form[action="/logout"]', (form) => form.requestSubmit())]);
   expect(path(page) === '/login', `after sign-out the browser is on ${page.url()}`);
   await check(page, 'login');
+  await post(page, 'form[action*="handler=Mail"]', { email: 'niemand@beispiel.invalid' });
+  expect(path(page) === '/login/code', `asking for a code ended on ${page.url()}`);
+  await check(page, 'login-code');
+  await go(page, '/login', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('form[data-passkey] button')]);
   expect(path(page) === '/', `passkey sign-in ended on ${page.url()}`);
   expect((await text(page)).includes('Erfundene Aufgabe für heute'), 'after signing in again Today misses the item');

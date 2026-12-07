@@ -89,8 +89,7 @@ public static class PasskeyEndpoints
             return Results.BadRequest();
         }
 
-        var codeMatches = CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? "")), SHA256.HashData(Encoding.UTF8.GetBytes(secrets.EnrollmentCode)));
-        if (!codeMatches || string.IsNullOrEmpty(displayName) || displayName.Length > 80)
+        if (!Enrollment.CodeMatches(code, secrets) || string.IsNullOrEmpty(displayName) || displayName.Length > 80)
         {
             return Results.BadRequest();
         }
@@ -122,25 +121,12 @@ public static class PasskeyEndpoints
         // Claiming the setup, the person and the passkey happen in one transaction. Only the first wins.
         var created = await database.AsUserAsync(userId, async (connection, transaction) =>
         {
-            var claimed = await connection.ExecuteAsync(new CommandDefinition("update setup_state set claimed_at = @Now, owner_id = @UserId where claimed_at is null",
-                new { Now = clock.GetUtcNow(), UserId = userId }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
-            if (claimed != 1)
+            if (!await Enrollment.ClaimAsync(connection, transaction, userId, displayName, null, clock.GetUtcNow(), context.RequestAborted).ConfigureAwait(false))
             {
                 return false;
             }
 
-            await connection.ExecuteAsync(new CommandDefinition("insert into users (id, display_name) values (@Id, @DisplayName)",
-                new { Id = userId, DisplayName = displayName }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
             await PasskeyStore.SaveAsync(connection, transaction, userId, attestation.Passkey, context.RequestAborted).ConfigureAwait(false);
-
-            // Claude must never learn who this is about: the full name and each of its words become placeholders.
-            foreach (var name in displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Append(displayName).Where(n => n.Length >= 2).Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                await connection.ExecuteAsync(new CommandDefinition(
-                    "insert into protected_names (user_id, name, kind, origin) values (@UserId, @Name, 'person', 'self') on conflict (user_id, name) do nothing",
-                    new { UserId = userId, Name = name }, transaction, cancellationToken: context.RequestAborted)).ConfigureAwait(false);
-            }
-
             return true;
         }, context.RequestAborted).ConfigureAwait(false);
         if (!created)
@@ -234,4 +220,42 @@ public sealed class SetupState(Database database)
     public Task<bool> IsClaimedAsync(CancellationToken cancellationToken = default)
         => database.InContextAsync([(DbContextKey.Setup, "read")], (connection, transaction) => connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             "select claimed_at is not null from setup_state", transaction: transaction, cancellationToken: cancellationToken)), cancellationToken);
+}
+
+/// <summary>Enrolling the first person, with a passkey or with an address for codes by mail. Only the first claim wins.</summary>
+public static class Enrollment
+{
+    public static bool CodeMatches(string? code, SecretFiles secrets)
+    {
+        ArgumentNullException.ThrowIfNull(secrets);
+        return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? "")), SHA256.HashData(Encoding.UTF8.GetBytes(secrets.EnrollmentCode)));
+    }
+
+    /// <summary>Claims the setup and creates the person in the caller's transaction. False when someone was first.</summary>
+    public static async Task<bool> ClaimAsync(Npgsql.NpgsqlConnection connection, Npgsql.NpgsqlTransaction transaction, Guid userId, string displayName, string? normalizedEmail,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(displayName);
+        var claimed = await connection.ExecuteAsync(new CommandDefinition("update setup_state set claimed_at = @Now, owner_id = @UserId where claimed_at is null",
+            new { Now = now, UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        if (claimed != 1)
+        {
+            return false;
+        }
+
+        await connection.ExecuteAsync(new CommandDefinition("insert into users (id, display_name, email, email_lookup) values (@Id, @DisplayName, @Email, @Lookup)",
+            new { Id = userId, DisplayName = displayName, Email = normalizedEmail, Lookup = normalizedEmail is null ? null : MailLogin.Lookup(normalizedEmail) },
+            transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        // Claude must never learn who this is about: the full name and each of its words become placeholders.
+        foreach (var name in displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Append(displayName).Where(n => n.Length >= 2).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                "insert into protected_names (user_id, name, kind, origin) values (@UserId, @Name, 'person', 'self') on conflict (user_id, name) do nothing",
+                new { UserId = userId, Name = name }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+
+        return true;
+    }
 }

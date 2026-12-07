@@ -9,8 +9,9 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null, string? vapidPrivateKey = null)
+    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null, string? vapidPrivateKey = null, MailSecrets? mail = null)
     {
+        Mail = mail;
         VapidPrivateKey = vapidPrivateKey;
         ICloud = icloud;
         AppConnectionString = appConnectionString;
@@ -37,6 +38,12 @@ public sealed class SecretFiles
     /// </summary>
     public string? VapidPrivateKey { get; }
 
+    /// <summary>
+    /// Mail is optional: without its three files Life offers no sign-in by mail. Account, app-specific password and sender address
+    /// of a mail service with SMTP submission (iCloud+ by default), entered by hand on the server.
+    /// </summary>
+    public MailSecrets? Mail { get; }
+
     /// <summary>The one value from a foreign service. Entered by hand on the server, hidden.</summary>
     public string AnthropicApiKey { get; }
 
@@ -61,6 +68,15 @@ public sealed class SecretFiles
             throw new InvalidOperationException("Incomplete setting: " + string.Join(", ", icloud.Where(name => !File.Exists(Path.Combine(directory, name)))));
         }
 
+        string[] mail = ["mail_user", "mail_password", "mail_from"];
+        var mailPresent = mail.Count(name => File.Exists(Path.Combine(directory, name)));
+        if (mailPresent is > 0 and < 3)
+        {
+            throw new InvalidOperationException("Incomplete setting: " + string.Join(", ", mail.Where(name => !File.Exists(Path.Combine(directory, name)))));
+        }
+
+        static bool IsAddress(string v) => v.Length is >= 5 and <= 200 && v.Contains('@', StringComparison.Ordinal) && !v.Any(char.IsWhiteSpace);
+
         return new(Read(directory, "db_app_connection"), Read(directory, "enrollment_code"), Read(directory, "anthropic_api_key"),
             present == 3 ? new WhoopSecrets(Read(directory, whoop[0]), Read(directory, whoop[1]), Read(directory, whoop[2])) : null,
             icloudPresent == 2
@@ -70,6 +86,12 @@ public sealed class SecretFiles
                 : null,
             File.Exists(Path.Combine(directory, "vapid_private_key"))
                 ? ReadShaped(directory, "vapid_private_key", v => System.Text.RegularExpressions.Regex.IsMatch(v, "^[A-Za-z0-9_-]{43}$"))
+                : null,
+            mailPresent == 3
+                ? new MailSecrets(
+                    ReadShaped(directory, mail[0], IsAddress),
+                    ReadShaped(directory, mail[1], v => v.Length is >= 16 and <= 200 && !v.Any(char.IsWhiteSpace)),
+                    ReadShaped(directory, mail[2], IsAddress))
                 : null);
     }
 
@@ -118,4 +140,10 @@ public sealed record WhoopSecrets(string ClientId, string ClientSecret, string T
 public sealed record ICloudSecrets(string User, string Password)
 {
     public override string ToString() => "ICloudSecrets";
+}
+
+/// <summary>The SMTP login and the sender address for sign-in codes. Never in a message, a log or a page.</summary>
+public sealed record MailSecrets(string User, string Password, string From)
+{
+    public override string ToString() => "MailSecrets";
 }

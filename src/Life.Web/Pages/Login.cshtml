@@ -12,4 +12,16 @@
     <p id="passkey-status" class="quiet" role="status"></p>
     <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
 </form>
+@if (Model.MailAvailable)
+{
+    <form method="post" asp-page-handler="Mail" class="capture">
+        <h2>Oder mit Code per Mail</h2>
+        <label for="email">Deine Mailadresse</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required />
+        <div class="actions">
+            <span></span>
+            <button>Code schicken</button>
+        </div>
+    </form>
+}
 <script src="~/js/passkey.js" asp-append-version="true" nonce="@Nonce.Value"></script>
