@@ -20,7 +20,7 @@ else
 	[[ -f "$OLD_DEPLOY/docker-compose.yml" ]] || die "Das alte Life fehlt unter $OLD_DEPLOY. Nichts geändert."
 	[[ -z "$(old_dc ps -q app 2>/dev/null)" ]] || die "Das alte Life läuft noch. Erst switch.sh. Nichts geändert."
 	old_dc start db >/dev/null
-	reader_pw="$(random_secret)"
+	reader_pw="$(random_secret 32)"
 	psql_super -c "create database life_old"
 	old_dc exec -T db pg_dump -U life -d life --no-owner --no-privileges | psql_super -d life_old
 	# The move reads with its own login that can only read this copy.

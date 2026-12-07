@@ -24,7 +24,7 @@ case "${1:-}" in
 		[[ ${#client_id} -ge 32 && ${#client_secret} -ge 32 ]] || die "Ein Wert ist zu kurz. Nichts geändert."
 		printf '%s' "$client_id" | write_secret app whoop_client_id
 		printf '%s' "$client_secret" | write_secret app whoop_client_secret
-		[[ -f "$SECRETS_DIR/app/whoop_token_key" ]] || random_secret | write_secret app whoop_token_key ;;
+		[[ -f "$SECRETS_DIR/app/whoop_token_key" ]] || random_secret 32 | write_secret app whoop_token_key ;;
 	icloud)
 		ask_secret "Apple-ID" apple_id
 		ask_secret "App-spezifisches Passwort (vier Gruppen à vier Buchstaben)" app_password
