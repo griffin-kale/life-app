@@ -19,6 +19,22 @@
     <p id="passkey-status" class="quiet" role="status"></p>
     <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
 </form>
+<form method="post" asp-page-handler="Code" class="capture">
+    <h2>Oder ohne Passkey, mit Code-Generator</h2>
+    <p class="quiet">Danach legst du mit einem Tipp einen Code-Generator für Life in der Passwörter-App an. Mit seinem 6-stelligen Code meldest du dich künftig an.</p>
+    <label for="totp-code">Einrichtungscode vom Server</label>
+    <input id="totp-code" name="code" type="password" autocomplete="off" required />
+    <label for="totp-name">Dein Name</label>
+    <input id="totp-name" name="displayName" type="text" maxlength="80" autocomplete="name" required />
+    <div class="actions">
+        <span></span>
+        <button>Ohne Passkey einrichten</button>
+    </div>
+    @if (Model.CodeMessage is not null)
+    {
+        <p class="quiet" role="status">@Model.CodeMessage</p>
+    }
+</form>
 @if (Model.MailAvailable)
 {
     <form method="post" asp-page-handler="Mail" class="capture">

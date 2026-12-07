@@ -4,7 +4,7 @@
 #   bash /opt/life-net/deploy/secret.sh anthropic   new Anthropic key
 #   bash /opt/life-net/deploy/secret.sh whoop       WHOOP client ID and secret (developer.whoop.com)
 #   bash /opt/life-net/deploy/secret.sh icloud      Apple ID and app-specific password (appleid.apple.com)
-#   bash /opt/life-net/deploy/secret.sh mail        sign-in codes by mail: Apple ID, app-specific password, sender address
+#   bash /opt/life-net/deploy/secret.sh mail        sign-in codes by mail: Cloudflare account id, send-only token, sender
 
 # shellcheck disable=SC2154 # variables set through printf -v
 # shellcheck source=deploy/lib.sh
@@ -33,17 +33,17 @@ case "${1:-}" in
 		printf '%s' "$apple_id" | write_secret app icloud_user
 		printf '%s' "$app_password" | write_secret app icloud_app_password ;;
 	mail)
-		echo "Versand über iCloud+ (smtp.mail.me.com). Ein eigenes app-spezifisches Passwort auf appleid.apple.com anlegen, z. B. Life Mail."
-		ask_secret "Apple-ID (Anmeldung bei iCloud)" mail_user
-		ask_secret "App-spezifisches Passwort" mail_password
-		read -rp "Absender, eine Adresse deiner Domain in iCloud+ (z. B. life@gneuss.xyz): " mail_from
-		[[ "$mail_user" == *@* && "$mail_from" == *@* && ${#mail_password} -ge 16 ]] || die "Ein Wert hat nicht die erwartete Form. Nichts geändert."
-		printf '%s' "$mail_user" | write_secret app mail_user
-		printf '%s' "$mail_password" | write_secret app mail_password
+		echo "Versand über Cloudflare Email Sending. Der Token darf nur Mails senden (Berechtigung Email Sending: Edit)."
+		read -rp "Cloudflare Account-ID (32 Zeichen, steht rechts in der Übersicht der Domain): " account_id
+		ask_secret "API-Token für Email Sending" mail_token
+		read -rp "Absender (z. B. life@gneuss.xyz): " mail_from
+		[[ "$account_id" =~ ^[0-9a-f]{32}$ && "$mail_from" == *@* && ${#mail_token} -ge 32 ]] || die "Ein Wert hat nicht die erwartete Form. Nichts geändert."
+		printf '%s' "$account_id" | write_secret app cloudflare_account_id
+		printf '%s' "$mail_token" | write_secret app cloudflare_mail_token
 		printf '%s' "$mail_from" | write_secret app mail_from ;;
 	*) die "Bitte anthropic, whoop, icloud oder mail angeben." ;;
 esac
-unset value client_id client_secret apple_id app_password mail_user mail_password
+unset value client_id client_secret apple_id app_password mail_token
 if [[ -n "$(dc ps -q web 2>/dev/null)" ]]; then
 	dc up -d --force-recreate web
 	wait_for_web

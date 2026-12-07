@@ -173,3 +173,4 @@ Every German word of the interface maps to exactly one English name in the code.
 | Zurück zum alten Life | back (`deploy/back.sh`) | nothing is deleted |
 | Sicherung | backup (`deploy/backup.sh`) | newest 30 kept |
 | Code per Mail | mail code, `MailLogin` | 8 digits, 10 minutes |
+| Code-Generator | authenticator (TOTP), `TotpLogin` | 6 digits, 30 seconds |

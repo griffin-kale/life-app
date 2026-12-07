@@ -38,6 +38,54 @@ public sealed partial class MailLoginTests(AppFixture app)
 
     private string LastCode() => CodePattern().Match(app.Mail.Sent[^1].Text).Groups[1].Value;
 
+    private sealed class Recorder(HttpStatusCode status, string answer) : HttpMessageHandler
+    {
+        public HttpRequestMessage? Request { get; private set; }
+
+        public string Body { get; private set; } = "";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Request = request;
+            Body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(status) { Content = new StringContent(answer) };
+        }
+    }
+
+    [Fact]
+    public async Task Cloudflare_gets_only_sender_recipient_subject_and_text_with_the_send_only_token()
+    {
+        var directory = Directory.CreateTempSubdirectory("life-mail-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(directory, "db_app_connection"), "Host=localhost;Database=x;Username=y;Password=" + new string('z', 32));
+            await File.WriteAllTextAsync(Path.Combine(directory, "enrollment_code"), new string('e', 40));
+            await File.WriteAllTextAsync(Path.Combine(directory, "anthropic_api_key"), "test-only-not-a-real-key-" + new string('k', 20));
+            await File.WriteAllTextAsync(Path.Combine(directory, "cloudflare_account_id"), "0123456789abcdef0123456789abcdef");
+            await File.WriteAllTextAsync(Path.Combine(directory, "cloudflare_mail_token"), "test-only-token-" + new string('t', 30));
+            await File.WriteAllTextAsync(Path.Combine(directory, "mail_from"), "life@beispiel.invalid");
+            var secrets = Life.Web.Configuration.SecretFiles.Load(directory);
+
+            using var ok = new Recorder(HttpStatusCode.OK, """{"success":true,"errors":[],"result":{"message_id":"m"}}""");
+            using var http = new HttpClient(ok);
+            await new Life.Web.Mail.CloudflareMailSender(http, secrets).SendAsync("erfunden@beispiel.invalid", "Betreff", "Text", CancellationToken.None);
+            Assert.Equal("https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/email/sending/send", ok.Request!.RequestUri!.ToString());
+            Assert.Equal("Bearer", ok.Request.Headers.Authorization!.Scheme);
+            using var json = System.Text.Json.JsonDocument.Parse(ok.Body);
+            Assert.Equal(["from", "to", "subject", "text"], json.RootElement.EnumerateObject().Select(p => p.Name));
+            Assert.Equal("life@beispiel.invalid", json.RootElement.GetProperty("from").GetString());
+
+            using var refused = new Recorder(HttpStatusCode.Forbidden, """{"success":false,"errors":[{"code":10204,"message":"sender not configured"}],"result":null}""");
+            using var http2 = new HttpClient(refused);
+            var error = await Assert.ThrowsAsync<HttpRequestException>(() => new Life.Web.Mail.CloudflareMailSender(http2, secrets).SendAsync("erfunden@beispiel.invalid", "Betreff", "Text", CancellationToken.None));
+            Assert.Equal("Cloudflare answered 403 10204", error.Message);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task Setup_and_sign_in_by_mail_follow_the_rules_of_the_standard()
     {
