@@ -36,6 +36,10 @@ printf 'Host=%s;Database=%s;Username=%s_owner;Password=%s' "$host" "$db" "$db" "
 printf 'Host=%s;Database=%s;Username=life_app;Password=%s' "$host" "$db" "$app_pw" > "$work/secrets/db_app_connection"
 openssl rand -hex 24 > "$work/secrets/enrollment_code"
 printf 'e2e-only-not-a-real-key-%s' "$(openssl rand -hex 16)" > "$work/secrets/anthropic_api_key"
+# Mail settings so the sign-in by code shows; the mail host is this machine, where nothing listens, so no mail leaves.
+printf 'erfunden@beispiel.invalid' > "$work/secrets/mail_user"
+printf 'e2e-only-mail-password-%s' "$(openssl rand -hex 8)" > "$work/secrets/mail_password"
+printf 'life@beispiel.invalid' > "$work/secrets/mail_from"
 
 dotnet run --no-build -c "$config" --project src/Life.Migrator -- "$work/secrets" db/migrations
 dotnet run --no-build -c "$config" --project src/Life.Migrator -- --new-push-key "$work/secrets" >/dev/null
@@ -47,7 +51,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -su
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="https://localhost:5443;http://localhost:5080" \
 Kestrel__Certificates__Default__Path="$work/tls.crt" Kestrel__Certificates__Default__KeyPath="$work/tls.key" \
 Life__SecretsDirectory="$work/secrets" Life__Domain=localhost Life__DevelopmentOrigin=https://localhost:5443 \
-Life__Sorter=off Life__Coach=off Life__Push=off Life__Whoop=off Life__Calendar=off \
+Life__MailHost=127.0.0.1 Life__Sorter=off Life__Coach=off Life__Push=off Life__Whoop=off Life__Calendar=off \
 	dotnet run --no-build -c "$config" --project src/Life.Web > "$work/app.log" 2>&1 &
 app_pid=$!
 for _ in $(seq 1 60); do

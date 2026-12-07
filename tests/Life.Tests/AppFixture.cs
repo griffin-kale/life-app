@@ -162,6 +162,28 @@ public sealed class FakePush : Life.Web.Push.IPushSender
     }
 }
 
+public sealed class FakeMail : Life.Web.Mail.IMailSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string Recipient, string Subject, string Text)> sent = new();
+
+    public bool Available { get; set; } = true;
+
+    public bool Fails { get; set; }
+
+    public IReadOnlyList<(string Recipient, string Subject, string Text)> Sent => [.. sent];
+
+    public Task SendAsync(string recipient, string subject, string text, CancellationToken cancellationToken)
+    {
+        if (Fails)
+        {
+            throw new IOException("Mail server not reachable (test).");
+        }
+
+        sent.Enqueue((recipient, subject, text));
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class AppFixture : IAsyncLifetime
 {
     // The app role is shared by all test databases of one run, so its password is drawn once per run.
@@ -191,6 +213,8 @@ public sealed class AppFixture : IAsyncLifetime
     public FakeCalDav CalDav { get; } = new();
 
     public FakePush Push { get; } = new();
+
+    public FakeMail Mail { get; } = new();
 
     /// <summary>A superuser connection to this test database, for setting up what row security forbids the app (the setup owner).</summary>
     public string AdminDatabaseConnection => new NpgsqlConnectionStringBuilder(AdminConnection) { Database = new NpgsqlConnectionStringBuilder(OwnerConnection).Database, Pooling = false }.ConnectionString;
@@ -253,6 +277,9 @@ public sealed class AppFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "icloud_app_password"), "abcd-efgh-ijkl-mnop");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_token_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
 
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_user"), "erfunden@beispiel.invalid");
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_password"), "test-only-mail-password-" + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_from"), "life@beispiel.invalid");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "vapid_private_key"), Life.Web.Push.PushRules.NewVapidKey());
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
@@ -273,6 +300,7 @@ public sealed class AppFixture : IAsyncLifetime
                 services.AddSingleton<Life.Web.Whoop.IWhoopApi>(Whoop);
                 services.AddSingleton<Life.Web.Calendar.ICalDav>(CalDav);
                 services.AddSingleton<Life.Web.Push.IPushSender>(Push);
+                services.AddSingleton<Life.Web.Mail.IMailSender>(Mail);
             });
         });
     }

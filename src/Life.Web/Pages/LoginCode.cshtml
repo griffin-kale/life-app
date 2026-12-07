@@ -1,0 +1,19 @@
+@page "/login/code"
+@model LoginCodeModel
+@{
+    ViewData["Title"] = "Code eingeben";
+    ViewData["Frame"] = false;
+}
+<h1>Code eingeben</h1>
+<p class="quiet">Ist die Adresse bei Life bekannt, ist jetzt eine Mail mit einem Code unterwegs. Er gilt 10 Minuten und nur in diesem Browser.</p>
+<form method="post" class="capture">
+    @Html.AntiForgeryToken()
+    <label for="code">Code aus der Mail</label>
+    <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required
+           aria-describedby="code-status" />
+    <div class="actions">
+        <a href="/login">Neuer Code</a>
+        <button class="primary">Anmelden</button>
+    </div>
+    <p id="code-status" class="quiet" role="status">@Model.Message</p>
+</form>

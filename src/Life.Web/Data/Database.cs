@@ -15,6 +15,8 @@ public enum DbContextKey
     Setup,
     Worker,
     OAuthState,
+    LoginEmail,
+    LoginFlow,
 }
 
 /// <summary>
@@ -62,6 +64,8 @@ public sealed class Database(SecretFiles secrets) : IAsyncDisposable
         DbContextKey.Setup => "app.setup",
         DbContextKey.Worker => "app.worker",
         DbContextKey.OAuthState => "app.oauth_state",
+        DbContextKey.LoginEmail => "app.login_email",
+        DbContextKey.LoginFlow => "app.login_flow",
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 
