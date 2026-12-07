@@ -24,6 +24,11 @@ public static class PasskeyEndpoints
 {
     private const int MaxBodyBytes = 16 * 1024;
 
+    /// <summary>Sign-in attempts per address and window. Enough for a person who mistypes, too few to try much.</summary>
+    public const int LoginAttempts = 20;
+
+    public static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
+
     public static void MapPasskeyEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/setup/options", SetupOptionsAsync);
@@ -128,11 +133,17 @@ public static class PasskeyEndpoints
         return Results.Json(new { ok = true });
     }
 
-    private static async Task<IResult> LoginOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies)
+    private static async Task<IResult> LoginOptionsAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys, CeremonyStore ceremonies,
+        RateLimiter limiter)
     {
         if (await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false) is null)
         {
             return Results.BadRequest();
+        }
+
+        if (!await limiter.AllowFromAsync(context, "login-options", LoginAttempts, LoginWindow).ConfigureAwait(false))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         }
 
         var options = await passkeys.MakeRequestOptionsAsync(null, context).ConfigureAwait(false);
@@ -142,9 +153,14 @@ public static class PasskeyEndpoints
     }
 
     private static async Task<IResult> LoginFinishAsync(HttpContext context, IAntiforgery antiforgery, SiteAddress site, IPasskeyHandler<LifeUser> passkeys,
-        CeremonyStore ceremonies, PasskeyStore store, SessionStore sessions)
+        CeremonyStore ceremonies, PasskeyStore store, SessionStore sessions, RateLimiter limiter)
     {
         var body = await ReadGuardedAsync(context, antiforgery, site).ConfigureAwait(false);
+        if (body is not null && !await limiter.AllowFromAsync(context, "login-finish", LoginAttempts, LoginWindow).ConfigureAwait(false))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
         var ceremony = body is null ? null : await ceremonies.TakeAsync(context.Request.Cookies[CeremonyStore.CookieName], "get", context.RequestAborted).ConfigureAwait(false);
         context.Response.Cookies.Delete(CeremonyStore.CookieName, CeremonyCookie);
         if (body is null || ceremony is null)

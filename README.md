@@ -8,6 +8,7 @@ Life is Peter's personal app of Griffin & Kale GmbH. This branch is the rebuild 
 - `src/Life.Migrator` – applies `db/migrations/*.sql` with the owner role, separate from the app
 - `tests/Life.Tests` – xUnit against a real PostgreSQL, the app starts as a whole
 - `docs/GLOSSARY.md` – German interface words and their English names
+- `Dockerfile`, `deploy/` – one image for app and migrator, compose with PostgreSQL and Caddy, server scripts; `db/bootstrap` creates the two roles; `.github/workflows/ci.yml` checks every push
 
 ## Commands
 
@@ -65,6 +66,8 @@ dotnet list package --vulnerable --include-transitive
 - Settings (`/settings`, linked from Leben): appearance per device (a cookie: like the device, light or dark), links to notifications, the coach's notes and the calendar, passkeys with name and last use, sign out and sign out everywhere (ends every session of the person), names Claude never sees (own names and people from the list stay; names added by hand or learned by the sorter can go), and the export as one JSON file (fixed query per table; passkeys, sessions, tokens, devices, the calendar copy and the vault stay out). Adding or removing a passkey needs a fresh confirmation with a passkey the person already has (`/confirm/*`, five minutes for this session only, `wwwroot/js/passkey-confirm.js`); a new passkey is its own ceremony kind and the last passkey always stays
 - Logbook (`/log`, linked from Plan): everything captured, newest 200 first, filters for type, done and archived, and a search over text, title, note and core idea as a plain GET form (the term is a parameter, `%`, `_` and `\` count as themselves). Feedback on the settings page: what it is, where and how much, all by tapping, own words on top; it stays in Life's database and goes into the export
 - Data move (`Life.Migrator --move`, `src/Life.Migrator/Move`): reads the old database read-only and writes Peter's data in one transaction as the owner role, with his row context, into a database whose first person has just enrolled. Without `--commit` it is a dry run with the same counts. It refuses when nobody has enrolled yet or when the new database already holds entries, so it runs once. German codes become English ones (`MoveRules`); a row the new checks refuse is left behind and counted; the output holds counts only. Challenges with more than three standards move whole and as ended (Peter, 7.12.2026); seasons and levers over three move whole as well, the limits are off only inside the move's transaction. Items and vault blocks keep their ids, vault blocks move byte for byte. Not moved: old passkeys (their user handle is the old id `peter`, the new sign-in compares it with the new id), sessions, push subscriptions (new key), the calendar copy, the old coach day texts, the WHOOP token, notification times, ideas for buying time and notes on people (no place in the new schema; the output counts them)
+- Sign-in limit: 20 attempts per 15 minutes for each of `/login/options` and `/login/finish`, counted per address (IPv4 whole, IPv6 by its /64), so a stranger cannot lock the owner out. The address enters the database only as an HMAC with a key that lives in memory, new on every start. Behind Caddy the address comes from `X-Forwarded-For`, trusted only from Caddy's fixed address
+- `dotnet Life.Web.dll healthcheck` asks the running app at `/health` (the image has no shell); `Life:KeyDirectory` keeps the keys for cookies and form tokens on their own volume
 - Plan page: suggestions for today with "Auf Heute", then the piles
 - Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 
@@ -76,21 +79,35 @@ dotnet list package --vulnerable --include-transitive
 - WHOOP, optional, all three or none (with only some the app refuses to start): `whoop_client_id` and `whoop_client_secret` from the WHOOP developer dashboard, entered by hand; `whoop_token_key` generated on the server. Redirect address at WHOOP: `https://<Life:Domain>/whoop/callback`. Without the files Life hides WHOOP
 - `Life:ProxyNetwork` (e.g. the Docker network of Caddy): only this network may say that a request came in over HTTPS. Without it the app answers only to direct HTTPS
 - iCloud calendar, optional, both or none: `icloud_user` (Apple ID) and `icloud_app_password` (app-specific password from appleid.apple.com, four groups of four letters), entered by hand. Without them Life hides the calendar
+- `Life:KeyDirectory`: folder for the data-protection keys (in the container `/keys`, its own volume)
 - `Life:Sorter=off` stops the background sorter, `Life:Whoop=off` the WHOOP sync, `Life:Calendar=off` the calendar sync, `Claude:ModelFast`, `Claude:Model`, `Claude:ModelDeep` name the models
 
 ## What is missing
 
-Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, repeating items, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos, Docker image and CI.
+Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos. The browser run of the standard (`tests/e2e`: real Chrome, axe-core on every view) does not exist yet.
 
-Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
+Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. The image was not built in Claude's workspace (no access to the registries); CI builds and checks it.
+
+## Going live (Peter, on the server)
+
+The new Life runs in `/opt/life-net` next to the old one in `/opt/life`, with its own database, secrets in `/etc/life/secrets` (one folder per container) and backups in `/var/backups/life`. From the Mac, `bash deploy/deploy.sh <server> <step>` copies the code and runs the step in one connection (Touch ID twice).
+
+1. `setup`: asks for the Anthropic key (hidden), generates everything else, builds, creates the empty database. Nothing goes public, the old Life keeps running.
+2. `switch`: backs up the old database, stops the old app and its Caddy (data and database stay), starts the new Life and shows the enrolment code once.
+3. Enrol at `https://<domain>/setup` with the full name.
+4. `move`: loads a copy of the old database as `life_old` with a read-only login, dry run, then the move after typing UMZIEHEN.
+5. On the server: `bash /opt/life-net/deploy/backup.sh --install` for a nightly backup (keeps the newest 30 of the new Life), `deploy/secret.sh whoop|icloud` for the optional services.
+6. Later versions: `deploy.sh <server>` (update: backup, build, migrate, restart). Back to the old Life at any time: `back`.
 
 ## Data move
 
-1. Deploy the new app next to the old one, run the migrator, open `/setup` and enroll with the enrolment code and a new passkey. Use the full name, so it becomes a protected name.
-2. Write the connection to the old database into the secret file `old_db_connection` (read-only user is enough). Claude never sees it.
+`deploy/move.sh` does this on the server; by hand it is:
+
+1. Enrol in the new app with the enrolment code and a new passkey. Use the full name, so it becomes a protected name.
+2. The connection to the old database goes into the secret file `old_db_connection` (a read-only login is enough). Claude never sees it.
 3. `Life.Migrator --move <secrets>`: dry run, prints counts per table.
 4. `Life.Migrator --move <secrets> --commit`: the real move. A second run refuses.
-5. Open the vault with the old passphrase; set notification times and devices again; the old passkey for the old app can go from the iPhone's passwords.
+5. Open the vault with the old passphrase; set notification times and devices again; the old passkey can go from the iPhone's passwords.
 
 ## Deviations from the EB standard
 

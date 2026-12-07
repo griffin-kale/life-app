@@ -1,0 +1,40 @@
+# TLS through Let's Encrypt, automatically.
+{
+	# Certificate key: ECDSA P-384, as in the EB standard.
+	key_type p384
+	# No admin interface inside the container.
+	admin off
+}
+
+{$DOMAIN} {
+	tls {
+		protocols tls1.2 tls1.3
+		# Key exchange: the post-quantum hybrid first, classic curves as a fallback for older browsers.
+		curves x25519mlkem768 x25519 secp384r1 secp256r1
+	}
+	encode zstd gzip
+	# The biggest request to Life is a vault block or a plan file; nothing else comes close.
+	request_body {
+		max_size 4MB
+	}
+	# Caddy drops forwarding headers sent by the visitor and writes its own.
+	reverse_proxy web:8080
+	header {
+		-Server
+	}
+	log {
+		output stdout
+		# Sparing with data: no query strings (search terms, OAuth codes), no cookies, no Authorization,
+		# addresses shortened (IPv4 to /24, IPv6 to /48). Enough for finding faults, not for profiles.
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>remote_ip ip_mask 24 48
+				request>client_ip ip_mask 24 48
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+			}
+		}
+	}
+}
