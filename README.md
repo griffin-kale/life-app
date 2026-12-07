@@ -14,6 +14,7 @@ Life is Peter's personal app of Griffin & Kale GmbH. This branch is the rebuild 
 ```sh
 dotnet build                 # 0 warnings, warnings are errors
 dotnet run --project src/Life.Migrator -- --new-push-key <secrets>   # once on the server, for notifications
+dotnet run --project src/Life.Migrator -- --move <secrets> [--commit]  # once: the old data into the new schema, see "Data move"
 dotnet test                  # needs a local PostgreSQL; set LIFE_TEST_ADMIN_CONNECTION, there is no default
 node --test tests/js/*.test.mjs   # vault crypto against a vector of the old app, plan rules
 dotnet list package --vulnerable --include-transitive
@@ -63,6 +64,7 @@ dotnet list package --vulnerable --include-transitive
 - Milestones on the compass (`/rings`): thirteen, from the first strength session to the perfect week (`MilestoneRules`). Life looks at them when the compass opens and stores each on the day it is first seen; none is ever taken back. First projects (`/projects`): as long as a person has no project, items the sorter called a project and the standards of the running challenge are offered; Claude may tick the three that shrink the bottleneck most (only places in the list count, without Claude the first three); at most three are created, two hours a week each, with their item hung on. Season goals from the coach: the action `saison_vorschlag` (only without a running season, one per area) puts them on `/season`, where the person takes or drops each
 - Settings (`/settings`, linked from Leben): appearance per device (a cookie: like the device, light or dark), links to notifications, the coach's notes and the calendar, passkeys with name and last use, sign out and sign out everywhere (ends every session of the person), names Claude never sees (own names and people from the list stay; names added by hand or learned by the sorter can go), and the export as one JSON file (fixed query per table; passkeys, sessions, tokens, devices, the calendar copy and the vault stay out). Adding or removing a passkey needs a fresh confirmation with a passkey the person already has (`/confirm/*`, five minutes for this session only, `wwwroot/js/passkey-confirm.js`); a new passkey is its own ceremony kind and the last passkey always stays
 - Logbook (`/log`, linked from Plan): everything captured, newest 200 first, filters for type, done and archived, and a search over text, title, note and core idea as a plain GET form (the term is a parameter, `%`, `_` and `\` count as themselves). Feedback on the settings page: what it is, where and how much, all by tapping, own words on top; it stays in Life's database and goes into the export
+- Data move (`Life.Migrator --move`, `src/Life.Migrator/Move`): reads the old database read-only and writes Peter's data in one transaction as the owner role, with his row context, into a database whose first person has just enrolled. Without `--commit` it is a dry run with the same counts. It refuses when nobody has enrolled yet or when the new database already holds entries, so it runs once. German codes become English ones (`MoveRules`); a row the new checks refuse is left behind and counted; the output holds counts only. Challenges with more than three standards move whole and as ended (Peter, 7.12.2026); seasons and levers over three move whole as well, the limits are off only inside the move's transaction. Items and vault blocks keep their ids, vault blocks move byte for byte. Not moved: old passkeys (their user handle is the old id `peter`, the new sign-in compares it with the new id), sessions, push subscriptions (new key), the calendar copy, the old coach day texts, the WHOOP token, notification times, ideas for buying time and notes on people (no place in the new schema; the output counts them)
 - Plan page: suggestions for today with "Auf Heute", then the piles
 - Item page one level below Today: own title, note (never sent to Claude), order on Today, not today, sort again
 
@@ -78,9 +80,17 @@ dotnet list package --vulnerable --include-transitive
 
 ## What is missing
 
-Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, repeating items, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos, the one-time data move from the old database, Docker image and CI.
+Everything else of Life 0.40: meal photos, the person's context and goals in the sort run, repeating items, the three things of the week and the parked pile in the week start, a household shared by two people for money, receipt photos, Docker image and CI.
 
 Seen in headless Chrome at 390 px, light and dark: Today, Capture, the item page and the sign-in page. Not checked yet: `wwwroot/js/passkey.js` with a real passkey on a real device. The tests prove the server side with a software passkey. Sign-in has no rate limit yet, because a global one would let strangers lock the owner out and one per address needs the proxy setup. Until both are done this branch must not be deployed.
+
+## Data move
+
+1. Deploy the new app next to the old one, run the migrator, open `/setup` and enroll with the enrolment code and a new passkey. Use the full name, so it becomes a protected name.
+2. Write the connection to the old database into the secret file `old_db_connection` (read-only user is enough). Claude never sees it.
+3. `Life.Migrator --move <secrets>`: dry run, prints counts per table.
+4. `Life.Migrator --move <secrets> --commit`: the real move. A second run refuses.
+5. Open the vault with the old passphrase; set notification times and devices again; the old passkey for the old app can go from the iPhone's passwords.
 
 ## Deviations from the EB standard
 

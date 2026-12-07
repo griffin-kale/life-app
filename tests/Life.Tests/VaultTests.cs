@@ -277,23 +277,24 @@ public sealed partial class VaultTests(AppFixture app)
     [Fact]
     public async Task Heute_shows_a_neutral_line_from_six_in_the_evening_until_the_question_is_answered()
     {
-        var visitor = await OpenVisitAsync();
         var start = app.Clock.Now;
         try
         {
+            // A fixed evening, close together: the session must not run idle between the steps, whatever the real time of day.
             var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
             var day = TimeZoneInfo.ConvertTime(start, berlin).Date;
-            DateTimeOffset At(int hour) => new DateTimeOffset(day.AddHours(hour), berlin.GetUtcOffset(day.AddHours(hour))).ToUniversalTime();
+            DateTimeOffset At(double hour) => new DateTimeOffset(day.AddHours(hour), berlin.GetUtcOffset(day.AddHours(hour))).ToUniversalTime();
 
-            app.Clock.Now = At(19);
+            app.Clock.Now = At(18.2);
+            var visitor = await OpenVisitAsync();
             Assert.False(await Vault.QuestionOpenAsync(visitor.UserId));
             Assert.Equal(HttpStatusCode.OK, (await visitor.PostAsync("/vault/api/setup", Setup())).StatusCode);
 
-            app.Clock.Now = At(17);
+            app.Clock.Now = At(17.8);
             Assert.False(await Vault.QuestionOpenAsync(visitor.UserId));
             Assert.DoesNotContain("Eine Frage ist noch offen", await visitor.Client.GetStringAsync(new Uri("/", UriKind.Relative)), StringComparison.Ordinal);
 
-            app.Clock.Now = At(19);
+            app.Clock.Now = At(18.4);
             await Vault.OpenAsync(visitor.SessionHash);
             var heute = await visitor.Client.GetStringAsync(new Uri("/", UriKind.Relative));
             Assert.Contains("<a href=\"/vault\">Eine Frage ist noch offen</a>", heute, StringComparison.Ordinal);

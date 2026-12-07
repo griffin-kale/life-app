@@ -167,3 +167,5 @@ Every German word of the interface maps to exactly one English name in the code.
 | Export | export (`life.export.v1`) | JSON |
 | Logbuch, Suche | logbook (`/log`), LogRepository | |
 | Rückmeldung: Fehler, Verbesserung, Idee | feedback (`feedback`) | `bug`, `improvement`, `idea` |
+| Umzug (alte Datenbank) | data move (`Life.Migrator --move`), Mover, MoveRules | dry run without `--commit` |
+| Probelauf | dry run | rolls back |
