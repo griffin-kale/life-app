@@ -77,7 +77,7 @@ public sealed partial class VaultTests(AppFixture app)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("no-store, max-age=0", response.Headers.CacheControl?.ToString());
-        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+        return JsonElement.Parse(await response.Content.ReadAsStringAsync());
     }
 
     private static object Setup(string? salt = Salt, int iterations = VaultRules.Iterations, string? pass = null, string? recovery = null)

@@ -28,9 +28,9 @@ ask_secret "Anthropic-Schlüssel (für Claude, wird nicht angezeigt)" anthropic_
 [[ ${#anthropic_key} -ge 32 ]] || die "Der Schlüssel ist zu kurz. Nichts geändert."
 
 step "2/5 Geheimnisse erzeugen und ablegen"
-owner_pw="$(random_secret)"
-app_pw="$(random_secret)"
-random_secret | write_secret db db_superuser_password
+owner_pw="$(random_secret 32)"
+app_pw="$(random_secret 32)"
+random_secret 32 | write_secret db db_superuser_password
 printf '%s' "$owner_pw" | write_secret db db_owner_password
 printf '%s' "$app_pw" | write_secret db db_app_password
 printf 'Host=db;Database=life;Username=life_owner;Password=%s' "$owner_pw" | write_secret owner db_owner_connection
