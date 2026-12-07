@@ -32,6 +32,9 @@ else
 fi
 
 step "2/3 Neues Life starten"
+# App and Caddy start fresh with the network as the compose file describes it. They hold no data.
+dc rm -sf web caddy >/dev/null 2>&1 || true
+docker network rm life-net_edge >/dev/null 2>&1 || true
 dc up -d --remove-orphans
 wait_for_web
 ok "Life, Datenbank und Caddy laufen"
