@@ -1,7 +1,7 @@
-# Findings checked by hand and known to be no secrets (7.12.2026):
-# the auth value of the RFC 8291 example in the push test,
+# Findings checked by hand and known to be no secrets (7.12.2026), one per line below, in order:
+# the push test vector from RFC 8291, a code comment in the vault script,
+# a made-up value in an end-to-end test of the old app on main, and an earlier comment line of this file.
 6601324fb1952823679391cf6ecadffa0b96a462:tests/Life.Tests/PushTests.cs:generic-api-key:24
-# a comment on the vault's key derivation ("Key from the passphrase: PBKDF2-SHA-256 …"),
 a1f96d8685d3e71aa17b826814cb0900c5f8f3c7:src/Life.Web/wwwroot/js/vault-crypto.js:generic-api-key:33
-# and a made-up encryption key in an end-to-end test of the old app on main.
 5bbc2b882c335b14bd396c36abb6f978b9c185ce:tests/e2e/life.spec.ts:generic-api-key:760
+19c54fae159b8577db41990d44339fe23c667eb6:.gitleaksignore:generic-api-key:4
