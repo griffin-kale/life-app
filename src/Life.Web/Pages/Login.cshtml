@@ -12,6 +12,22 @@
     <p id="passkey-status" class="quiet" role="status"></p>
     <noscript><p class="quiet">Passkeys brauchen JavaScript. Schalte es für diese Seite ein.</p></noscript>
 </form>
+@if (Model.CodeAvailable)
+{
+    <form method="post" asp-page-handler="Totp" class="capture">
+        <h2>Oder mit Code aus der Passwörter-App</h2>
+        <label for="totp">6-stelliger Code für Life</label>
+        <input id="totp" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        <div class="actions">
+            <span></span>
+            <button>Anmelden</button>
+        </div>
+        @if (Model.Message is not null)
+        {
+            <p class="quiet" role="status">@Model.Message</p>
+        }
+    </form>
+}
 @if (Model.MailAvailable)
 {
     <form method="post" asp-page-handler="Mail" class="capture">

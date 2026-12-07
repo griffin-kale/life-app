@@ -1,0 +1,32 @@
+@page "/authenticator"
+@model AuthenticatorModel
+@{
+    ViewData["Title"] = "Code-Generator";
+}
+<h1>Code-Generator</h1>
+@if (Model.Link is null)
+{
+    <p>Dein Code-Generator ist eingerichtet. Melde dich künftig mit seinem 6-stelligen Code an.</p>
+    <p><a href="/">Weiter zu Heute</a></p>
+}
+else
+{
+    <p>Tippe auf den Knopf. Die Passwörter-App öffnet sich und fragt, wo sie den Code für Life speichern soll.</p>
+    <p><a class="primary" href="@Model.Link">Code-Generator hinzufügen</a></p>
+    <details>
+        <summary>Von Hand eingeben</summary>
+        <p class="quiet">Schlüssel für die App, Zeitbasiert, 6 Ziffern, 30 Sekunden:</p>
+        <p><code>@Model.Key</code></p>
+    </details>
+    <form method="post" class="capture">
+        @Html.AntiForgeryToken()
+        <label for="code">Code, den die App jetzt zeigt</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        <div class="actions">
+            <span></span>
+            <button class="primary">Prüfen</button>
+        </div>
+        <p class="quiet" role="status">@Model.Message</p>
+    </form>
+    <p class="quiet">Erst nach dem Prüfen verschwindet der Schlüssel von dieser Seite. Ohne ihn kommst du nach dem Abmelden nur mit Passkey wieder hinein.</p>
+}
