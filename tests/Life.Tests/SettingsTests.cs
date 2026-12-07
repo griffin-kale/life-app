@@ -61,6 +61,18 @@ public sealed partial class SettingsTests(AppFixture app)
     }
 
     [Fact]
+    public async Task Every_form_that_posts_carries_its_form_token()
+    {
+        // Found by the browser run: a hand-written form without the token made "Abmelden" fail with 400.
+        var (_, client) = await app.SignedInAsync();
+        var html = await client.GetStringAsync(new Uri("/settings", UriKind.Relative));
+        var forms = Regex.Matches(html, "<form[^>]*method=\"post\"[^>]*>(.*?)</form>", RegexOptions.Singleline);
+        Assert.NotEmpty(forms);
+        Assert.All(forms, form => Assert.Contains("__RequestVerificationToken", form.Groups[1].Value, StringComparison.Ordinal));
+        Assert.Contains(forms, form => form.Value.Contains("action=\"/logout\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_new_passkey_needs_a_fresh_confirmation_of_this_session_and_the_last_one_stays()
     {
         var visitor = await VisitAsync();

@@ -42,6 +42,12 @@ jobs:
         run: |
           dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
           ! grep -qi "has the following vulnerable packages" vulnerable.txt
+      - name: Browser run (real Chrome, every page, axe-core, no console errors)
+        env: { PGHOST: 127.0.0.1, PGUSER: postgres, PGPASSWORD: ci-only-superuser }
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-fund
+          npm audit --prefix tests/e2e --audit-level=low
+          bash tests/e2e/run.sh Release
 
   scripts:
     name: Server scripts and configuration
@@ -50,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - name: Shell scripts
-        run: shellcheck -x -s bash deploy/*.sh
+        run: shellcheck -x -s bash deploy/*.sh tests/e2e/run.sh
       - name: Caddyfile
         run: docker run --rm -e DOMAIN=life.example.invalid -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
       - name: Compose file
