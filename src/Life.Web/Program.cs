@@ -51,7 +51,7 @@ builder.Services.Configure<IdentityPasskeyOptions>(options =>
 });
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<SessionStore>();
-builder.Services.AddSingleton<Life.Web.Mail.IMailSender, Life.Web.Mail.SmtpMailSender>();
+builder.Services.AddHttpClient<Life.Web.Mail.IMailSender, Life.Web.Mail.CloudflareMailSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<MailLogin>();
 builder.Services.AddSingleton<TodayRepository>();
 builder.Services.AddSingleton<BerlinClock>();

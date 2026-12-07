@@ -56,14 +56,6 @@
         "resolved": "3.1.4",
         "contentHash": "5mj99LvCqrq3CNi06xYdyIAXOEh+5b33F2nErCzI5zWiDdLHXiPXEWFSUAF8zlIv0ZWqjZNCwHTQeAPYbF3pCg=="
       },
-      "MailKit": {
-        "type": "Transitive",
-        "resolved": "5.0.0",
-        "contentHash": "PG6hnsklTzd/iK9A6j03OxDOas9mh8zOBkbPzcsLmFOODE8Hw3HTy7HAKiJvVHXNpKc3/KMVG/4QvOAKCBbGhA==",
-        "dependencies": {
-          "MimeKit.Core": "5.0.0"
-        }
-      },
       "Microsoft.AspNetCore.TestHost": {
         "type": "Transitive",
         "resolved": "10.0.15",
@@ -373,11 +365,6 @@
           "Newtonsoft.Json": "13.0.3"
         }
       },
-      "MimeKit.Core": {
-        "type": "Transitive",
-        "resolved": "5.0.0",
-        "contentHash": "0RLaVyex/BjUGqiw9xtGwzyCMaBcsu33Rth61bDCeVeQaaQK7tjcy4TA+nHKTqwUdp4OGd+gnhuq2fuR+c20qA=="
-      },
       "Newtonsoft.Json": {
         "type": "Transitive",
         "resolved": "13.0.3",
@@ -443,7 +430,6 @@
         "type": "Project",
         "dependencies": {
           "Dapper": "[2.1.100, )",
-          "MailKit": "[5.0.0, )",
           "Npgsql": "[11.0.0, )"
         }
       }

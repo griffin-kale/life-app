@@ -277,8 +277,8 @@ public sealed class AppFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "icloud_app_password"), "abcd-efgh-ijkl-mnop");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "whoop_token_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
 
-        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_user"), "erfunden@beispiel.invalid");
-        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_password"), "test-only-mail-password-" + suffix);
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "cloudflare_account_id"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)));
+        await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "cloudflare_mail_token"), "test-only-mail-token-" + suffix + suffix);
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "mail_from"), "life@beispiel.invalid");
         await File.WriteAllTextAsync(Path.Combine(secretsDirectory, "vapid_private_key"), Life.Web.Push.PushRules.NewVapidKey());
 

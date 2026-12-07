@@ -39,8 +39,8 @@ public sealed class SecretFiles
     public string? VapidPrivateKey { get; }
 
     /// <summary>
-    /// Mail is optional: without its three files Life offers no sign-in by mail. Account, app-specific password and sender address
-    /// of a mail service with SMTP submission (iCloud+ by default), entered by hand on the server.
+    /// Mail is optional: without its three files Life offers no sign-in by mail. Cloudflare account id, an API token that may only
+    /// send mail, and the sender address, entered by hand on the server.
     /// </summary>
     public MailSecrets? Mail { get; }
 
@@ -68,7 +68,7 @@ public sealed class SecretFiles
             throw new InvalidOperationException("Incomplete setting: " + string.Join(", ", icloud.Where(name => !File.Exists(Path.Combine(directory, name)))));
         }
 
-        string[] mail = ["mail_user", "mail_password", "mail_from"];
+        string[] mail = ["cloudflare_account_id", "cloudflare_mail_token", "mail_from"];
         var mailPresent = mail.Count(name => File.Exists(Path.Combine(directory, name)));
         if (mailPresent is > 0 and < 3)
         {
@@ -89,8 +89,8 @@ public sealed class SecretFiles
                 : null,
             mailPresent == 3
                 ? new MailSecrets(
-                    ReadShaped(directory, mail[0], IsAddress),
-                    ReadShaped(directory, mail[1], v => v.Length is >= 16 and <= 200 && !v.Any(char.IsWhiteSpace)),
+                    ReadShaped(directory, mail[0], v => System.Text.RegularExpressions.Regex.IsMatch(v, "^[0-9a-f]{32}$")),
+                    Read(directory, mail[1]),
                     ReadShaped(directory, mail[2], IsAddress))
                 : null);
     }
@@ -142,8 +142,8 @@ public sealed record ICloudSecrets(string User, string Password)
     public override string ToString() => "ICloudSecrets";
 }
 
-/// <summary>The SMTP login and the sender address for sign-in codes. Never in a message, a log or a page.</summary>
-public sealed record MailSecrets(string User, string Password, string From)
+/// <summary>Cloudflare account, send-only token and sender address for sign-in codes. Never in a message, a log or a page.</summary>
+public sealed record MailSecrets(string AccountId, string Token, string From)
 {
     public override string ToString() => "MailSecrets";
 }
