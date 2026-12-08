@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Today shows three things: the date, the person's own list and one quiet line for what is done.</summary>
-public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, BerlinClock clock) : PageModel
+public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, BerlinClock clock) : PageModel
 {
     public string TodayLine { get; private set; } = "";
 
@@ -25,6 +25,9 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>A neutral line in the evening when the vault question is still open. No content, only that it is open.</summary>
     public bool QuestionOpen { get; private set; }
 
+    /// <summary>The rest of today's appointments for the column "Als Nächstes" on wide screens (Peter, 8.12.2026). Empty hides the column.</summary>
+    public IReadOnlyList<(string Time, string Title)> Next { get; private set; } = [];
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
@@ -36,6 +39,12 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;
         Done = await today.DoneSinceAsync(userId, clock.DayStart, cancellationToken).ConfigureAwait(false);
         QuestionOpen = await vault.QuestionOpenAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (await calendar.AvailableAsync(userId, cancellationToken).ConfigureAwait(false))
+        {
+            var now = clock.UtcNow;
+            Next = [.. (await calendar.AppointmentsAsync(userId, clock.Today, 1, cancellationToken).ConfigureAwait(false))
+                .Where(a => !a.AllDay && a.End > now).Take(6).Select(a => (BerlinClock.TimeOfDay(a.Start), a.Title))];
+        }
     }
 
     /// <summary>The order of Today after dragging. A list that does not match Today exactly changes nothing.</summary>

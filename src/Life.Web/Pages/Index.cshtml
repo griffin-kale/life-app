@@ -6,6 +6,9 @@
 }
 <h1>@Model.TodayLine</h1>
 
+<div class="@(Model.Next.Count > 0 ? "cols" : "narrow")">
+<div>
+
 @if (Model.Open.Count == 0)
 {
     @if (Model.NeedsOnboarding)
@@ -61,3 +64,17 @@ else
         </ul>
     </details>
 }
+</div>
+@if (Model.Next.Count > 0)
+{
+    <aside class="today-next" aria-labelledby="next-title">
+        <h2 id="next-title">Als Nächstes</h2>
+        <ul class="list next">
+            @foreach (var (time, title) in Model.Next)
+            {
+                <li><span class="row"><span class="v">@time</span><span class="t">@title</span></span></li>
+            }
+        </ul>
+    </aside>
+}
+</div>

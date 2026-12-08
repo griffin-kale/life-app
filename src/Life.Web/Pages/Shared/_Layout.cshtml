@@ -16,10 +16,44 @@
     <meta name="apple-mobile-web-app-title" content="Life" />
 </head>
 <body class="@(ViewData["Focus"] as bool? == true ? "focus" : null)">
-    <main class="page">
-        @RenderBody()
-    </main>
-    @if (ViewData["Frame"] as bool? != false)
+    @{
+        var frame = ViewData["Frame"] as bool? != false;
+        var path = Context.Request.Path.Value ?? "/";
+    }
+    @if (frame)
+    {
+        <aside class="side" aria-label="Bereiche">
+            <a class="brand" href="/"><i aria-hidden="true">L</i>Life</a>
+            <form class="side-search" action="/log" method="get" role="search">
+                <label class="sr" for="side-q">Suchen</label>
+                <input id="side-q" name="q" type="search" placeholder="Suchen" enterkeyhint="search" />
+            </form>
+            <a class="side-capture" href="/capture">@Life.Web.Pages.Navigation.Icon("plus", true) Festhalten</a>
+            <nav aria-label="Alle Bereiche">
+                @foreach (var group in Life.Web.Pages.Navigation.Groups)
+                {
+                    @if (group.Name is not null)
+                    {
+                        <p>@group.Name</p>
+                    }
+                    @foreach (var link in group.Links)
+                    {
+                        <a href="@link.Href" aria-current="@(Life.Web.Pages.Navigation.IsCurrent(link, path) ? "page" : null)">@Life.Web.Pages.Navigation.Icon(link.Icon) @link.Name</a>
+                    }
+                }
+            </nav>
+        </aside>
+    }
+    <div class="shell">
+        @if (frame && path != "/log")
+        {
+            <div class="topline"><a class="icon-btn" href="/log" aria-label="Suchen">@Life.Web.Pages.Navigation.Icon("search")</a></div>
+        }
+        <main class="page" id="main">
+            @RenderBody()
+        </main>
+    </div>
+    @if (frame)
     {
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">
@@ -27,9 +61,7 @@
                 <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
                 <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life" ? "page" : null)">Leben</a>
             </div>
-            <a class="round" href="/capture" aria-label="Festhalten">
-                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
-            </a>
+            <a class="round" href="/capture" aria-label="Festhalten">@Life.Web.Pages.Navigation.Icon("plus")</a>
         </nav>
     }
 </body>
