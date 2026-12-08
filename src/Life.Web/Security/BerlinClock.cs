@@ -8,6 +8,11 @@ public sealed class BerlinClock(TimeProvider clock)
     private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
+    public DateTimeOffset UtcNow => clock.GetUtcNow();
+
+    /// <summary>The Berlin clock time of a moment, like "14:05".</summary>
+    public static string TimeOfDay(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, Berlin).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Berlin).DateTime);
 
     /// <summary>Minutes since midnight in Berlin.</summary>

@@ -310,7 +310,7 @@ public sealed partial class VaultTests(AppFixture app)
     }
 
     [Fact]
-    public async Task The_page_is_an_uncached_shell_with_its_scripts_and_Leben_has_the_hidden_door()
+    public async Task The_page_is_an_uncached_shell_with_its_scripts_and_Leben_links_to_it()
     {
         var (_, client) = await app.SignedInAsync();
         var response = await client.GetAsync(new Uri("/vault", UriKind.Relative));
@@ -326,7 +326,8 @@ public sealed partial class VaultTests(AppFixture app)
 
         var leben = await client.GetStringAsync(new Uri("/leben", UriKind.Relative));
         Assert.Contains("<h1 id=\"life-title\">Leben</h1>", leben, StringComparison.Ordinal);
-        Assert.Contains("/js/vault-door.js", leben, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/vault\"", leben, StringComparison.Ordinal);
+        // Visible since 8.12.2026 (Peter): hiding it protected nothing, the content is encrypted anyway.
+        Assert.Contains("href=\"/vault\"", leben, StringComparison.Ordinal);
+        Assert.DoesNotContain("vault-door", leben, StringComparison.Ordinal);
     }
 }

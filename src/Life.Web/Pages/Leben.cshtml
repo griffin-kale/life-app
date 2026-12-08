@@ -1,69 +1,98 @@
 @page "/leben"
 @model LebenModel
 @using Life.Web.Compass
-@inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Leben";
     ViewData["Tab"] = "life";
+    string Percent(double? value) => value is { } v ? Math.Round(Math.Min(v, 1) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) : "–";
+    const double Circumference = 2 * Math.PI * 19;
+    var areaLinks = new Dictionary<string, (string Href, string Icon)>
+    {
+        ["body"] = ("/body", "body"),
+        ["rest"] = ("/rest", "rest"),
+        ["money"] = ("/money", "money"),
+        ["people"] = ("/people", "people"),
+    };
 }
 <h1 id="life-title">Leben</h1>
 
 @if (Model.Due is not null)
 {
-    <p class="links"><a class="running" href="/onboarding">@(Model.Due == "new" ? "Life einrichten" : "Lebenslinie prüfen")</a></p>
+    <nav class="links" aria-label="Einrichten"><a class="running" href="/onboarding">@(Model.Due == "new" ? "Life einrichten" : "Lebenslinie prüfen")</a></nav>
 }
 
-<section class="pile">
-    <h2>Lebenslinie</h2>
-    <ul class="tasks">
-        @foreach (var entry in Model.Lifeline)
-        {
-            <li>
-                <a class="task-text" href="/lifeline/@entry.Level.Code">
-                    <small>@entry.Level.Name</small>
-                    @(entry.Goal.Length > 0 ? entry.Goal : "Noch offen")
+<div class="cols">
+    <div>
+        <h2>Bereiche</h2>
+        <div class="areas">
+            @foreach (var area in CompassRules.LifeAreas.Where(a => areaLinks.ContainsKey(a.Code)))
+            {
+                var link = areaLinks[area.Code];
+                var ring = Model.Ring(area.Code);
+                <a class="area" href="@link.Href">
+                    <span class="h">@Life.Web.Pages.Navigation.Icon(link.Icon) @area.Name</span>
+                    <span>
+                        <span class="n">@Percent(ring)<small>@(ring is null ? "" : "% diese Woche")</small></span>
+                        @if (ring is null)
+                        {
+                            <span class="s">Noch nichts diese Woche</span>
+                        }
+                        else
+                        {
+                            <svg class="meter" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="tr" width="100" height="4" rx="2" /><rect class="fl" width="@Percent(ring)" height="4" rx="2" /></svg>
+                        }
+                    </span>
                 </a>
-            </li>
-        }
-    </ul>
-</section>
+            }
+            <a class="area" href="/calendar">
+                <span class="h">@Life.Web.Pages.Navigation.Icon("calendar") Kalender</span>
+                <span class="s">@(Model.CalendarConnected ? Model.NextAppointment ?? "Heute nichts mehr" : "Nicht verbunden")</span>
+            </a>
+            <a class="area" href="/days">
+                <span class="h">@Life.Web.Pages.Navigation.Icon("plan") Woche</span>
+                <span class="s">@(Model.WeekStarted ? "Gestartet" : "Wochenstart offen")</span>
+            </a>
+        </div>
 
-<p class="links"><a href="/body">Körper</a><a href="/money">Geld</a><a href="/people">Menschen</a><a href="/calendar">Kalender</a><a href="/rings">Kompass</a><a href="/bearings">Standortbestimmung</a><a href="/settings">Einstellungen</a></p>
+        <h2>Richtung</h2>
+        <ul class="list">
+            <li><a class="row" href="/season"><span class="ico">@Life.Web.Pages.Navigation.Icon("season")</span><span class="t">Saison<small>@Model.SeasonLine</small></span></a></li>
+            <li><a class="row" href="/challenge"><span class="ico">@Life.Web.Pages.Navigation.Icon("challenge")</span><span class="t">Challenge<small>@Model.ChallengeLine</small></span></a></li>
+            <li><a class="row" href="/projects"><span class="ico">@Life.Web.Pages.Navigation.Icon("projects")</span><span class="t">Projekte<small>@(Model.ActiveProjects.Count == 0 ? "Noch keins aktiv" : string.Join(", ", Model.ActiveProjects))</small></span></a></li>
+        </ul>
 
-<section class="pile">
-    <h2>Was gerade zählt</h2>
-    <ul class="tasks">
-        <li>
-            <a class="task-text" href="/compass">
-                <small>Engpass</small>
-                @(Model.State.BottleneckArea is null ? "Noch offen" : CompassRules.BottleneckLine(Model.State.BottleneckArea, Model.State.BottleneckText))
-            </a>
-        </li>
-        <li>
-            <a class="task-text" href="/week">
-                <small>Woche</small>
-                @(Model.WeekStarted ? "Gestartet" : "Wochenstart offen")
-            </a>
-        </li>
-        <li>
-            <a class="task-text" href="/season">
-                <small>Saison</small>
-                @Model.SeasonLine
-            </a>
-        </li>
-        <li>
-            <a class="task-text" href="/challenge">
-                <small>Challenge</small>
-                @Model.ChallengeLine
-            </a>
-        </li>
-        <li>
-            <a class="task-text" href="/projects">
-                <small>Projekte</small>
-                @(Model.ActiveProjects.Count == 0 ? "Noch keins aktiv" : string.Join(", ", Model.ActiveProjects))
-            </a>
-        </li>
-    </ul>
-</section>
+        <h2>Mehr</h2>
+        <ul class="list">
+            <li><a class="row" href="/coach"><span class="ico">@Life.Web.Pages.Navigation.Icon("coach")</span><span class="t">Coach</span></a></li>
+            <li><a class="row" href="/bearings"><span class="ico">@Life.Web.Pages.Navigation.Icon("bearings")</span><span class="t">Standortbestimmung</span></a></li>
+            <li><a class="row" href="/vault"><span class="ico">@Life.Web.Pages.Navigation.Icon("lock")</span><span class="t">Ablage<small>Verschlüsselt</small></span></a></li>
+            <li><a class="row" href="/settings"><span class="ico">@Life.Web.Pages.Navigation.Icon("settings")</span><span class="t">Einstellungen</span></a></li>
+        </ul>
+    </div>
 
-<script src="~/js/vault-door.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+    <div>
+        <h2>Kompass</h2>
+        <a class="compass-card" href="/rings">
+            <span class="rings5">
+                @foreach (var area in CompassRules.LifeAreas)
+                {
+                    var ring = Model.Ring(area.Code) ?? 0;
+                    <span class="cring@(Model.State.BottleneckArea == area.Code ? " low" : "")">
+                        <svg viewBox="0 0 46 46" aria-hidden="true"><circle class="tr" cx="23" cy="23" r="19" />@if (ring > 0)
+                        {<circle class="fl" cx="23" cy="23" r="19" stroke-dasharray="@((Math.Min(ring, 1) * Circumference).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) @Circumference.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />}</svg>
+                        @area.Name
+                    </span>
+                }
+            </span>
+            <p><span>Engpass ·</span> @(Model.State.BottleneckArea is null ? "Noch offen" : CompassRules.BottleneckLine(Model.State.BottleneckArea, Model.State.BottleneckText))</p>
+        </a>
+
+        <h2>Lebenslinie</h2>
+        <ul class="list">
+            @foreach (var entry in Model.Lifeline)
+            {
+                <li><a class="row" href="/lifeline/@entry.Level.Code"><span class="t"><small>@entry.Level.Name</small>@(entry.Goal.Length > 0 ? entry.Goal : "Noch offen")</span></a></li>
+            }
+        </ul>
+    </div>
+</div>

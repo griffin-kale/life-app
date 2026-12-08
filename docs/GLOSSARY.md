@@ -174,3 +174,6 @@ Every German word of the interface maps to exactly one English name in the code.
 | Sicherung | backup (`deploy/backup.sh`) | newest 30 kept |
 | Code per Mail | mail code, `MailLogin` | 8 digits, 10 minutes |
 | Code-Generator | authenticator (TOTP), `TotpLogin` | 6 digits, 30 seconds |
+| Seitenleiste | sidebar (`.side`, `Navigation.Groups`) | from 768 px, every area |
+| Bereiche · Richtung · Mehr | groups of `Navigation` | same order in the sidebar and on Leben |
+| Als Nächstes | next appointments (`IndexModel.Next`) | Heute, only from 1100 px and only with appointments |

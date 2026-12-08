@@ -1,6 +1,6 @@
 // Browser run of Life in a real Chrome against the real app, with invented data only.
 // Passkey setup and sign-in with Chrome's virtual authenticator, the main flows, then every page
-// at 390 px in light and dark. On every view: axe-core (WCAG 2.2 AA) and no console errors,
+// at 390 px in light and dark, then at 1280 px. On every view: axe-core (WCAG 2.2 AA) and no console errors,
 // which includes violations of the Content-Security-Policy.
 //
 //   node tests/e2e/run.mjs <base url> <enrolment code> [screenshot folder]
@@ -50,7 +50,7 @@ async function check(page, label) {
     problems.push(`a11y on ${label}: ${violation.id} (${violation.impact}) – ${violation.nodes.length}x, e.g. ${violation.nodes[0].html.slice(0, 140)}${detail}`);
   }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  expect(!wide, `${label}: wider than the screen at 390 px`);
+  expect(!wide, `${label}: wider than the screen`);
   checked.push(label);
   if (shotDir) await page.screenshot({ path: `${shotDir}/${label.replace(/[^a-z0-9]+/gi, '-')}.png`, fullPage: true });
 }
@@ -164,6 +164,15 @@ try {
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
     for (const p of pages) await go(page, p, `${scheme}${p.replace(/\//g, '-') || '-today'}`);
   }
+
+  // ----- the same pages on a wide screen, with the sidebar ---------------------------------------
+  await page.setViewport({ width: 1280, height: 800 });
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+    for (const p of pages) await go(page, p, `wide-${scheme}${p.replace(/\//g, '-') || '-today'}`);
+  }
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
 
   // ----- sign out and back in with the passkey --------------------------------------------------
   await go(page, '/settings', null);
