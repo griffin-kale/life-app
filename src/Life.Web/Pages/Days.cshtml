@@ -8,7 +8,7 @@
     var week = Model.Week;
     var todayIndex = week.Today.DayNumber - week.Monday.DayNumber;
 }
-<p class="back"><a href="/plan">Plan</a></p>
+<p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Heute" : "Plan")</a></p>
 <h1>Woche</h1>
 
 @if (!week.HasCalendar)

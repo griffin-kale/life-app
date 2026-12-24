@@ -74,11 +74,12 @@
             @RenderBody()
         </main>
     </div>
-    @if (frame && quiet)
+    @* Quiet: the lens is on every page, also where the bar never was. Only a running session and the pages before sign-in go without. *@
+    @if (quiet && ViewData["Dial"] as bool? != false)
     {
         <partial name="_Dial" />
     }
-    else if (frame)
+    else if (frame && !quiet)
     {
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">

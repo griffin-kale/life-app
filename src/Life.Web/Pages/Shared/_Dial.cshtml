@@ -10,7 +10,9 @@
         ("/rest", "Ruhe", "rest"),
         ("/log", "Suche", "search"),
     ];
-    var top = ViewData["Tab"] as string == "life" || path.StartsWith("/project", StringComparison.Ordinal)
+    // Pages that are reached through "Ziel" keep the wheel turned there.
+    string[] underGoal = ["/project", "/season", "/goal", "/lifeline", "/compass", "/week", "/bearings", "/onboarding", "/body", "/food", "/money", "/people", "/rings", "/challenge", "/vault", "/calendar", "/notifications", "/settings", "/authenticator"];
+    var top = underGoal.Any(start => path.StartsWith(start, StringComparison.Ordinal))
         ? 1
         : Math.Max(0, Array.FindIndex(places, p => p.Href == path));
 }

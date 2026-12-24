@@ -6,7 +6,7 @@
     ViewData["Tab"] = "plan";
     var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
 }
-<p class="back"><a href="/plan">Plan</a></p>
+<p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Heute" : "Plan")</a></p>
 <h1>Logbuch</h1>
 
 <form method="get" class="capture log-search" role="search">
