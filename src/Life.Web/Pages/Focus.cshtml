@@ -15,6 +15,9 @@
     {
         <p class="error" role="alert">@Model.Message</p>
     }
+    <div class="lens focus-lens" aria-hidden="true">
+        <span class="glass">@Life.Web.Pages.Look.Ring(50 / 90.0, 90)<span class="read"><b>50</b><span class="k">Minuten</span></span></span>
+    </div>
     <form method="post" asp-page-handler="Block" class="capture">
         @if (Model.ItemId is { } item)
         {
@@ -80,8 +83,14 @@ else if (Model.Block.IsBlock)
     <p class="focus-project">@(Model.Block.StandardName ?? Model.Block.ProjectName ?? "Fokus") · @Model.Block.PlannedMinutes + @Model.Block.BreakMinutes</p>
     <h1>@Model.Block.Title</h1>
     <p class="focus-phase" id="block-phase">@phaseName</p>
-    <p class="focus-time" id="block" role="timer"
+    var total = Model.Phase == BlockPhase.Break ? (Model.Block.BreakMinutes ?? 0) * 60 : (Model.Block.PlannedMinutes ?? 0) * 60;
+    var left = Model.Phase == BlockPhase.Over || total == 0 ? 0 : Model.Seconds / (double)total;
+    <div class="lens focus-lens" data-focus="@((Model.Block.PlannedMinutes ?? 0) * 60)">
+        <span class="glass">@Life.Web.Pages.Look.Ring(left, 90)<span class="read">
+        <p class="focus-time" id="block" role="timer"
        data-phase="@Model.Phase.ToString().ToLowerInvariant()" data-seconds="@Model.Seconds" data-break="@((Model.Block.BreakMinutes ?? 0) * 60)">@(Model.Phase == BlockPhase.Over ? "0:00" : Model.Clock)</p>
+        </span></span>
+    </div>
     <noscript><p class="quiet">Die Zeit läuft weiter. Lad die Seite neu, um den Stand zu sehen. Musik braucht JavaScript.</p></noscript>
     @if (Model.Block.Music is { } music && music != "silence")
     {
@@ -121,7 +130,11 @@ else
 {
     <p class="focus-project">@(Model.Block.ProjectName ?? "Nebenbei")</p>
     <h1>@Model.Block.Title</h1>
-    <p class="focus-time" id="stopwatch" role="timer" data-seconds="@Model.Seconds" data-running="@(Model.Block.Paused ? "false" : "true")">@Model.Clock</p>
+    <div class="lens focus-lens">
+        <span class="glass">@Life.Web.Pages.Look.Ring(Model.Block.Paused ? 0 : 1, 90)<span class="read">
+        <p class="focus-time" id="stopwatch" role="timer" data-seconds="@Model.Seconds" data-running="@(Model.Block.Paused ? "false" : "true")">@Model.Clock</p>
+        </span></span>
+    </div>
     <noscript><p class="quiet">Die Zeit läuft weiter. Lad die Seite neu, um den Stand zu sehen.</p></noscript>
     <div class="focus-actions">
         <form method="post" asp-page-handler="Done"><button class="primary">Abzeichnen</button></form>
@@ -137,3 +150,4 @@ else
     </div>
     <script src="~/js/stopwatch.js" asp-append-version="true" nonce="@Nonce.Value"></script>
 }
+<script src="~/js/focus-lens.js" asp-append-version="true" nonce="@Nonce.Value"></script>

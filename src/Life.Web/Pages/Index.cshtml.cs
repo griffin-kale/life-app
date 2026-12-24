@@ -12,6 +12,7 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
 {
     public string TodayLine { get; private set; } = "";
 
+
     public IReadOnlyList<TodayItem> Open { get; private set; } = [];
 
     public IReadOnlyList<TodayItem> Done { get; private set; } = [];

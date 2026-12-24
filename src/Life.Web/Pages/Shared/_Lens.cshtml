@@ -1,0 +1,8 @@
+@model Life.Web.Pages.Look.Lens
+@* A dark glass lens: a number, its name and a ring of dots for the share. Screen readers get the visible words first, then the rest of the sentence. *@
+<a class="lens" href="@Model.Href">
+    <span class="glass">
+        @Life.Web.Pages.Look.Ring(Model.Share, Model.Dots)
+        <span class="read"><b>@Model.Value@if (Model.Unit.Length > 0) {<i>@Model.Unit</i>}</b> <span class="k">@Model.Name</span>@if (Model.Label.Length > 0) {<span class="sr">@Model.Label</span>}</span>
+    </span>
+</a>

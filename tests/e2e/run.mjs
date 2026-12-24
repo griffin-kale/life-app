@@ -80,6 +80,14 @@ async function post(page, formSelector, values = {}) {
   expect(response && response.status() < 400, `form ${formSelector} on ${page.url()} answered ${response?.status()}`);
 }
 
+// Without a choice Life follows the device.
+async function useScheme(page, scheme) {
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+  await go(page, '/', null);
+  const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(ground === (scheme === 'light' ? 'rgb(204, 208, 207)' : 'rgb(22, 37, 49)'), `${scheme}: the ground is ${ground}`);
+}
+
 const path = (page) => new URL(page.url()).pathname;
 const text = (page) => page.evaluate(() => document.body.innerText);
 
@@ -108,6 +116,10 @@ try {
   const itemLink = await page.$eval('a[href^="/item/"]', (a) => a.getAttribute('href')).catch(() => null);
   expect(itemLink, 'no link from Today to the item');
   if (itemLink) await go(page, itemLink, 'item');
+  for (const text of ['Zweite erfundene Aufgabe', 'Dritte erfundene Aufgabe mit einem Titel, der über zwei Zeilen läuft']) {
+    await go(page, '/capture', null);
+    await post(page, 'form.capture', { text });
+  }
 
   // ----- projects, season, challenge --------------------------------------------------------------
   await go(page, '/projects', 'projects-empty');
@@ -161,14 +173,14 @@ try {
     '/morning', '/evening', '/week', '/days', '/bearings', '/bearings/1', '/rings', '/body', '/training', '/food', '/rest',
     '/money', '/money/pots', '/money/plan', '/people', '/calendar', '/coach', '/notifications', '/settings', '/log', '/vault'];
   for (const scheme of ['light', 'dark']) {
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+    await useScheme(page, scheme);
     for (const p of pages) await go(page, p, `${scheme}${p.replace(/\//g, '-') || '-today'}`);
   }
 
   // ----- the same pages on a wide screen, with the sidebar ---------------------------------------
   await page.setViewport({ width: 1280, height: 800 });
   for (const scheme of ['light', 'dark']) {
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+    await useScheme(page, scheme);
     for (const p of pages) await go(page, p, `wide-${scheme}${p.replace(/\//g, '-') || '-today'}`);
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });

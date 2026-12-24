@@ -14,27 +14,12 @@
     <p class="error" role="alert">@Model.Message</p>
 }
 
-<ul class="tasks">
-    <li>
-        <a class="task-text" href="/training">
-            <small>Kraft diese Woche</small>
-            @Model.Week.Strength von @Model.Week.StrengthGoal Einheiten@(Model.Week.TrainingDayOpen ? " · heute ist Trainingstag" : "")
-        </a>
-    </li>
-    <li><span class="task-text"><small>Ausdauer diese Woche</small>@Model.Week.Zone2Minutes Min Zone 2 · @(Model.Week.Intervals == 1 ? "1 Intervall-Einheit" : $"{Model.Week.Intervals} Intervall-Einheiten")</span></li>
-    <li>
-        <a class="task-text" href="/rest">
-            <small>Ruhe diese Woche</small>
-            @Model.Rest.Minutes Min. an @Model.Rest.Days @(Model.Rest.Days == 1 ? "Tag" : "Tagen")
-        </a>
-    </li>
-    <li>
-        <a class="task-text" href="/food">
-            <small>Protein heute</small>
-            @FoodRules.Range(Model.Food.Protein, Model.Food.ProteinTo, "g") von @Model.Food.ProteinGoal g
-        </a>
-    </li>
-</ul>
+<div class="tiles">
+    <partial name="_Tile" model='new Look.Tile("/training", "body", "Kraft", $"{Model.Week.Strength} von {Model.Week.StrengthGoal} Einheiten", Model.Week.TrainingDayOpen ? "Heute ist Trainingstag" : "Diese Woche", Model.Week.StrengthGoal > 0 ? (double)Model.Week.Strength / Model.Week.StrengthGoal : 0)' />
+    <partial name="_Tile" model='new Look.Tile("#cardio", "season", "Ausdauer", $"{Model.Week.Zone2Minutes} Min Zone 2", Model.Week.Intervals == 1 ? "1 Intervall-Einheit" : $"{Model.Week.Intervals} Intervall-Einheiten", Model.Week.Zone2Minutes / (double)Life.Web.Bearings.RingRules.Zone2Goal)' />
+    <partial name="_Tile" model='new Look.Tile("/rest", "rest", "Ruhe", $"{Model.Rest.Minutes} Min. an {Model.Rest.Days} {(Model.Rest.Days == 1 ? "Tag" : "Tagen")}", "Diese Woche", Model.Rest.Minutes / (double)Life.Web.Rest.RestRules.WeekGoalMinutes)' />
+    <partial name="_Tile" model='new Look.Tile("/food", "food", "Protein", $"{FoodRules.Range(Model.Food.Protein, Model.Food.ProteinTo, "g")} von {Model.Food.ProteinGoal} g", "Heute", Model.Food.ProteinGoal > 0 ? (double)Model.Food.Protein / Model.Food.ProteinGoal : 0)' />
+</div>
 @if (Model.Week.Missed >= 2)
 {
     <p class="quiet">@Model.Week.Missed geplante Krafteinheiten in Folge ausgefallen. Pass den Plan an, statt nachzuholen.</p>
@@ -86,7 +71,8 @@
     </section>
 }
 
-<form method="post" asp-page-handler="Cardio" class="capture">
+<div class="panels">
+<form method="post" asp-page-handler="Cardio" class="capture panel" id="cardio">
     <h2>Ausdauer festhalten</h2>
     <fieldset class="scale">
         <legend>Was?</legend>
@@ -99,9 +85,10 @@
     <div class="actions"><span></span><button>Festhalten</button></div>
 </form>
 
-<form method="post" asp-page-handler="Weight" class="capture">
+<form method="post" asp-page-handler="Weight" class="capture panel">
     <h2>Gewicht</h2>
     <label for="weight">Gewicht in Kilo, für das Protein-Ziel (1,6 g je Kilo). Bleibt in Life.</label>
     <input id="weight" name="weight" type="text" inputmode="decimal" maxlength="5" value="@(Model.Food.Weight?.ToString("0.#", german))" />
     <div class="actions"><span></span><button>Speichern</button></div>
 </form>
+</div>

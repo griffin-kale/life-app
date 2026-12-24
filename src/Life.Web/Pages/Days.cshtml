@@ -21,7 +21,7 @@ else
         @foreach (var day in week.Days)
         {
             var index = day.Day.DayNumber - week.Monday.DayNumber;
-            <a href="/days?day=@day.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" class="@(day.Day == week.Today ? "today" : null)"
+            <a href="/days?day=@day.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" class="@Look.Fill(day.Free / 660.0) @(day.Day == week.Today ? "today" : null)"
                aria-current="@(day == Model.Selected ? "page" : null)" aria-label="@WeekRules.Names[index], @WeekRules.Duration(day.Free) frei">
                 <span>@day.Abbreviation</span>
                 <b>@day.Day.Day</b>

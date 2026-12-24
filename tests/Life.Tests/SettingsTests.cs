@@ -150,10 +150,21 @@ public sealed partial class SettingsTests(AppFixture app)
         Assert.Equal(["Erika Beispiel", "Testmensch"], (await Settings.NamesAsync(visitor.UserId)).Select(n => n.Name).Order());
     }
 
+    [Theory]
+    [InlineData(null, "system")]
+    [InlineData("dark", "dark")]
+    [InlineData("light", "light")]
+    [InlineData("system", "system")]
+    [InlineData("\"><script>", "system")]
+    public void Only_a_known_theme_counts_and_everything_else_follows_the_device(string? cookie, string theme)
+        => Assert.Equal(theme, Life.Web.Pages.SettingsModel.ThemeOf(cookie));
+
     [Fact]
     public async Task Theme_is_a_cookie_of_the_device_and_signing_out_everywhere_ends_every_session()
     {
         var visitor = await VisitAsync();
+        // Without a choice Life follows the device (Peter, 24.12.2026).
+        Assert.Contains("<html lang=\"de\" data-theme=\"\">", await visitor.Client.GetStringAsync(new Uri("/", UriKind.Relative)), StringComparison.Ordinal);
         var dark = await FormAsync(visitor, "/settings?handler=Theme", ("theme", "dark"));
         var cookie = dark.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-life-theme=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);

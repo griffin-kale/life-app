@@ -28,7 +28,8 @@
     {
         <form class="capture rest-card" data-kind="@template.Kind" data-name="@template.Name"
               data-pace="@(template.Pace is { } pace ? FormattableString.Invariant($"{pace.In},{pace.After},{pace.Out}") : "")">
-            <h2>@template.Name</h2>
+            <details name="rest-kind" open="@(template == RestRules.Templates[0])">
+            <summary>@template.Name</summary>
             <p class="quiet">@template.Description</p>
             @if (template.Kind == "wimhof")
             {
@@ -54,10 +55,11 @@
                 <p class="quiet">Etwa @template.Minutes[0] Min.</p>
             }
             <div class="actions"><span></span><button class="primary rest-go" hidden>Starten</button></div>
+            </details>
         </form>
     }
 
-    <form method="post" asp-page-handler="Add" class="capture">
+    <form method="post" asp-page-handler="Add" class="capture panel">
         <h2>Nachtragen</h2>
         <label for="add-kind">Was?</label>
         <select id="add-kind" name="kind">
