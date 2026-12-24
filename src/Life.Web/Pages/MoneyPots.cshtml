@@ -19,7 +19,7 @@
     @foreach (var pot in overview.Week)
     {
         <li>
-            <span class="task-text"><small>pro Woche</small>@pot.Pot.Name · @MoneyRules.Euro(pot.Pot.AmountCents)</span>
+            <span class="task-text"><small>pro Woche</small>@pot.Pot.Name · <span class="nowrap">@MoneyRules.Euro(pot.Pot.AmountCents)</span></span>
             <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@pot.Pot.Id" /><button class="take" aria-label="@pot.Pot.Name entfernen">Entfernen</button></form>
         </li>
     }
@@ -71,7 +71,7 @@
     @foreach (var child in overview.Children)
     {
         <li>
-            <span class="task-text"><small>@MoneyRules.Euro(child.Pot.AmountCents) pro Woche</small>@child.Pot.Name · @MoneyRules.Euro(child.Credit) Guthaben</span>
+            <span class="task-text"><small>@MoneyRules.Euro(child.Pot.AmountCents) pro Woche</small>@child.Pot.Name · <span class="nowrap">@MoneyRules.Euro(child.Credit)</span> Guthaben</span>
             <form method="post" asp-page-handler="Remove"><input type="hidden" name="id" value="@child.Pot.Id" /><button class="take" aria-label="@child.Pot.Name entfernen">Entfernen</button></form>
         </li>
     }

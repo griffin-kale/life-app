@@ -6,7 +6,7 @@
     ViewData["Title"] = "Standort und Engpass";
     ViewData["Frame"] = false;
 }
-<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : "Leben")</a></p>
+<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : Life.Web.Pages.Navigation.LifeName(HttpContext))</a></p>
 <h1>Wo stehst du gerade?</h1>
 
 <form method="post" asp-route-from="@Model.From" class="capture">

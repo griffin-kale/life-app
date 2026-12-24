@@ -507,8 +507,11 @@ body.focus .page { max-width: 36rem; }
 
 
 /* Compass: one ring per area of life, drawn on the server. */
-.rings > li { align-items: flex-start; gap: 0.75rem; padding: 0.75rem 0; }
+.rings > li { align-items: flex-start; gap: 0.75rem; padding: 0.75rem 12px 0.75rem 0; }
 .ring { flex: none; }
+.nowrap { white-space: nowrap; }
+/* A form under its list needs air, else the first label sticks to the card. */
+.tasks + form.capture { margin-top: 16px; }
 .ring circle { fill: none; stroke-width: 5; }
 .ring .track { stroke: var(--track); }
 .ring .fill { stroke: var(--accent); stroke-linecap: round; }

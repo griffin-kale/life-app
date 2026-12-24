@@ -5,7 +5,7 @@
     ViewData["Title"] = "Projekte";
     ViewData["Tab"] = "plan";
 }
-<p class="back"><a href="/plan">Plan</a></p>
+<p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/leben" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Ziel" : "Plan")</a></p>
 <h1>Projekte</h1>
 
 @if (Model.Message is not null)

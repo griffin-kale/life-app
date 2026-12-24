@@ -4,7 +4,7 @@
     ViewData["Title"] = "Coach";
     ViewData["Tab"] = "plan";
 }
-<p class="back"><a href="/plan">Plan</a></p>
+<p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Heute" : "Plan")</a></p>
 <h1>Coach</h1>
 
 @if (Model.View.Warnings.Count > 0)
