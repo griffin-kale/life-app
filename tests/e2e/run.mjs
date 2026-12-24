@@ -210,6 +210,28 @@ try {
     }
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  // The wheel behind the lens: tap opens it, holding and dragging turns it, a tap on a place goes there.
+  await go(page, '/', null);
+  await page.click('.dial-lens');
+  expect(await page.$eval('.wheel', (w) => getComputedStyle(w).display === 'block'), 'the wheel does not open');
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+    await check(page, `quiet-390-${scheme}-wheel`);
+  }
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.spot[data-pos="1"] .tick')]);
+  expect(page.url().endsWith('/leben'), `the wheel went to ${page.url()} instead of /leben`);
+  await go(page, '/', null);
+  const lens = await (await page.$('.dial-lens')).boundingBox();
+  const [x, y] = [lens.x + lens.width / 2, lens.y + lens.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await new Promise((r) => setTimeout(r, 450));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.mouse.move(x - 110, y, { steps: 6 }).then(() => page.mouse.up())]);
+  expect(page.url().endsWith('/training'), `turning the wheel went to ${page.url()} instead of /training`);
+  await go(page, '/', null);
+  await page.click('.dial-lens');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.hub .tick')]);
+  expect(page.url().endsWith('/capture'), 'tapping twice does not capture');
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await go(page, '/settings', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="off"]')]);
