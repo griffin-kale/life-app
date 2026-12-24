@@ -9,7 +9,7 @@
     var good = Model.Answers.TryGetValue("good", out var text) && text.Count > 0 ? text[0] : "";
 }
 <p class="back"><a href="/">Heute</a></p>
-<h1>Der Tag</h1>
+<h1 class="sky night">Der Tag</h1>
 @if (Model.Done)
 {
     <p class="quiet">Für heute schon beantwortet. Eine neue Antwort ersetzt die alte.</p>

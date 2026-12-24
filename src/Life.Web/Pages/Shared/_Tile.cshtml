@@ -1,0 +1,10 @@
+@model Life.Web.Pages.Look.Tile
+@* The words stand on top, the level fills the field below them, so sand never runs through text. A full share turns the whole tile. *@
+<a class="tile @(Model.Share is null ? null : Life.Web.Pages.Look.Fill(Model.Share))" href="@Model.Href">
+    <span class="h">@Life.Web.Pages.Navigation.Icon(Model.Icon) @Model.Name</span>
+    <span class="n">@Model.Value@if (Model.Note is not null) {<small>@Model.Note</small>}</span>
+    @if (Model.Share is not null)
+    {
+        <span class="level" aria-hidden="true"></span>
+    }
+</a>

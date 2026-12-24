@@ -24,7 +24,10 @@
         <li>
             <svg class="ring" viewBox="0 0 40 40" width="44" height="44" aria-hidden="true">
                 <circle class="track" cx="20" cy="20" r="16" />
-                <circle class="fill" cx="20" cy="20" r="16" stroke-dasharray="@RingRules.Dash(ring)" transform="rotate(-90 20 20)" />
+                @if (ring > 0)
+                {
+                    <circle class="fill" cx="20" cy="20" r="16" stroke-dasharray="@RingRules.Dash(ring)" transform="rotate(-90 20 20)" />
+                }
             </svg>
             <span class="task-text">
                 @name · @RingRules.Percent(ring)

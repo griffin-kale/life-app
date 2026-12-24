@@ -14,7 +14,10 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
 {
     public const string ThemeCookie = "__Host-life-theme";
 
-    public static readonly IReadOnlyList<(string Code, string Name)> Themes = [("system", "Wie das Gerät"), ("light", "Hell"), ("dark", "Dunkel")];
+    public static readonly IReadOnlyList<(string Code, string Name)> Themes = [("dark", "Dunkel"), ("light", "Hell"), ("system", "Wie das Gerät")];
+
+    /// <summary>The theme a cookie stands for. Without a valid cookie Life is dark.</summary>
+    public static string ThemeOf(string? cookie) => cookie is "light" or "system" ? cookie : "dark";
 
     public IReadOnlyList<PasskeyRow> Passkeys { get; private set; } = [];
 
@@ -24,7 +27,7 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
 
     public IReadOnlyList<FeedbackEntry> Feedback { get; private set; } = [];
 
-    public string Theme { get; private set; } = "system";
+    public string Theme { get; private set; } = "dark";
 
     public string? Message { get; private set; }
 
@@ -40,7 +43,7 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
         Names = await settings.NamesAsync(UserId, cancellationToken).ConfigureAwait(false);
         Confirmed = await settings.IsConfirmedAsync(SettingsEndpoints.SessionHash(HttpContext), cancellationToken).ConfigureAwait(false);
         Feedback = await feedback.RecentAsync(UserId, cancellationToken).ConfigureAwait(false);
-        Theme = Request.Cookies[ThemeCookie] is "light" or "dark" ? Request.Cookies[ThemeCookie]! : "system";
+        Theme = ThemeOf(Request.Cookies[ThemeCookie]);
         Message ??= Done switch
         {
             "passkey" => "Der neue Passkey ist angemeldet.",
@@ -53,7 +56,7 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
     /// <summary>The theme belongs to the device: a cookie, no database.</summary>
     public IActionResult OnPostTheme(string? theme)
     {
-        if (theme is "light" or "dark")
+        if (theme is "light" or "dark" or "system")
         {
             Response.Cookies.Append(ThemeCookie, theme, new CookieOptions { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TimeSpan.FromDays(365), IsEssential = true });
         }

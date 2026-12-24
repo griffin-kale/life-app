@@ -12,6 +12,9 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
 {
     public string TodayLine { get; private set; } = "";
 
+    /// <summary>The sky behind the date: dawn, day, dusk or night.</summary>
+    public string Sky { get; private set; } = "day";
+
     public IReadOnlyList<TodayItem> Open { get; private set; } = [];
 
     public IReadOnlyList<TodayItem> Done { get; private set; } = [];
@@ -34,6 +37,7 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         // The first look of the day asks for one fresh sort run. Today's own list is not touched by it.
         await piles.RequestAsync(userId, Life.Web.Items.SortMode.Day, cancellationToken).ConfigureAwait(false);
         TodayLine = clock.TodayLine;
+        Sky = Look.Sky(clock.MinuteOfDay);
         Open = await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false);
         NeedsOnboarding = Open.Count == 0 && (await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false)).OnboardedOn is null;
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;

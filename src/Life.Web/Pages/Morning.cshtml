@@ -7,7 +7,7 @@
     var chosen = Model.Answers.TryGetValue("recovery", out var value) && value.Count > 0 ? value[0] : "";
 }
 <p class="back"><a href="/">Heute</a></p>
-<h1>Guten Morgen</h1>
+<h1 class="sky dawn">Guten Morgen</h1>
 @if (Model.Done)
 {
     <p class="quiet">Für heute schon beantwortet. Eine neue Antwort ersetzt die alte.</p>

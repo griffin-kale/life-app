@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Heute";
 }
-<h1>@Model.TodayLine</h1>
+<h1 class="sky @Model.Sky">@Model.TodayLine</h1>
 
 <div class="@(Model.Next.Count > 0 ? "cols" : "narrow")">
 <div>
@@ -22,7 +22,7 @@
 }
 else
 {
-    <ul class="tasks" id="today">
+    <ul class="tasks blocks" id="today">
         @foreach (var item in Model.Open)
         {
             <li data-id="@item.Id">

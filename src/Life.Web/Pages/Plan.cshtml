@@ -6,7 +6,25 @@
 }
 <h1>Plan</h1>
 
-<p class="links"><a href="/projects">Projekte</a><a href="/days">Woche</a><a href="/coach">Coach</a><a href="/log">Logbuch</a>@if (Model.DueCheckin == "morning") { <a href="/morning">Morgen</a> }@if (Model.DueCheckin == "evening") { <a href="/evening">Abend</a> }@if (Model.WeekOpen) { <a href="/week">Wochenstart</a> }@if (Model.FocusRunning) { <a class="running" href="/focus">Fokus läuft</a> } else { <a href="/focus">Fokus</a> }</p>
+<nav class="shortcuts" aria-label="Planen">
+    @if (Model.DueCheckin == "morning")
+    {
+        <a class="due" href="/morning">@Navigation.Icon("rest") Morgen</a>
+    }
+    @if (Model.DueCheckin == "evening")
+    {
+        <a class="due" href="/evening">@Navigation.Icon("rest") Abend</a>
+    }
+    @if (Model.WeekOpen)
+    {
+        <a class="due" href="/week">@Navigation.Icon("season") Wochenstart</a>
+    }
+    <a href="/focus" class="@(Model.FocusRunning ? "due" : null)">@Navigation.Icon("today") @(Model.FocusRunning ? "Fokus läuft" : "Fokus")</a>
+    <a class="aside" href="/projects">@Navigation.Icon("projects") Projekte</a>
+    <a href="/days">@Navigation.Icon("plan") Woche</a>
+    <a class="aside" href="/coach">@Navigation.Icon("coach") Coach</a>
+    <a class="aside" href="/log">@Navigation.Icon("search") Logbuch</a>
+</nav>
 
 @if (Model.Error is not null)
 {
@@ -43,6 +61,11 @@
         </ul>
     </section>
 }
-<form method="post" asp-page-handler="Sort" class="more">
-    <button>@(Model.Running ? "Claude sortiert gerade" : "Neu sortieren")</button>
-</form>
+@if (!Model.Running)
+{
+    <form method="post" asp-page-handler="Sort" class="more"><button>Neu sortieren</button></form>
+}
+else if (Model.Sections.Count > 0)
+{
+    <p class="quiet">Claude sortiert gerade.</p>
+}

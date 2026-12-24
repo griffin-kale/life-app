@@ -60,6 +60,9 @@ public static class RingRules
 {
     public const int Weeks = 8;
 
+    /// <summary>Minutes of zone 2 that make the part of a week full.</summary>
+    public const int Zone2Goal = 180;
+
     public static double? Ring(IEnumerable<RingPart> parts)
     {
         ArgumentNullException.ThrowIfNull(parts);
@@ -107,7 +110,7 @@ public static class RingRules
             ],
             ["body"] =
             [
-                .. week.StrengthGoal > 0 ? [new RingPart("Kraft", week.StrengthDays, week.StrengthGoal), new RingPart("Zone 2", week.Zone2Minutes, 180, "Min"), new RingPart("Intervalle", week.Intervals, 1)] : Array.Empty<RingPart>(),
+                .. week.StrengthGoal > 0 ? [new RingPart("Kraft", week.StrengthDays, week.StrengthGoal), new RingPart("Zone 2", week.Zone2Minutes, Zone2Goal, "Min"), new RingPart("Intervalle", week.Intervals, 1)] : Array.Empty<RingPart>(),
                 .. week.MealDays > 0 ? [new RingPart("Tage mit Protein-Ziel", week.ProteinDays, 5)] : Array.Empty<RingPart>(),
                 .. Life("body"),
             ],

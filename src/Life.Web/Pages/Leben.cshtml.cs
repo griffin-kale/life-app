@@ -27,6 +27,9 @@ public sealed class LebenModel(CompassRepository compass, ProjectRepository proj
     /// <summary>This week's ring per area of life, 0 to 1, null where no part has data yet.</summary>
     public IReadOnlyDictionary<string, double?> Rings { get; private set; } = new Dictionary<string, double?>();
 
+    /// <summary>The mean of all rings per week, oldest first. A ring without data counts as nothing.</summary>
+    public IReadOnlyList<double> Trend { get; private set; } = [];
+
     public bool CalendarConnected { get; private set; }
 
     /// <summary>The next appointment today as "14:00 Titel", or null.</summary>
@@ -53,6 +56,7 @@ public sealed class LebenModel(CompassRepository compass, ProjectRepository proj
         if (weeks.Count > 0)
         {
             Rings = weeks[^1].Rings;
+            Trend = [.. weeks.Select(w => w.Rings.Values.Average(r => r ?? 0))];
         }
 
         CalendarConnected = await calendar.AvailableAsync(userId, cancellationToken).ConfigureAwait(false);

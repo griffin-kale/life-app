@@ -15,4 +15,4 @@ Only Development allows the origin with a port (`Life:DevelopmentOrigin`), and o
     dotnet build
     PGHOST=localhost PGUSER=postgres PGPASSWORD=… bash tests/e2e/run.sh Debug [screenshot folder]
 
-CI runs it on every push. Last run: 07.12.2026, 88 views, no accessibility violations, no console errors.
+CI runs it on every push. Last run: 24.12.2026, 151 views, no accessibility violations, no console errors.
