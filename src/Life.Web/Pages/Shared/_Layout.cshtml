@@ -66,7 +66,7 @@
         </aside>
     }
     <div class="shell">
-        @if (frame && path != "/log")
+        @if (frame && !quiet && path != "/log")
         {
             <div class="topline"><a class="icon-btn" href="/log" aria-label="Suchen">@Life.Web.Pages.Navigation.Icon("search")</a></div>
         }
@@ -74,16 +74,17 @@
             @RenderBody()
         </main>
     </div>
-    @if (frame)
+    @if (frame && quiet)
+    {
+        <partial name="_Dial" />
+    }
+    else if (frame)
     {
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">
                 <a href="/" aria-current="@(ViewData["Tab"] is null ? "page" : null)">Heute</a>
-                @if (!quiet)
-                {
-                    <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
-                }
-                <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life" || (quiet && path.StartsWith("/project", StringComparison.Ordinal)) ? "page" : null)">@Life.Web.Pages.Navigation.LifeName(Context)</a>
+                <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
+                <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life"  ? "page" : null)">@Life.Web.Pages.Navigation.LifeName(Context)</a>
             </div>
             <a class="round" href="/capture" aria-label="Festhalten">@Life.Web.Pages.Navigation.Icon("plus")</a>
         </nav>
