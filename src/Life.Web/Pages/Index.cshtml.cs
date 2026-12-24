@@ -29,6 +29,12 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>The rest of today's appointments for the column "Als Nächstes" on wide screens (Peter, 8.12.2026). Empty hides the column.</summary>
     public IReadOnlyList<(string Time, string Title)> Next { get; private set; } = [];
 
+    /// <summary>The goal of this week, only while "Ruhig" is on. Null when none was set since Monday.</summary>
+    public string? WeekGoal { get; private set; }
+
+    /// <summary>The goal in twenty years, shown small under the week's goal.</summary>
+    public string? TwentyGoal { get; private set; }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
@@ -37,6 +43,11 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         TodayLine = clock.TodayLine;
         Open = await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false);
         NeedsOnboarding = Open.Count == 0 && (await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false)).OnboardedOn is null;
+        if (Navigation.IsQuiet(HttpContext))
+        {
+            (WeekGoal, TwentyGoal) = await compass.TodayGoalsAsync(userId, clock.WeekStart, cancellationToken).ConfigureAwait(false);
+        }
+
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;
         Done = await today.DoneSinceAsync(userId, clock.DayStart, cancellationToken).ConfigureAwait(false);
         QuestionOpen = await vault.QuestionOpenAsync(userId, cancellationToken).ConfigureAwait(false);

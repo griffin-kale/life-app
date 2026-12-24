@@ -7,7 +7,7 @@
     ViewData["Tab"] = "life";
     var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Einstellungen</h1>
 <div id="settings-token" hidden>@Html.AntiForgeryToken()</div>
 
@@ -15,6 +15,17 @@
 {
     <p role="status" class="warning">@Model.Message</p>
 }
+
+<section class="pile" id="quiet" aria-label="Ruhig">
+    <h2>Ruhig</h2>
+    <form method="post" asp-page-handler="Quiet" class="scale">
+        @foreach (var (value, name) in new[] { ("on", "An"), ("off", "Aus") })
+        {
+            var chosen = Life.Web.Pages.Navigation.IsQuiet(HttpContext) == (value == "on");
+            <button class="pill@(chosen ? " chosen" : "")" name="quiet" value="@value" aria-pressed="@(chosen ? "true" : "false")">@name</button>
+        }
+    </form>
+</section>
 
 <section class="pile" aria-label="Darstellung">
     <h2>Darstellung</h2>
@@ -30,8 +41,11 @@
 <section class="pile" aria-label="Mehr">
     <h2>Mehr</h2>
     <ul class="tasks">
-        <li><a class="task-text" href="/notifications">Mitteilungen<small>Welche kommen und wann, Geräte anmelden</small></a></li>
-        <li><a class="task-text" href="/coach#notes">Was der Coach weiß<small>Alles sichtbar, jeder Punkt lässt sich streichen</small></a></li>
+        @if (!Life.Web.Pages.Navigation.IsQuiet(HttpContext))
+        {
+            <li><a class="task-text" href="/notifications">Mitteilungen<small>Welche kommen und wann, Geräte anmelden</small></a></li>
+            <li><a class="task-text" href="/coach#notes">Was der Coach weiß<small>Alles sichtbar, jeder Punkt lässt sich streichen</small></a></li>
+        }
         <li><a class="task-text" href="/calendar">Kalender<small>Welche Kalender Life liest</small></a></li>
     </ul>
 </section>

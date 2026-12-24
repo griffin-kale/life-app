@@ -6,7 +6,7 @@
     ViewData["Tab"] = "life";
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 
 @if (Model.Current is not { } challenge)
 {

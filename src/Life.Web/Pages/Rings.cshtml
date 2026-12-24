@@ -7,7 +7,7 @@
     ViewData["Title"] = "Kompass";
     ViewData["Tab"] = "life";
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Kompass</h1>
 <p class="quiet meta">Level @Model.Total.Number · @Model.Total.Points Punkte · noch @Model.Total.ToNext bis zum nächsten. Ein voller Ring bringt 100 Punkte pro Woche.</p>
 

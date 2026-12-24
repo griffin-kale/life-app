@@ -38,6 +38,22 @@ public static class Navigation
         ]),
     ];
 
+    /// <summary>The short sidebar of "Ruhig". "Ziel" is Leben with only the lifeline, the projects and the vault.</summary>
+    public static readonly IReadOnlyList<Group> QuietGroups =
+    [
+        new(null, [new("/", "Heute", "today"), new("/leben", "Lebenslinie", "lifeline", "/lifeline"), new("/projects", "Projekte", "projects", "/project"), new("/vault", "Ablage", "lock")]),
+        new(null, [new("/settings", "Einstellungen", "settings")]),
+    ];
+
+    public static bool IsQuiet(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return context.Features.Get<Life.Web.Settings.Quiet>()?.On == true;
+    }
+
+    /// <summary>What the second tab is called: "Ziel" when quiet, else "Leben".</summary>
+    public static string LifeName(HttpContext context) => IsQuiet(context) ? "Ziel" : "Leben";
+
     /// <summary>True when the path is this link's page or one of its sub pages.</summary>
     public static bool IsCurrent(Link link, string path)
     {

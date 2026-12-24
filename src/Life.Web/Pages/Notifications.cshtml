@@ -6,7 +6,7 @@
     ViewData["Title"] = "Mitteilungen";
     ViewData["Tab"] = "life";
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Mitteilungen</h1>
 
 @if (!Model.Available)

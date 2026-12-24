@@ -9,7 +9,7 @@
     var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Wochenstart</h1>
 @if (Model.State.WeekStarted)
 {

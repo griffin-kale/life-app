@@ -97,7 +97,7 @@ public sealed class WebPushSender : IPushSender, IDisposable
 }
 
 /// <summary>Subscriptions, settings and the schedule of notifications. Each kind at most once a day, claimed before it is sent.</summary>
-public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, BerlinClock clock)
+public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, Life.Web.Settings.QuietStore quiet, BerlinClock clock)
 {
     private static DateTime Date(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
 
@@ -171,7 +171,8 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
     /// <summary>One round for one person: what is due and not yet sent today goes out. A kind that reached no device stays open.</summary>
     public async Task<int> TickAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        if (!sender.Available)
+        // "Ruhig": nothing knocks. The settings stay as they are and count again once it is off.
+        if (!sender.Available || await quiet.IsOnAsync(userId, cancellationToken).ConfigureAwait(false))
         {
             return 0;
         }

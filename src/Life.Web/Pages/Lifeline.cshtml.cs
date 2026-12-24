@@ -17,13 +17,13 @@ public sealed class LifelineModel(CompassRepository compass) : PageModel
 
     public bool CanSuggest { get; private set; }
 
-    /// <summary>Only the fixed word "onboarding" is known. Anything else leads back to Leben.</summary>
+    /// <summary>Only the fixed words "onboarding" and "today" are known. Anything else leads back to Leben.</summary>
     [BindProperty(SupportsGet = true)]
     public string? From { get; set; }
 
     public bool FromOnboarding => From == "onboarding";
 
-    public string BackUrl => FromOnboarding ? "/onboarding" : "/leben";
+    public string BackUrl => FromOnboarding ? "/onboarding" : From == "today" ? "/" : "/leben";
 
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 

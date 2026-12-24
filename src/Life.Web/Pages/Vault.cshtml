@@ -5,7 +5,7 @@
     ViewData["Title"] = "Ablage";
     ViewData["Tab"] = "life";
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Ablage</h1>
 <p class="quiet meta">Nur auf diesem Gerät lesbar</p>
 <div id="vault-token" hidden>@Html.AntiForgeryToken()</div>

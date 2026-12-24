@@ -16,6 +16,15 @@ public sealed class CompassRepository(Database database, ClaudeClient claude, Be
         => LifelineRules.From(await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<(string Level, string Goal, string Work)>(new CommandDefinition(
             "select level, goal, work from lifeline where user_id = @UserId", new { UserId = userId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false));
 
+    /// <summary>For Heute: the week's goal if it was saved since Monday, and the goal in twenty years. Null when empty.</summary>
+    public async Task<(string? Week, string? Twenty)> TodayGoalsAsync(Guid userId, DateTimeOffset weekStart, CancellationToken cancellationToken = default)
+    {
+        var rows = (await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<(string Level, string Goal)>(new CommandDefinition(
+            "select level, goal from lifeline where user_id = @UserId and goal <> '' and (level = 'twenty' or (level = 'week' and changed_at >= @WeekStart))",
+            new { UserId = userId, WeekStart = weekStart.ToUniversalTime() }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false)).ToList();
+        return (rows.FirstOrDefault(r => r.Level == "week").Goal, rows.FirstOrDefault(r => r.Level == "twenty").Goal);
+    }
+
     /// <summary>Saves one level. An empty goal is allowed: that is how a level is cleared.</summary>
     public async Task<bool> SaveLevelAsync(Guid userId, string? level, string? goal, string? work, CancellationToken cancellationToken = default)
     {

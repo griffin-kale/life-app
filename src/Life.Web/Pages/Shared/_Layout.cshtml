@@ -35,6 +35,7 @@
     @{
         var frame = ViewData["Frame"] as bool? != false;
         var path = Context.Request.Path.Value ?? "/";
+        var quiet = Life.Web.Pages.Navigation.IsQuiet(Context);
     }
     @if (frame)
     {
@@ -46,8 +47,12 @@
             </form>
             <a class="side-capture" href="/capture">@Life.Web.Pages.Navigation.Icon("plus", true) Festhalten</a>
             <nav aria-label="Alle Bereiche">
-                @foreach (var group in Life.Web.Pages.Navigation.Groups)
+                @foreach (var group in quiet ? Life.Web.Pages.Navigation.QuietGroups : Life.Web.Pages.Navigation.Groups)
                 {
+                    @if (quiet && group == Life.Web.Pages.Navigation.QuietGroups[^1])
+                    {
+                        <span class="gap"></span>
+                    }
                     @if (group.Name is not null)
                     {
                         <p>@group.Name</p>
@@ -74,8 +79,11 @@
         <nav class="bar" aria-label="Hauptnavigation">
             <div class="capsule">
                 <a href="/" aria-current="@(ViewData["Tab"] is null ? "page" : null)">Heute</a>
-                <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
-                <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life" ? "page" : null)">Leben</a>
+                @if (!quiet)
+                {
+                    <a href="/plan" aria-current="@(ViewData["Tab"] as string == "plan" ? "page" : null)">Plan</a>
+                }
+                <a href="/leben" aria-current="@(ViewData["Tab"] as string == "life" || (quiet && path.StartsWith("/project", StringComparison.Ordinal)) ? "page" : null)">@Life.Web.Pages.Navigation.LifeName(Context)</a>
             </div>
             <a class="round" href="/capture" aria-label="Festhalten">@Life.Web.Pages.Navigation.Icon("plus")</a>
         </nav>
