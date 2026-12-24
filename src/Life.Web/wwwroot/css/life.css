@@ -37,6 +37,17 @@
   --r-m: 17px;
   --r-l: 24px;
   --font: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --grain: url("../img/grain.png");
+  --lens-ink: #E6EAE9;
+  --lens-quiet: #8FA0A8;
+  --glass: radial-gradient(circle at 50% 62%, #10222E 0, #071219 48%, #010507 72%);
+  --glass-shadow: inset 0 0 0 2px #000, inset 0 8px 22px #000, inset 0 -2px 6px rgb(120 160 180 / 0.25);
+  --glare: radial-gradient(ellipse 58% 34% at 38% 15%, rgb(215 232 240 / 0.20), rgb(215 232 240 / 0.05) 55%, transparent 72%);
+  --glare-z: 2;
+  --iris: 0 0 0 1px rgb(160 190 205 / 0.06), inset 0 -10px 18px -10px rgb(140 190 215 / 0.22);
+  --dot: #2A3B46;
+  --dot-on: #FF7A1F;
+  --dot-glow: drop-shadow(0 0 2.5px rgb(255 122 31 / 0.8));
 }
 :root[data-theme="light"] {
   --ground: #CCD0CF;
@@ -61,8 +72,19 @@
   --sh: rgb(37 55 69 / 0.28);
   --gl: rgb(255 255 255 / 0.75);
   --glow: rgb(255 122 31 / 0.4);
-  --bezel-a: #FBFCFC;
-  --bezel-b: #8D999E;
+  --bezel-a: #FFFFFF;
+  --bezel-b: #A9B4B8;
+  --grain: url("../img/grain-light.png");
+  --lens-ink: #16242D;
+  --lens-quiet: #3D4F5B;
+  --glass: radial-gradient(circle at 50% 38%, #F4F6F6 0, #DFE3E3 55%, #C3C9CA 100%);
+  --glass-shadow: inset 0 3px 10px rgb(30 50 62 / 0.28), inset 0 -2px 4px #FFFFFF;
+  --glare: radial-gradient(ellipse 58% 34% at 38% 12%, rgb(255 255 255 / 0.85), transparent 70%);
+  --glare-z: 0;
+  --iris: none;
+  --dot: #A3ADB1;
+  --dot-on: #D9610A;
+  --dot-glow: none;
 }
 /* "Wie das Gerät", also without any choice: Razor writes an empty data-theme then. */
 @media (prefers-color-scheme: light) {
@@ -89,8 +111,19 @@
     --sh: rgb(37 55 69 / 0.28);
     --gl: rgb(255 255 255 / 0.75);
     --glow: rgb(255 122 31 / 0.4);
-    --bezel-a: #FBFCFC;
-    --bezel-b: #8D999E;
+    --bezel-a: #FFFFFF;
+    --bezel-b: #A9B4B8;
+    --grain: url("../img/grain-light.png");
+    --lens-ink: #16242D;
+    --lens-quiet: #3D4F5B;
+    --glass: radial-gradient(circle at 50% 38%, #F4F6F6 0, #DFE3E3 55%, #C3C9CA 100%);
+    --glass-shadow: inset 0 3px 10px rgb(30 50 62 / 0.28), inset 0 -2px 4px #FFFFFF;
+    --glare: radial-gradient(ellipse 58% 34% at 38% 12%, rgb(255 255 255 / 0.85), transparent 70%);
+    --glare-z: 0;
+    --iris: none;
+    --dot: #A3ADB1;
+    --dot-on: #D9610A;
+    --dot-glow: none;
   }
 }
 * { box-sizing: border-box; }
@@ -98,7 +131,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--ground) url("../img/grain.png") repeat;
+  background: var(--ground) var(--grain) repeat 0 0 / 60px;
   color: var(--text);
   font: 17px/1.4 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -251,19 +284,19 @@ h2 a { font-weight: 400; text-decoration: none; }
 .dune-b { stop-color: var(--accent); stop-opacity: 0.12; }
 
 /* ---------- The lens: dark glass in a bezel, a ring of dots for a share ---------- */
-.lens { --d: 272px; position: relative; display: block; width: var(--d); height: var(--d); max-width: 100%; margin: 6px auto 0; padding: 9px; border-radius: 50%; background: linear-gradient(150deg, var(--bezel-a), var(--bezel-b) 75%); box-shadow: 10px 16px 34px var(--sh), -8px -10px 24px var(--gl), inset 0 1px 1px var(--rim); color: #E6EAE9; text-decoration: none; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lens { --d: 272px; position: relative; display: block; width: var(--d); max-width: 100%; aspect-ratio: 1; margin: 6px auto 0; border-radius: 50%; background: linear-gradient(150deg, var(--bezel-a), var(--bezel-b) 75%); box-shadow: 10px 16px 34px var(--sh), -8px -10px 24px var(--gl), inset 0 1px 1px var(--rim); color: var(--lens-ink); text-decoration: none; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
 a.lens:active { transform: scale(0.985); }
-.glass { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 62%, #10222E 0, #071219 48%, #010507 72%); box-shadow: inset 0 0 0 2px #000, inset 0 8px 22px #000, inset 0 -2px 6px rgb(120 160 180 / 0.25); }
-.glass::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 58% 34% at 38% 15%, rgb(215 232 240 / 0.20), rgb(215 232 240 / 0.05) 55%, transparent 72%); animation: sheen 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 0.3s; }
+.glass { display: block; position: absolute; inset: 9px; overflow: hidden; border-radius: 50%; background: var(--glass); box-shadow: var(--glass-shadow); }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: var(--glare-z); border-radius: 50%; pointer-events: none; background: var(--glare); animation: sheen 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 0.3s; }
 a.lens:active .glass::before { transform: translate(8px, 5px); }
 @keyframes sheen { from { transform: translate(-22px, 8px); opacity: 0.4; } }
-.glass::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; pointer-events: none; box-shadow: inset 0 -10px 18px -10px rgb(140 190 215 / 0.22), 0 0 0 1px rgb(160 190 205 / 0.06); }
+.glass::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; pointer-events: none; box-shadow: var(--iris); }
 .glass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.glass circle { fill: #2A3B46; transition: fill 0.35s; }
-.glass circle.on { fill: #FF7A1F; filter: drop-shadow(0 0 2.5px rgb(255 122 31 / 0.8)); }
+.glass circle { fill: var(--dot); transition: fill 0.35s; }
+.glass circle.on { fill: var(--dot-on); filter: var(--dot-glow); }
 /* Lit dots come on one after the other when the page opens; no script needed. */
 a.lens circle.on { animation: dot 0.35s ease both; }
-@keyframes dot { from { fill: #2A3B46; filter: none; } }
+@keyframes dot { from { fill: var(--dot); filter: none; } }
 a.lens circle.on:nth-of-type(2) { animation-delay: 12ms; }
 a.lens circle.on:nth-of-type(3) { animation-delay: 24ms; }
 a.lens circle.on:nth-of-type(4) { animation-delay: 36ms; }
@@ -325,11 +358,12 @@ a.lens circle.on:nth-of-type(59) { animation-delay: 696ms; }
 a.lens circle.on:nth-of-type(60) { animation-delay: 708ms; }
 .read { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-variant-numeric: tabular-nums; }
 .read b { font-weight: 200; font-size: 4rem; line-height: 1; letter-spacing: -0.02em; }
-.read b i { margin-left: 2px; font-style: normal; font-size: 0.8125rem; letter-spacing: 0; color: #8FA0A8; }
+.read b i { margin-left: 2px; font-style: normal; font-size: 0.8125rem; letter-spacing: 0; color: var(--lens-quiet); }
 .read .sr { white-space: nowrap; }
-.read .k { margin-top: 8px; font-size: 0.625rem; letter-spacing: 0.2em; text-transform: uppercase; color: #8FA0A8; }
+.read .k { margin-top: 8px; font-size: 0.625rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--lens-quiet); }
 .lenses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; justify-items: center; }
-.lenses .lens { --d: 156px; padding: 6px; margin: 0; aspect-ratio: 1; height: auto; }
+.lenses .lens { --d: 156px; margin: 0; }
+.lenses .glass { inset: 6px; }
 .lenses .read b { font-size: 2rem; }
 .lenses .read .k { margin-top: 4px; }
 .after-lenses { margin-top: 24px; }
