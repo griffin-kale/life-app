@@ -199,6 +199,9 @@ try {
   await go(page, '/sleep', null);
   await post(page, 'form.capture', { hours: '7', minutes: '10' });
   expect((await text(page)).includes('7:10'), 'the night is not on Heute');
+  await go(page, '/', null);
+  await post(page, 'ul.day form', {});
+  await post(page, 'ul.day form', {});
   for (const [width, mobile] of [[390, true], [1280, false]]) {
     await page.setViewport({ width, height: 844, isMobile: mobile, hasTouch: mobile });
     for (const scheme of ['light', 'dark']) {
