@@ -85,7 +85,7 @@ async function useScheme(page, scheme) {
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
   await go(page, '/', null);
   const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(ground === (scheme === 'light' ? 'rgb(204, 208, 207)' : 'rgb(6, 20, 27)'), `${scheme}: the ground is ${ground}`);
+  expect(ground === (scheme === 'light' ? 'rgb(204, 208, 207)' : 'rgb(22, 37, 49)'), `${scheme}: the ground is ${ground}`);
 }
 
 const path = (page) => new URL(page.url()).pathname;

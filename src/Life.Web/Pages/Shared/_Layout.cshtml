@@ -11,7 +11,7 @@
     <meta name="color-scheme" content="@(theme ?? "light dark")" />
     @if (theme == "dark")
     {
-        <meta name="theme-color" content="#06141B" />
+        <meta name="theme-color" content="#162531" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     }
     else if (theme == "light")
@@ -21,13 +21,13 @@
     else
     {
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#CCD0CF" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06141B" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#162531" />
     }
     <title>@ViewData["Title"] · Life</title>
     <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="~/icons/icon-192.png" asp-append-version="true" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Life" />
 </head>
@@ -39,7 +39,7 @@
     @if (frame)
     {
         <aside class="side" aria-label="Bereiche">
-            <a class="brand" href="/"><i aria-hidden="true">L</i>Life</a>
+            <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="28" height="28" />Life</a>
             <form class="side-search" action="/log" method="get" role="search">
                 <label class="sr" for="side-q">Suchen</label>
                 <input id="side-q" name="q" type="search" placeholder="Suchen" enterkeyhint="search" />

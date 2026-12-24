@@ -23,17 +23,17 @@
 <div class="cols">
     <div>
         <h2>Diese Woche</h2>
-        <div class="areas">
+        <div class="lenses">
             @foreach (var area in CompassRules.LifeAreas.Where(a => areaLinks.ContainsKey(a.Code)))
             {
-                var link = areaLinks[area.Code];
                 var ring = Model.Ring(area.Code);
-                <partial name="_Tile" model='new Look.Tile(link.Href, link.Icon, area.Name, ring is null ? "–" : Percent(ring) + " %", null, ring ?? 0)' />
+                <partial name="_Lens" model='new Look.Lens(areaLinks[area.Code].Href, Percent(ring), area.Name, ring ?? 0, 30, ring is null ? ", noch kein Wert" : "", ring is null ? "" : "%")' />
             }
-            <partial name="_Tile" model='new Look.Tile("/calendar", "calendar", "Kalender", "", Model.CalendarConnected ? Model.NextAppointment ?? "Heute nichts mehr" : "Nicht verbunden")' />
-            <partial name="_Tile" model='new Look.Tile("/days", "plan", "Woche", "", Model.WeekStarted ? "Gestartet" : "Wochenstart offen")' />
         </div>
-
+        <ul class="list after-lenses">
+            <li><a class="row" href="/calendar"><span class="ico">@Life.Web.Pages.Navigation.Icon("calendar")</span><span class="t">Kalender<small>@(Model.CalendarConnected ? Model.NextAppointment ?? "Heute nichts mehr" : "Nicht verbunden")</small></span></a></li>
+            <li><a class="row" href="/days"><span class="ico">@Life.Web.Pages.Navigation.Icon("plan")</span><span class="t">Woche<small>@(Model.WeekStarted ? "Gestartet" : "Wochenstart offen")</small></span></a></li>
+        </ul>
         <h2>Richtung</h2>
         <ul class="list">
             <li><a class="row" href="/season"><span class="ico">@Life.Web.Pages.Navigation.Icon("season")</span><span class="t">Saison<small>@Model.SeasonLine</small></span></a></li>

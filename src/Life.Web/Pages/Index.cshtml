@@ -4,10 +4,25 @@
 @{
     ViewData["Title"] = "Heute";
 }
-<h1 class="sky @Model.Sky">@Model.TodayLine</h1>
+@{
+    var day = Model.TodayLine.Split(", ", 2);
+    var open = Model.Open.Count;
+    var all = open + Model.Done.Count;
+}
+<h1><small>@day[0]<span class="sr">, </span></small>@day[^1]</h1>
 
 <div class="@(Model.Next.Count > 0 ? "cols" : "narrow")">
 <div>
+@if (all > 0)
+{
+    var lens = new Life.Web.Pages.Look.Lens(
+        open > 0 ? "/focus?item=" + Model.Open[0].Id : "/focus",
+        open > 0 ? open.ToString(System.Globalization.CultureInfo.InvariantCulture) : "✓",
+        open > 0 ? "offen" : "fertig",
+        (double)Model.Done.Count / all, 60,
+        open > 0 ? ". Fokus auf die erste Aufgabe" : ". Zum Fokus");
+    <partial name="_Lens" model="lens" />
+}
 
 @if (Model.Open.Count == 0)
 {

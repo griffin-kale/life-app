@@ -154,6 +154,7 @@
     let left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
     if (left === 0 && phase === 'focus') {
       phase = 'break';
+      clock.dataset.phase = phase;
       ends = Date.now() + breakSeconds * 1000;
       left = breakSeconds;
       if (phaseText) phaseText.textContent = 'Pause';
@@ -163,6 +164,7 @@
       gong();
     } else if (left === 0 && phase === 'break') {
       phase = 'over';
+      clock.dataset.phase = phase;
       if (phaseText) phaseText.textContent = 'Vorbei';
       gong();
     }

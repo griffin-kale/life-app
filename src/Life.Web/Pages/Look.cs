@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Html;
 namespace Life.Web.Pages;
 
 /// <summary>
-/// The parts of the look "Tiefsee" (Peter, 24.12.2026) that need a value from the server: how high a tile is filled,
-/// which sky the hour has and the area chart. The Content-Security-Policy forbids style attributes, so a share becomes a class.
+/// The parts of the look "Linsen" (Peter, 24.12.2026) that need a value from the server: how high a tile is filled,
+/// the ring of dots of a lens and the area chart. The Content-Security-Policy forbids style attributes, so a share becomes a class.
 /// </summary>
 public static class Look
 {
@@ -25,15 +25,36 @@ public static class Look
         return "f" + step.ToString(CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Dawn until ten, day until five, dusk until nine, then night until five.</summary>
-    public static string Sky(int minuteOfDay) => minuteOfDay switch
+    /// <summary>One lens. With a link it leads somewhere; the dots light up to the share.</summary>
+    public sealed record Lens(string? Href, string Value, string Name, double Share, int Dots, string Label, string Unit = "");
+
+    /// <summary>How many dots of a ring light up. A little is never shown as nothing, and nearly full never as full.</summary>
+    public static int Lit(double share, int dots)
     {
-        < 5 * 60 => "night",
-        < 10 * 60 => "dawn",
-        < 17 * 60 => "day",
-        < 21 * 60 => "dusk",
-        _ => "night",
-    };
+        if (!double.IsFinite(share) || share <= 0)
+        {
+            return 0;
+        }
+
+        return share >= 1 ? dots : Math.Clamp((int)Math.Round(share * dots), 1, dots - 1);
+    }
+
+    /// <summary>A ring of dots from the top, clockwise, drawn on the server.</summary>
+    public static IHtmlContent Ring(double share, int dots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(dots, 2);
+        static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+        var lit = Lit(share, dots);
+        var size = dots > 60 ? "1.7" : dots > 45 ? "2.3" : "4";
+        var svg = new StringBuilder("<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\" focusable=\"false\">");
+        for (var i = 0; i < dots; i++)
+        {
+            var angle = ((i + 0.5) / dots * 2 * Math.PI) - (Math.PI / 2);
+            svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{N(100 + (80 * Math.Cos(angle)))}\" cy=\"{N(100 + (80 * Math.Sin(angle)))}\" r=\"{size}\"{(i < lit ? " class=\"on\"" : "")}/>");
+        }
+
+        return new HtmlString(svg.Append("</svg>").ToString());
+    }
 
     /// <summary>An area chart from shares between 0 and 1, drawn on the server. The curve never leaves the range of its values.</summary>
     public static IHtmlContent Area(IReadOnlyList<double> shares, string label)
