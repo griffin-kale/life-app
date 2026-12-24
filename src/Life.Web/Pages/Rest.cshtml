@@ -4,10 +4,11 @@
 @inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Ruhe";
-    ViewData["Tab"] = "life";
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
+    ViewData["Tab"] = quiet ? null : "life";
 }
 <div id="rest-list">
-    <p class="back"><a href="/body">Körper</a></p>
+    <p class="back"><a href="@(quiet ? "/" : "/body")">@(quiet ? "Heute" : "Körper")</a></p>
     <h1>Ruhe</h1>
     <p class="quiet meta">Diese Woche @Model.Week.Minutes Min. an @Model.Week.Days @(Model.Week.Days == 1 ? "Tag" : "Tagen")</p>
     @if (Model.Message is not null)
@@ -17,7 +18,7 @@
     @if (Model.Done is not null)
     {
         <p role="status">Fertig. Die Minuten sind festgehalten.</p>
-        @if (Model.Done == "winddown")
+        @if (Model.Done == "winddown" && !quiet)
         {
             <p><a class="primary" href="/evening">Jetzt die Abendfragen</a></p>
         }

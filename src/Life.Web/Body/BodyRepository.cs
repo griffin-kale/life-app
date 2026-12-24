@@ -82,10 +82,10 @@ public sealed class BodyRepository(Database database, ClaudeClient claude, IFood
             return (IReadOnlyList<string>?)hints;
         }, cancellationToken);
 
-    /// <summary>Zone 2, intervals or mobility, with minutes. False for an unknown kind.</summary>
+    /// <summary>Zone 2, intervals, mobility or a walk (kept as "other"), with minutes. False for an unknown kind.</summary>
     public async Task<bool> LogCardioAsync(Guid userId, string? kind, int minutes, CancellationToken cancellationToken = default)
     {
-        if (kind is not ("zone2" or "intervals" or "mobility"))
+        if (kind is not ("zone2" or "intervals" or "mobility" or "walk"))
         {
             return false;
         }
@@ -93,7 +93,7 @@ public sealed class BodyRepository(Database database, ClaudeClient claude, IFood
         var clean = Math.Clamp(minutes, 5, 240);
         await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
             "insert into workouts (user_id, source, external_id, day, kind, minutes, zone2_minutes) values (@UserId, 'life', @ExternalId, @Day, @Kind, @Minutes, @Zone2)",
-            new { UserId = userId, ExternalId = Guid.NewGuid().ToString("N"), Day = Date(clock.Today), Kind = kind, Minutes = clean, Zone2 = kind == "zone2" ? clean : (int?)null }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
+            new { UserId = userId, ExternalId = Guid.NewGuid().ToString("N"), Day = Date(clock.Today), Kind = kind == "walk" ? "other" : kind, Minutes = clean, Zone2 = kind == "zone2" ? clean : (int?)null }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
         return true;
     }
 

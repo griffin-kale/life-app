@@ -1,0 +1,31 @@
+@page "/move"
+@model MoveModel
+@{
+    ViewData["Title"] = "Bewegen";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>Bewegen</h1>
+<form method="post" class="capture">
+    <fieldset class="scale">
+        <legend>Was?</legend>
+        @foreach (var (code, name) in MoveModel.Kinds)
+        {
+            <label><input type="radio" name="kind" value="@code" checked="@(code == Model.Chosen)" /><span>@name</span></label>
+        }
+    </fieldset>
+    <label for="minutes">Minuten</label>
+    <input id="minutes" name="minutes" type="number" inputmode="numeric" min="5" max="240" value="@Model.Minutes" required />
+    <div class="actions"><span></span><button class="primary">Erledigt</button></div>
+</form>
+<p class="links after-lenses"><a href="/training">Krafteinheit öffnen</a></p>
+<details class="done">
+    <summary>So gehen Intervalle 4×4</summary>
+    <ul>
+        <li>10 Minuten locker warm werden</li>
+        <li>4 × 4 Minuten so schnell, dass du kaum noch reden kannst</li>
+        <li>Dazwischen je 3 Minuten locker</li>
+        <li>5 Minuten auslaufen</li>
+    </ul>
+    <p class="quiet">Nicht krank und nicht mit Schmerzen in der Brust. Warst du lange nicht aktiv oder hast du etwas am Herzen, klär es vorher ärztlich ab.</p>
+</details>

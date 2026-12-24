@@ -193,11 +193,17 @@ try {
   await post(page, 'form.capture', { goal: 'Ein erfundenes Wochenziel für den ruhigen Tag' });
   expect((await text(page)).includes('Ein erfundenes Wochenziel'), 'quiet Today misses the goal of the week');
   expect(!(await page.$('a[href="/plan"]')), 'quiet Today still links to Plan');
+  await go(page, '/move', null);
+  await post(page, 'form.capture', { kind: 'walk', minutes: '30' });
+  expect((await text(page)).toLowerCase().includes('bewegt'), 'the walk is not ticked on Heute');
+  await go(page, '/sleep', null);
+  await post(page, 'form.capture', { hours: '7', minutes: '10' });
+  expect((await text(page)).includes('7:10'), 'the night is not on Heute');
   for (const [width, mobile] of [[390, true], [1280, false]]) {
     await page.setViewport({ width, height: 844, isMobile: mobile, hasTouch: mobile });
     for (const scheme of ['light', 'dark']) {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-      for (const [p, name] of [['/', 'today'], ['/leben', 'ziel'], ['/settings', 'settings']]) await go(page, p, `quiet-${width}-${scheme}-${name}`);
+      for (const [p, name] of [['/', 'today'], ['/leben', 'ziel'], ['/settings', 'settings'], ['/move', 'move'], ['/sleep', 'sleep'], ['/rest', 'rest'], ['/training', 'training']]) await go(page, p, `quiet-${width}-${scheme}-${name}`);
     }
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });

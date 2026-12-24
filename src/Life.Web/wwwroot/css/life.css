@@ -371,9 +371,21 @@ a.lens circle.on:nth-of-type(60) { animation-delay: 708ms; }
 .lenses .glass { inset: 6px; }
 .lenses .read b { font-size: 2rem; }
 .lenses .read .k { margin-top: 4px; }
+/* Heute: what counts now is large, the other two stand below it. Wide screens show all three in one row. */
+.lenses.day { max-width: 27rem; gap: 14px; margin: 0 auto; }
+.lenses.day .lens { --d: 142px; }
+.lenses.day .large { --d: 196px; grid-column: 1 / -1; }
+.lenses.day .large .read b { font-size: 2.75rem; }
+.lenses.day .read .k { letter-spacing: 0.14em; }
 .after-lenses { margin-top: 24px; }
 @media (min-width: 768px) { .lenses { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .cols .lenses { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols .lenses .lens { --d: 188px; } }
+@media (min-width: 768px) {
+  .lenses.day { grid-template-columns: repeat(3, auto); justify-content: center; align-items: center; gap: 28px; max-width: none; }
+  .lenses.day .lens { --d: 156px; width: var(--d); }
+  .lenses.day .large { grid-column: auto; }
+  .lenses.day .large .read b { font-size: 2rem; }
+}
+@media (min-width: 1100px) { .cols .lenses:not(.day) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols .lenses:not(.day) .lens { --d: 188px; } }
 
 /* Shortcuts on Plan: what is due first and in the strongest contrast. */
 .shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }

@@ -23,7 +23,7 @@ public sealed class QuietTests(AppFixture app)
         await store.SetAsync(userId, true);
         var today = await Get(client, "/");
         var goal = await Get(client, "/leben");
-        foreach (var hidden in new[] { "/plan", "/body", "/rest", "/money", "/people", "/calendar", "/rings", "/season", "/challenge", "/coach", "/bearings", "/log?", "/notifications" })
+        foreach (var hidden in new[] { "/plan", "/body", "/money", "/people", "/calendar", "/rings", "/season", "/challenge", "/coach", "/bearings", "/log?", "/notifications" })
         {
             Assert.DoesNotContain("href=\"" + hidden, today, StringComparison.Ordinal);
             Assert.DoesNotContain("href=\"" + hidden, goal, StringComparison.Ordinal);

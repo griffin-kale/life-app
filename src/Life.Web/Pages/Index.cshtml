@@ -24,6 +24,22 @@
             <span>In 20 Jahren: @Model.TwentyGoal</span>
         }
     </a>
+    if (Model.Daily is { } daily)
+    {
+        string Count(IReadOnlyList<bool> marks) => $", {marks.Count(m => m)} von 7 Tagen diese Woche";
+        var move = new Life.Web.Pages.Look.Lens(daily.Move.Code == "strength" && !daily.Moved ? "/training" : "/move", daily.Moved ? "✓" : daily.Move.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            daily.Moved ? "Bewegt" : daily.Move.Name, 0, 7, Count(daily.MoveDays), daily.Moved ? "" : " Min", daily.MoveDays, !Model.Evening);
+        var rest = new Life.Web.Pages.Look.Lens("/rest", daily.Rested ? "✓" : Life.Web.Body.DailyRules.RestMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "Ruhe", 0, 7, Count(daily.RestDays), daily.Rested ? "" : " Min", daily.RestDays, Model.Evening);
+        var sleep = new Life.Web.Pages.Look.Lens("/sleep", daily.SleepMinutes is { } night ? Life.Web.Body.DailyRules.Clock(night) : "–",
+            "Schlaf", 0, 7, (daily.SleepMinutes is null ? ", noch kein Wert" : " Stunden") + Count(daily.SleepDays), "", daily.SleepDays);
+        <div class="lenses day">
+            <partial name="_Lens" model="@(Model.Evening ? rest : move)" />
+            <partial name="_Lens" model="@(Model.Evening ? move : rest)" />
+            <partial name="_Lens" model="sleep" />
+        </div>
+        <h2>Aufgaben</h2>
+    }
 }
 else if (all > 0)
 {

@@ -1,0 +1,47 @@
+@page "/sleep"
+@model SleepModel
+@using Life.Web.Body
+@{
+    ViewData["Title"] = "Schlaf";
+    ViewData["Frame"] = false;
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>Schlaf</h1>
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@if (Model.Whoop.SyncError is not null)
+{
+    <p class="error" role="alert">@Model.Whoop.SyncError</p>
+}
+@{ var nights = Model.Whoop.Days.Where(d => d.SleepMinutes is not null).ToList(); }
+@if (nights.Count > 0)
+{
+    <ul class="tasks">
+        @foreach (var night in nights)
+        {
+            <li><span class="task-text"><small>@night.Day.ToString("dddd, d. MMMM", german)</small>@DailyRules.Clock(night.SleepMinutes!.Value) Stunden</span></li>
+        }
+    </ul>
+}
+@if (!Model.Whoop.Linked)
+{
+    @if (Model.Whoop.Available)
+    {
+        <div class="actions"><span></span><a class="primary" href="/whoop/start">WHOOP verbinden</a></div>
+    }
+    <form method="post" class="capture">
+        <h2>Letzte Nacht</h2>
+        <label for="hours">Stunden</label>
+        <input id="hours" name="hours" type="number" inputmode="numeric" min="1" max="16" value="7" required />
+        <label for="minutes">Minuten</label>
+        <input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="59" value="0" required />
+        <div class="actions"><span></span><button>Festhalten</button></div>
+    </form>
+}
+else if (nights.Count == 0)
+{
+    <p class="quiet">Noch keine Nacht von WHOOP.</p>
+}
