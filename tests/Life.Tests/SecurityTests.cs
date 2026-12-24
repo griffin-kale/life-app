@@ -84,31 +84,29 @@ public sealed class SecurityTests(AppFixture app)
     }
 
     [Fact]
-    public async Task A_session_ends_after_two_hours_idle_and_after_twelve_hours_in_total()
+    public async Task A_session_ends_seven_days_after_signing_in_even_when_used_every_day()
     {
         var sessions = app.Factory.Services.GetRequiredService<SessionStore>();
         var start = app.Clock.Now;
         try
         {
             var (userId, _) = await app.SignedInAsync();
-            var idle = await sessions.StartAsync(userId);
-            app.Clock.Now = start.AddMinutes(119);
-            Assert.Equal(userId, await sessions.ValidateAsync(idle));
-            app.Clock.Now = start.AddMinutes(119 + 121);
-            Assert.Null(await sessions.ValidateAsync(idle));
+            var untouched = await sessions.StartAsync(userId);
+            app.Clock.Now = start.AddDays(7).AddMinutes(-1);
+            Assert.Equal(userId, await sessions.ValidateAsync(untouched));
 
             app.Clock.Now = start;
-            var total = await sessions.StartAsync(userId);
-            for (var hour = 1; hour <= 11; hour++)
+            var used = await sessions.StartAsync(userId);
+            for (var day = 1; day <= 6; day++)
             {
-                app.Clock.Now = start.AddHours(hour);
-                Assert.Equal(userId, await sessions.ValidateAsync(total));
+                app.Clock.Now = start.AddDays(day);
+                Assert.Equal(userId, await sessions.ValidateAsync(used));
             }
 
-            app.Clock.Now = start.AddHours(12).AddMinutes(1);
-            Assert.Null(await sessions.ValidateAsync(total));
+            app.Clock.Now = start.AddDays(7).AddMinutes(1);
+            Assert.Null(await sessions.ValidateAsync(used));
             app.Clock.Now = start;
-            Assert.Null(await sessions.ValidateAsync(total));
+            Assert.Null(await sessions.ValidateAsync(used));
         }
         finally
         {

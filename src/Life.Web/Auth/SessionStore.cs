@@ -7,13 +7,13 @@ namespace Life.Web.Auth;
 
 /// <summary>
 /// Sessions: 32 random bytes in the cookie, only their SHA-256 in the database.
-/// Two hours idle, twelve hours in total.
+/// Seven days after signing in, however often it is used (Peter, 24.12.2026; the EB standard says two and twelve hours).
 /// </summary>
 public sealed class SessionStore(Database database, TimeProvider clock)
 {
     public const string CookieName = "__Host-life-session";
-    public static readonly TimeSpan IdleLimit = TimeSpan.FromHours(2);
-    public static readonly TimeSpan TotalLimit = TimeSpan.FromHours(12);
+    public static readonly TimeSpan IdleLimit = TimeSpan.FromDays(7);
+    public static readonly TimeSpan TotalLimit = TimeSpan.FromDays(7);
 
     public async Task<string> StartAsync(Guid userId, CancellationToken cancellationToken = default)
     {
