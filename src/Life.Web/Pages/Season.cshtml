@@ -5,7 +5,7 @@
     ViewData["Title"] = "Saison";
     ViewData["Tab"] = "life";
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 
 @if (Model.Season is not { } season)
 {

@@ -4,7 +4,7 @@
     ViewData["Title"] = Model.Entry.Level.Name;
     ViewData["Frame"] = false;
 }
-<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : "Leben")</a></p>
+<p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : Model.From == "today" ? "Heute" : Life.Web.Pages.Navigation.LifeName(HttpContext))</a></p>
 <p class="quiet meta step">@Model.Entry.Level.Name</p>
 <h1>@Model.Entry.Level.Question</h1>
 

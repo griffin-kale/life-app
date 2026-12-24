@@ -1,3 +1,5 @@
+using Life.Web.Settings;
+
 namespace Life.Web.Auth;
 
 public sealed record CurrentUser(Guid Id);
@@ -10,7 +12,7 @@ public sealed class SessionMiddleware(RequestDelegate next)
 {
     private static readonly string[] Open = ["/login", "/login/options", "/login/finish", "/login/code", "/setup", "/setup/options", "/setup/finish", "/health", "/error", "/whoop/callback"];
 
-    public async Task InvokeAsync(HttpContext context, SessionStore sessions)
+    public async Task InvokeAsync(HttpContext context, SessionStore sessions, QuietStore quiet)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(sessions);
@@ -31,6 +33,7 @@ public sealed class SessionMiddleware(RequestDelegate next)
         }
 
         context.Features.Set(new CurrentUser(userId.Value));
+        context.Features.Set(new Quiet(await quiet.IsOnAsync(userId.Value, context.RequestAborted).ConfigureAwait(false)));
         await next(context).ConfigureAwait(false);
     }
 }

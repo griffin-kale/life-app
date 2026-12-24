@@ -7,7 +7,7 @@
     var overview = Model.Overview;
     string Hours(int minutes) => (minutes / 60.0).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " Std.";
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Menschen</h1>
 <p class="quiet meta">Diese Woche @Hours(overview.WeekMinutes) mit Menschen, davon Familie @Hours(overview.FamilyMinutes)</p>
 @if (Model.Message is not null)

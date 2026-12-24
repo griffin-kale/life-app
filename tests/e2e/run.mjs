@@ -186,6 +186,25 @@ try {
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
 
+  // ----- "Ruhig": only the core stays ------------------------------------------------------------
+  await go(page, '/settings', null);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="on"]')]);
+  await go(page, '/lifeline/week?from=today', null);
+  await post(page, 'form.capture', { goal: 'Ein erfundenes Wochenziel für den ruhigen Tag' });
+  expect((await text(page)).includes('Ein erfundenes Wochenziel'), 'quiet Today misses the goal of the week');
+  expect(!(await page.$('a[href="/plan"]')), 'quiet Today still links to Plan');
+  for (const [width, mobile] of [[390, true], [1280, false]]) {
+    await page.setViewport({ width, height: 844, isMobile: mobile, hasTouch: mobile });
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+      for (const [p, name] of [['/', 'today'], ['/leben', 'ziel'], ['/settings', 'settings']]) await go(page, p, `quiet-${width}-${scheme}-${name}`);
+    }
+  }
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await go(page, '/settings', null);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="off"]')]);
+
   // ----- sign out and back in with the passkey --------------------------------------------------
   await go(page, '/settings', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.$eval('form[action="/logout"]', (form) => form.requestSubmit())]);

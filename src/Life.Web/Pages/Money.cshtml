@@ -7,7 +7,7 @@
     var overview = Model.Overview;
     var pots = overview.Week.Select(w => (w.Pot.Id, w.Pot.Name)).Concat(overview.Children.Select(c => (c.Pot.Id, c.Pot.Name))).ToList();
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Geld</h1>
 <p class="links"><a href="/money/pots">Töpfe</a><a href="/money/plan">Stufenplan · @overview.Current.Number von 7</a></p>
 @if (Model.Message is not null)

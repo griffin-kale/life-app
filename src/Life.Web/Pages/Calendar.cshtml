@@ -7,7 +7,7 @@
     var status = Model.Status;
     var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
 }
-<p class="back"><a href="/leben">Leben</a></p>
+<p class="back"><a href="/leben">@Life.Web.Pages.Navigation.LifeName(HttpContext)</a></p>
 <h1>Kalender</h1>
 @if (Model.Message is not null)
 {

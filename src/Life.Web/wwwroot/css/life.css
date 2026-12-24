@@ -204,6 +204,7 @@ h2 a { font-weight: 400; text-decoration: none; }
 .side-capture { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 8px 0 6px; border-radius: var(--r-m); background: var(--accent); color: var(--on-accent); font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
 .side nav p { margin: 18px 10px 4px; font-size: 0.8125rem; color: var(--quiet); }
 .side nav a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--text); font-size: 0.9375rem; text-decoration: none; }
+.side nav .gap { display: block; height: 1.5rem; }
 .side nav a svg.i { width: 20px; height: 20px; color: var(--quiet); }
 .side nav a:hover { background: var(--press); }
 .side nav a[aria-current="page"] { background: var(--ground); font-weight: 600; }
@@ -216,6 +217,10 @@ h2 a { font-weight: 400; text-decoration: none; }
   .cols > * > h2:first-child { margin-top: 0; }
 }
 .narrow { max-width: 44rem; }
+.week-goal { display: block; margin: 0 0 1.25rem; padding: 0 4px 1.1rem; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.week-goal small { display: block; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiet); }
+.week-goal b { display: block; margin: 6px 0; font-size: 1.4rem; font-weight: 500; line-height: 1.25; }
+.week-goal span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 0.875rem; color: var(--quiet); }
 
 /* ---------- Lists in a card ---------- */
 .tasks, .links, .list { list-style: none; margin: 0; padding: 0 0 0 16px; background: var(--face); border-radius: var(--r-l); box-shadow: var(--raise); }

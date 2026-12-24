@@ -10,7 +10,7 @@ namespace Life.Web.Pages;
 /// Settings: appearance, sign-in and devices, names Claude never sees, links to notifications and the coach's notes, export.
 /// Everything is a plain form except adding a passkey, which the browser's passkey API needs.
 /// </summary>
-public sealed class SettingsModel(SettingsRepository settings, FeedbackRepository feedback) : PageModel
+public sealed class SettingsModel(SettingsRepository settings, FeedbackRepository feedback, QuietStore quiet) : PageModel
 {
     public const string ThemeCookie = "__Host-life-theme";
 
@@ -63,6 +63,16 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
         else
         {
             Response.Cookies.Delete(ThemeCookie, new CookieOptions { Secure = true, Path = "/" });
+        }
+
+        return Redirect("/settings");
+    }
+
+    public async Task<IActionResult> OnPostQuietAsync([FromForm(Name = "quiet")] string? value, CancellationToken cancellationToken)
+    {
+        if (value is "on" or "off")
+        {
+            await quiet.SetAsync(UserId, value == "on", cancellationToken).ConfigureAwait(false);
         }
 
         return Redirect("/settings");
