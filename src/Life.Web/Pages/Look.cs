@@ -26,7 +26,7 @@ public static class Look
     }
 
     /// <summary>One lens. With a link it leads somewhere; the dots light up to the share.</summary>
-    public sealed record Lens(string? Href, string Value, string Name, double Share, int Dots, string Label, string Unit = "", IReadOnlyList<bool>? Days = null, bool Large = false);
+    public sealed record Lens(string? Href, string Value, string Name, double Share, int Dots, string Label, string Unit = "");
 
     /// <summary>How many dots of a ring light up. A little is never shown as nothing, and nearly full never as full.</summary>
     public static int Lit(double share, int dots)
@@ -51,21 +51,6 @@ public static class Look
         {
             var angle = ((i + 0.5) / dots * 2 * Math.PI) - (Math.PI / 2);
             svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{N(100 + (80 * Math.Cos(angle)))}\" cy=\"{N(100 + (80 * Math.Sin(angle)))}\" r=\"{size}\"{(i < lit ? " class=\"on\"" : "")}/>");
-        }
-
-        return new HtmlString(svg.Append("</svg>").ToString());
-    }
-
-    /// <summary>One dot per day from Monday at the top, clockwise. Lit is a day that counted, so gaps stay visible.</summary>
-    public static IHtmlContent DayRing(IReadOnlyList<bool> days)
-    {
-        ArgumentNullException.ThrowIfNull(days);
-        static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-        var svg = new StringBuilder("<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\" focusable=\"false\">");
-        for (var i = 0; i < days.Count; i++)
-        {
-            var angle = ((double)i / days.Count * 2 * Math.PI) - (Math.PI / 2);
-            svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{N(100 + (80 * Math.Cos(angle)))}\" cy=\"{N(100 + (80 * Math.Sin(angle)))}\" r=\"5\"{(days[i] ? " class=\"on\"" : "")}/>");
         }
 
         return new HtmlString(svg.Append("</svg>").ToString());

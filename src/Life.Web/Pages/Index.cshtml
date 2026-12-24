@@ -26,19 +26,44 @@
     </a>
     if (Model.Daily is { } daily)
     {
-        string Count(IReadOnlyList<bool> marks) => $", {marks.Count(m => m)} von 7 Tagen diese Woche";
-        var move = new Life.Web.Pages.Look.Lens(daily.Move.Code == "strength" && !daily.Moved ? "/training" : "/move", daily.Moved ? "✓" : daily.Move.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            daily.Moved ? "Bewegt" : daily.Move.Name, 0, 7, Count(daily.MoveDays), daily.Moved ? "" : " Min", daily.MoveDays, !Model.Evening);
-        var rest = new Life.Web.Pages.Look.Lens("/rest", daily.Rested ? "✓" : Life.Web.Body.DailyRules.RestMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            "Ruhe", 0, 7, Count(daily.RestDays), daily.Rested ? "" : " Min", daily.RestDays, Model.Evening);
-        var sleep = new Life.Web.Pages.Look.Lens("/sleep", daily.SleepMinutes is { } night ? Life.Web.Body.DailyRules.Clock(night) : "–",
-            "Schlaf", 0, 7, (daily.SleepMinutes is null ? ", noch kein Wert" : " Stunden") + Count(daily.SleepDays), "", daily.SleepDays);
-        <div class="lenses day">
-            <partial name="_Lens" model="@(Model.Evening ? rest : move)" />
-            <partial name="_Lens" model="@(Model.Evening ? move : rest)" />
-            <partial name="_Lens" model="sleep" />
-        </div>
-        <h2>Aufgaben</h2>
+        var strength = daily.Move.Code == "strength";
+        <ul class="tasks day" aria-label="Jeden Tag">
+            <li>
+                @if (daily.Moved)
+                {
+                    <form method="post" asp-page-handler="UndoMove"><button class="check checked" aria-label="Bewegung zurücknehmen"><span></span></button></form>
+                }
+                else if (strength)
+                {
+                    @* Strength needs its sets, so the circle opens the session. *@
+                    <a class="check" href="/training" aria-label="Krafteinheit eintragen"><span></span></a>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Move"><button class="check" aria-label="@(daily.Move.Name) abhaken"><span></span></button></form>
+                }
+                <a class="task-text" href="@(strength && !daily.Moved ? "/training" : "/move")">@(daily.Moved ? "Bewegt" : daily.Move.Name)<small>@(daily.Move.Minutes) Min</small></a>
+            </li>
+            <li>
+                @if (daily.Rested)
+                {
+                    <form method="post" asp-page-handler="UndoRest"><button class="check checked" aria-label="Ruhe zurücknehmen"><span></span></button></form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Rest"><button class="check" aria-label="Ruhe abhaken"><span></span></button></form>
+                }
+                <a class="task-text" href="/rest">Ruhe<small>@Life.Web.Body.DailyRules.RestMinutes Min, abends</small></a>
+                @if (!daily.Rested)
+                {
+                    <a class="start" href="/rest">Start</a>
+                }
+            </li>
+            <li>
+                <a class="check@(daily.Slept ? " checked" : "")" href="/sleep" aria-label="@(daily.Slept ? "Schlaf, Ziel erreicht" : "Schlaf eintragen")"><span></span></a>
+                <a class="task-text" href="/sleep">Schlaf<small>@(daily.SleepMinutes is { } night ? Life.Web.Body.DailyRules.Clock(night) + " Stunden" : "noch kein Wert")</small></a>
+            </li>
+        </ul>
     }
 }
 else if (all > 0)

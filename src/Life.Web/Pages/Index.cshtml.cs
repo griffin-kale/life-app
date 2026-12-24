@@ -32,9 +32,6 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>Movement, rest and sleep, only while "Ruhig" is on.</summary>
     public Life.Web.Body.DailyView? Daily { get; private set; }
 
-    /// <summary>In the evening rest is the large lens, before that movement.</summary>
-    public bool Evening { get; private set; }
-
     /// <summary>The goal of this week, only while "Ruhig" is on. Null when none was set since Monday.</summary>
     public string? WeekGoal { get; private set; }
 
@@ -53,7 +50,6 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         {
             (WeekGoal, TwentyGoal) = await compass.TodayGoalsAsync(userId, clock.WeekStart, cancellationToken).ConfigureAwait(false);
             Daily = await days.TodayAsync(userId, cancellationToken).ConfigureAwait(false);
-            Evening = clock.MinuteOfDay >= Life.Web.Body.DailyRules.EveningAt;
         }
 
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;
@@ -68,6 +64,36 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     }
 
     /// <summary>The order of Today after dragging. A list that does not match Today exactly changes nothing.</summary>
+    public async Task<IActionResult> OnPostMoveAsync([Microsoft.AspNetCore.Mvc.FromServices] Life.Web.Body.BodyRepository body, CancellationToken cancellationToken)
+    {
+        var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+        var plan = (await days.TodayAsync(userId, cancellationToken).ConfigureAwait(false)).Move;
+        if (plan != Life.Web.Body.DailyRules.Strength)
+        {
+            await body.LogCardioAsync(userId, plan.Code, plan.Minutes, cancellationToken).ConfigureAwait(false);
+        }
+
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostRestAsync([Microsoft.AspNetCore.Mvc.FromServices] Life.Web.Rest.RestRepository rest, CancellationToken cancellationToken)
+    {
+        await rest.LogAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, "silence", Life.Web.Body.DailyRules.RestMinutes * 60, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostUndoMoveAsync(CancellationToken cancellationToken)
+    {
+        await days.UndoMoveAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostUndoRestAsync(CancellationToken cancellationToken)
+    {
+        await days.UndoRestAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
     public async Task<IActionResult> OnPostOrderAsync([Microsoft.AspNetCore.Mvc.FromForm] List<Guid> order, CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
