@@ -14,10 +14,10 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
 {
     public const string ThemeCookie = "__Host-life-theme";
 
-    public static readonly IReadOnlyList<(string Code, string Name)> Themes = [("dark", "Dunkel"), ("light", "Hell"), ("system", "Wie das Gerät")];
+    public static readonly IReadOnlyList<(string Code, string Name)> Themes = [("system", "Wie das Gerät"), ("light", "Hell"), ("dark", "Dunkel")];
 
-    /// <summary>The theme a cookie stands for. Without a valid cookie Life is dark.</summary>
-    public static string ThemeOf(string? cookie) => cookie is "light" or "system" ? cookie : "dark";
+    /// <summary>The theme a cookie stands for. Without a valid cookie Life follows the device.</summary>
+    public static string ThemeOf(string? cookie) => cookie is "light" or "dark" ? cookie : "system";
 
     public IReadOnlyList<PasskeyRow> Passkeys { get; private set; } = [];
 
@@ -27,7 +27,7 @@ public sealed class SettingsModel(SettingsRepository settings, FeedbackRepositor
 
     public IReadOnlyList<FeedbackEntry> Feedback { get; private set; } = [];
 
-    public string Theme { get; private set; } = "dark";
+    public string Theme { get; private set; } = "system";
 
     public string? Message { get; private set; }
 

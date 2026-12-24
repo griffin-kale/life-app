@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Html;
 namespace Life.Web.Pages;
 
 /// <summary>
-/// The parts of the look "Nachtblau und Sand" (Peter, 24.12.2026) that need a value from the server: how high a tile is filled,
+/// The parts of the look "Tiefsee" (Peter, 24.12.2026) that need a value from the server: how high a tile is filled,
 /// which sky the hour has and the area chart. The Content-Security-Policy forbids style attributes, so a share becomes a class.
 /// </summary>
 public static class Look

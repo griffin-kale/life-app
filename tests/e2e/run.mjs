@@ -80,13 +80,12 @@ async function post(page, formSelector, values = {}) {
   expect(response && response.status() < 400, `form ${formSelector} on ${page.url()} answered ${response?.status()}`);
 }
 
-// Dark is the look without any choice; light is reached the way a person gets it: "Wie das Gerät" on a device in light mode.
+// Without a choice Life follows the device.
 async function useScheme(page, scheme) {
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-  await go(page, '/settings', null);
-  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.$eval(`button[name="theme"][value="${scheme === 'light' ? 'system' : 'dark'}"]`, (button) => button.click())]);
+  await go(page, '/', null);
   const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(ground === (scheme === 'light' ? 'rgb(228, 232, 234)' : 'rgb(35, 39, 58)'), `${scheme}: the ground is ${ground}`);
+  expect(ground === (scheme === 'light' ? 'rgb(204, 208, 207)' : 'rgb(6, 20, 27)'), `${scheme}: the ground is ${ground}`);
 }
 
 const path = (page) => new URL(page.url()).pathname;

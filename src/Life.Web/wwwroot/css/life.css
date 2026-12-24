@@ -1,77 +1,90 @@
-/* Life, "Nachtblau und Sand" (Peter, 24.12.2026): deep blue ground, slate tiles, sand for what is reached or to be done now,
-   sage for what is chosen. Values fill their tile. Dark is the look; light is a choice per device.
+/* Life, "Tiefsee" (Peter, 24.12.2026): his six tones #06141B #11212D #253745 #4A5C6A #9BA8AB #CCD0CF and tints of them.
+   No second hue: what is reached or due now carries the strongest contrast, what is chosen the middle tone. Red only for errors.
+   Values fill their tile. Dark and light follow the device unless the person chose one in the settings.
    iPhone: bar at the bottom, search at the top. From 768 px: a sidebar with every area. Colours only through these tokens. */
 :root {
-  --ground: #23273A;
-  --surface: #343B4F;
-  --surface-2: #455061;
-  --track: #4A5669;
-  --text: #ECE8E3;
-  --quiet: #B3BFC6;
-  --faint: #8D9CA0;
-  --line: rgb(179 191 198 / 0.14);
-  --press: rgb(179 191 198 / 0.10);
-  --accent: #C9A380;
-  --accent-text: #DDB892;
-  --on-accent: #202231;
+  --ground: #06141B;
+  --surface: #11212D;
+  --surface-2: #253745;
+  --track: #2F4351;
+  --text: #CCD0CF;
+  --quiet: #9BA8AB;
+  --faint: #7A898F;
+  --line: rgb(155 168 171 / 0.15);
+  --press: rgb(155 168 171 / 0.10);
+  --accent: #CCD0CF;
+  --accent-text: #E6E9E8;
+  --on-accent: #06141B;
   --alert: #FF9AA6;
-  --pick: #A9B8BC;
-  --on-pick: #202231;
-  --cap: #343B4F;
-  --cap-on: #ECE8E3;
-  --cap-text: #B3BFC6;
-  --dune-end: #56617A;
-  --shadow: 0 14px 30px -14px rgb(10 12 22 / 0.75);
+  --pick: #9BA8AB;
+  --on-pick: #06141B;
+  --cap: #253745;
+  --cap-on: #F1F3F2;
+  --cap-text: #B4BEC0;
+  --fill-a: #CCD0CF;
+  --fill-b: #4A5C6A;
+  --sky-ink: #F1F3F2;
+  --sky-dawn: linear-gradient(200deg, #CCD0CF 0%, #6D7E89 26%, #3A4D5B 58%, #253745 90%);
+  --sky-day: linear-gradient(200deg, #9BA8AB 0%, #4A5C6A 42%, #3A4D5B 90%);
+  --shadow: 0 14px 30px -14px rgb(0 5 8 / 0.8);
   --r-s: 9px;
   --r-m: 13px;
   --r-l: 16px;
   --font: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
 }
 :root[data-theme="light"] {
-  --ground: #E4E8EA;
-  --surface: #F7F6F4;
-  --surface-2: #D6DCDF;
-  --track: #CDD5D8;
-  --text: #202231;
-  --quiet: #4F5A69;
-  --faint: #6F7C85;
-  --line: rgb(32 34 49 / 0.11);
-  --press: rgb(32 34 49 / 0.06);
-  --accent: #C9A380;
-  --accent-text: #79522F;
-  --on-accent: #202231;
-  --alert: #A81D3A;
-  --pick: #455061;
+  --ground: #CCD0CF;
+  --surface: #EEF0EF;
+  --surface-2: #D5D9D8;
+  --track: #BCC4C5;
+  --text: #06141B;
+  --quiet: #3D4E5B;
+  --faint: #5F6F7A;
+  --line: rgb(6 20 27 / 0.12);
+  --press: rgb(6 20 27 / 0.06);
+  --accent: #253745;
+  --accent-text: #253745;
+  --on-accent: #F1F3F2;
+  --alert: #A0152F;
+  --pick: #4A5C6A;
   --on-pick: #FFFFFF;
-  --cap: #2F3548;
-  --cap-on: #ECE8E3;
-  --cap-text: #B3BFC6;
-  --dune-end: #B9C3C8;
-  --shadow: 0 14px 30px -16px rgb(32 34 49 / 0.45);
+  --cap: #11212D;
+  --cap-on: #F1F3F2;
+  --cap-text: #B4BEC0;
+  --fill-a: #253745;
+  --fill-b: #9BA8AB;
+  --sky-ink: #06141B;
+  --sky-dawn: linear-gradient(200deg, #6D7E89 0%, #9BA8AB 34%, #D5D9D8 80%);
+  --sky-day: linear-gradient(200deg, #EEF0EF 0%, #B9C2C3 50%, #9BA8AB 100%);
+  --shadow: 0 14px 30px -16px rgb(6 20 27 / 0.5);
 }
-/* "Wie das Gerät": Razor writes an empty data-theme then. */
+/* "Wie das Gerät", also without any choice: Razor writes an empty data-theme then. */
 @media (prefers-color-scheme: light) {
   :root[data-theme=""] {
-    --ground: #E4E8EA;
-    --surface: #F7F6F4;
-    --surface-2: #D6DCDF;
-    --track: #CDD5D8;
-    --text: #202231;
-    --quiet: #4F5A69;
-    --faint: #6F7C85;
-    --line: rgb(32 34 49 / 0.11);
-    --press: rgb(32 34 49 / 0.06);
-    --accent: #C9A380;
-    --accent-text: #79522F;
-    --on-accent: #202231;
-    --alert: #A81D3A;
-    --pick: #455061;
+    --ground: #CCD0CF;
+    --surface: #EEF0EF;
+    --surface-2: #D5D9D8;
+    --track: #BCC4C5;
+    --text: #06141B;
+    --quiet: #3D4E5B;
+    --faint: #5F6F7A;
+    --line: rgb(6 20 27 / 0.12);
+    --press: rgb(6 20 27 / 0.06);
+    --accent: #253745;
+    --accent-text: #253745;
+    --on-accent: #F1F3F2;
+    --alert: #A0152F;
+    --pick: #4A5C6A;
     --on-pick: #FFFFFF;
-    --cap: #2F3548;
-    --cap-on: #ECE8E3;
-    --cap-text: #B3BFC6;
-    --dune-end: #B9C3C8;
-    --shadow: 0 14px 30px -16px rgb(32 34 49 / 0.45);
+    --cap: #11212D;
+    --cap-on: #F1F3F2;
+    --cap-text: #B4BEC0;
+    --fill-a: #253745;
+    --fill-b: #9BA8AB;
+    --sky-ink: #06141B;
+    --sky-dawn: linear-gradient(200deg, #6D7E89 0%, #9BA8AB 34%, #D5D9D8 80%);
+    --sky-day: linear-gradient(200deg, #EEF0EF 0%, #B9C2C3 50%, #9BA8AB 100%);
+    --shadow: 0 14px 30px -16px rgb(6 20 27 / 0.5);
   }
 }
 * { box-sizing: border-box; }
@@ -125,7 +138,7 @@ h2 a { font-weight: 400; text-decoration: none; }
 .bar > * { pointer-events: auto; }
 .capsule { display: flex; gap: 2px; padding: 5px; border-radius: 18px; background: var(--cap); box-shadow: var(--shadow); }
 .capsule a { min-height: 48px; padding: 0 20px; display: flex; align-items: center; border-radius: var(--r-m); color: var(--cap-text); font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
-.capsule a[aria-current="page"] { background: #4F5B70; color: var(--cap-on); }
+.capsule a[aria-current="page"] { background: #4A5C6A; color: var(--cap-on); }
 .round { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
 
 /* Sidebar from 768 px: every area one click away. */
@@ -143,7 +156,7 @@ h2 a { font-weight: 400; text-decoration: none; }
   h1 { font-size: 2.125rem; margin-bottom: 26px; }
 }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
-.brand i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(160deg, var(--accent), var(--dune-end)); color: #202231; font-style: normal; font-size: 0.9375rem; font-weight: 500; }
+.brand i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(160deg, #CCD0CF, #9BA8AB); color: #06141B; font-style: normal; font-size: 0.9375rem; font-weight: 500; }
 .side-search { margin: 10px 0 0; }
 .side-search input { width: 100%; height: 38px; padding: 0 14px; border: 0; border-radius: var(--r-m); background: var(--ground); color: var(--text); font: inherit; font-size: 0.9375rem; }
 .side-search input::placeholder { color: var(--faint); }
@@ -190,7 +203,7 @@ h2 a { font-weight: 400; text-decoration: none; }
 .row .ico { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); flex: none; }
 .row .ico svg.i { width: 18px; height: 18px; }
 
-/* Today: every task a block of its own; the first one is what comes now. */
+/* Today: every task a block of its own; the first one, in the strongest contrast, is what comes now. */
 .blocks { display: grid; gap: 8px; padding: 0; background: none; border-radius: 0; }
 .blocks li { min-height: 62px; padding-left: 16px; border: 0; border-radius: var(--r-l); background: var(--surface); }
 .blocks li:first-child { background: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -222,9 +235,9 @@ h2 a { font-weight: 400; text-decoration: none; }
 .tile:not(:has(.level)) { min-height: 86px; }
 .tiles .tile { min-height: 146px; }
 .tiles .tile .n { font-size: 1.0625rem; text-wrap: balance; }
-.level { flex: 1; min-height: 44px; background: linear-gradient(to bottom, var(--accent), var(--dune-end)) bottom / 100% var(--f) no-repeat, var(--surface-2); }
-.tile.f100 { background: linear-gradient(to bottom, #D3AE8B, #B99879); }
-.tile.f100, .tile.f100 .h, .tile.f100 .n small { color: #202231; }
+.level { flex: 1; min-height: 44px; background: linear-gradient(to bottom, var(--fill-a), var(--fill-b)) bottom / 100% var(--f) no-repeat, var(--surface-2); }
+.tile.f100 { background: var(--accent); }
+.tile.f100, .tile.f100 .h, .tile.f100 .n small { color: var(--on-accent); }
 .tile.f100 .level { background: none; }
 .f0 { --f: 0%; } .f5 { --f: 5%; } .f10 { --f: 10%; } .f15 { --f: 15%; } .f20 { --f: 20%; } .f25 { --f: 25%; } .f30 { --f: 30%; } .f35 { --f: 35%; } .f40 { --f: 40%; } .f45 { --f: 45%; } .f50 { --f: 50%; } .f55 { --f: 55%; } .f60 { --f: 60%; } .f65 { --f: 65%; } .f70 { --f: 70%; } .f75 { --f: 75%; } .f80 { --f: 80%; } .f85 { --f: 85%; } .f90 { --f: 90%; } .f95 { --f: 95%; } .f100 { --f: 100%; }
 .compass-card { display: block; padding: 14px 0 0; border-radius: var(--r-l); overflow: hidden; background: var(--surface); color: var(--text); text-decoration: none; }
@@ -232,18 +245,18 @@ h2 a { font-weight: 400; text-decoration: none; }
 .compass-card p { margin: 0; padding: 12px 16px 14px; font-size: 0.9375rem; background: var(--surface); }
 .compass-card p span { color: var(--quiet); }
 .dune { display: block; width: 100%; height: 96px; margin-top: 8px; background: linear-gradient(var(--track), var(--track)) bottom / 100% 1px no-repeat; }
-.dune-a { stop-color: var(--accent); }
-.dune-b { stop-color: var(--dune-end); }
+.dune-a { stop-color: var(--fill-a); }
+.dune-b { stop-color: var(--fill-b); }
 
-/* The title of a page as a small sky. Ink and ground are fixed, the same in dark and light. */
+/* The title of a page as a small sky. By day it follows the mode, so that the first task stays the strongest; dusk and night are the same in both. */
 h1.sky { display: flex; align-items: flex-end; min-height: 132px; padding: 16px; border-radius: var(--r-l); }
-h1.dawn { color: #202231; background: linear-gradient(200deg, #56617A 0%, #A58C7C 38%, #D3AE8B 72%); }
-h1.day { color: #202231; background: linear-gradient(200deg, #D9C0A4 0%, #A9B8BC 55%, #9FB0B6 100%); }
-h1.dusk { color: #F4EFE9; background: linear-gradient(200deg, #B08F74 0%, #5C5D70 42%, #343B4F 78%); }
-h1.night { color: #F4EFE9; background: url("../img/stars.svg") top right -60px / 330px auto no-repeat, linear-gradient(200deg, #3E4760 0%, #2B3046 60%); }
+h1.dawn { color: var(--sky-ink); background: var(--sky-dawn); }
+h1.day { color: var(--sky-ink); background: var(--sky-day); }
+h1.dusk { color: #F1F3F2; background: linear-gradient(200deg, #9BA8AB 0%, #4A5C6A 40%, #253745 78%); }
+h1.night { color: #F1F3F2; background: url("../img/stars.svg") top right -60px / 330px auto no-repeat, linear-gradient(200deg, #4A5C6A 0%, #253745 38%, #11212D 85%); }
 h1.sky.tall { min-height: 34dvh; font-size: 2.75rem; }
 
-/* Shortcuts on Plan: what is due first, in sand. */
+/* Shortcuts on Plan: what is due first and in the strongest contrast. */
 .shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
 /* On wide screens the sidebar already leads to these. */
 @media (min-width: 768px) { .shortcuts { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } .shortcuts a.aside { display: none; } }
@@ -297,7 +310,7 @@ h1.sky.tall { min-height: 34dvh; font-size: 2.75rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Focus is a night sky in both modes and has no frame. */
-body.focus { --ground: #1A1D2C; --surface: #2C3347; --surface-2: #3B4558; --track: #3F4A5E; --text: #ECE8E3; --quiet: #B3BFC6; --faint: #8D9CA0; --line: rgb(179 191 198 / 0.14); --accent-text: #DDB892; --alert: #FF9AA6; --pick: #A9B8BC; --on-pick: #202231; background: var(--ground) url("../img/stars.svg") top -14px right -90px / 340px auto no-repeat; color: var(--text); }
+body.focus { --ground: #06141B; --surface: #11212D; --surface-2: #253745; --track: #2F4351; --text: #CCD0CF; --quiet: #9BA8AB; --faint: #7A898F; --line: rgb(155 168 171 / 0.15); --press: rgb(155 168 171 / 0.10); --accent: #CCD0CF; --accent-text: #E6E9E8; --on-accent: #06141B; --alert: #FF9AA6; --pick: #9BA8AB; --on-pick: #06141B; --cap: #253745; --cap-on: #F1F3F2; --cap-text: #B4BEC0; --fill-a: #CCD0CF; --fill-b: #4A5C6A; --shadow: 0 14px 30px -14px rgb(0 5 8 / 0.8); background: var(--ground) url("../img/stars.svg") top -14px right -90px / 340px auto no-repeat; color: var(--text); }
 body.focus .side, body.resting .side { display: none; }
 body.focus .shell, body.resting .shell { margin-left: 0; }
 body.focus .page { max-width: 36rem; }
@@ -409,7 +422,7 @@ body.focus .page { max-width: 36rem; }
 .rest-card .warning { padding: 0; }
 .rest-run { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-top: 3rem; text-align: center; }
 .rest-run[hidden] { display: none; }
-.breath-circle { width: 14rem; height: 14rem; border-radius: 50%; background: linear-gradient(to bottom, var(--accent), var(--dune-end)); opacity: 0.85; transition: transform 0.2s linear; }
+.breath-circle { width: 14rem; height: 14rem; border-radius: 50%; background: linear-gradient(to bottom, var(--fill-a), var(--fill-b)); opacity: 0.85; transition: transform 0.2s linear; }
 .rest-run .focus-time { margin: 0; font-size: 3rem; }
 .rest-text { min-height: 3em; max-width: 22rem; }
 @media (prefers-reduced-motion: reduce) { .breath-circle { transition: none; } }

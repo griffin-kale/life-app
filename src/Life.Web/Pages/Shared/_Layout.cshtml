@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 @{
-    // Dark is the look of Life (Peter, 24.12.2026); light and "like the device" are a choice per device.
+    // Without a choice Life follows the device (Peter, 24.12.2026); dark and light can be fixed per device.
     var chosen = Life.Web.Pages.SettingsModel.ThemeOf(Context.Request.Cookies[Life.Web.Pages.SettingsModel.ThemeCookie]);
     var theme = chosen == "system" ? null : chosen;
 }
@@ -11,8 +11,17 @@
     <meta name="color-scheme" content="@(theme ?? "light dark")" />
     @if (theme == "dark")
     {
-        <meta name="theme-color" content="#23273A" />
+        <meta name="theme-color" content="#06141B" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    }
+    else if (theme == "light")
+    {
+        <meta name="theme-color" content="#CCD0CF" />
+    }
+    else
+    {
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#CCD0CF" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06141B" />
     }
     <title>@ViewData["Title"] · Life</title>
     <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
