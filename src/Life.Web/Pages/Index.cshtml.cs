@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Today shows three things: the date, the person's own list and one quiet line for what is done.</summary>
-public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, BerlinClock clock) : PageModel
+public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, Life.Web.Body.DayRepository days, BerlinClock clock) : PageModel
 {
     public string TodayLine { get; private set; } = "";
 
@@ -29,6 +29,12 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>The rest of today's appointments for the column "Als Nächstes" on wide screens (Peter, 8.12.2026). Empty hides the column.</summary>
     public IReadOnlyList<(string Time, string Title)> Next { get; private set; } = [];
 
+    /// <summary>Movement, rest and sleep, only while "Ruhig" is on.</summary>
+    public Life.Web.Body.DailyView? Daily { get; private set; }
+
+    /// <summary>In the evening rest is the large lens, before that movement.</summary>
+    public bool Evening { get; private set; }
+
     /// <summary>The goal of this week, only while "Ruhig" is on. Null when none was set since Monday.</summary>
     public string? WeekGoal { get; private set; }
 
@@ -46,6 +52,8 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         if (Navigation.IsQuiet(HttpContext))
         {
             (WeekGoal, TwentyGoal) = await compass.TodayGoalsAsync(userId, clock.WeekStart, cancellationToken).ConfigureAwait(false);
+            Daily = await days.TodayAsync(userId, cancellationToken).ConfigureAwait(false);
+            Evening = clock.MinuteOfDay >= Life.Web.Body.DailyRules.EveningAt;
         }
 
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;

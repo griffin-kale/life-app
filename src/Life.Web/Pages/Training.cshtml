@@ -4,11 +4,16 @@
 @{
     ViewData["Title"] = "Training";
     ViewData["Frame"] = false;
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
 }
-<p class="back"><a href="/body">Körper</a></p>
+<p class="back"><a href="@(quiet ? "/" : "/body")">@(quiet ? "Heute" : "Körper")</a></p>
 <p class="quiet meta step">Woche @Model.Session.Week von 5 im Block</p>
 <h1>Kraft</h1>
 <p class="quiet meta">@Model.Session.Effort</p>
+@if (quiet && Model.Hints is null)
+{
+    <p class="links"><a href="/move">Heute etwas anderes</a></p>
+}
 
 @if (Model.Message is not null)
 {
@@ -26,7 +31,7 @@
         {
             <p>@hint</p>
         }
-        <p class="links"><a href="/body">Zurück zu Körper</a></p>
+        <p class="links"><a href="@(quiet ? "/" : "/body")">@(quiet ? "Zurück zu Heute" : "Zurück zu Körper")</a></p>
     </section>
 }
 else
