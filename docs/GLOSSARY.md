@@ -143,6 +143,7 @@ Every German word of the interface maps to exactly one English name in the code.
 | Abgleich | Sync | `calendar_sync` |
 | Inhaberin, Inhaber (wer Life eingerichtet hat) | Owner | `setup_state.owner_id` |
 | Woche (Tage mit Terminen und freier Zeit) | WeekView (`/days`), WeekDay | not the week start (`/week`) |
+| Familie (Zeile auf Heute): 10 Minuten mit jedem Kind | FamilyDay (`/family`) | `family_days` (one row per ticked day) |
 | Rhythmen: Erledigt, Bewegung, Ruhe, Menschen, Geld | Rhythm | a dot per day |
 | Ablage | Vault (`/vault`), VaultBlock | encrypted in the browser |
 | Riegel (Passkey-Bestätigung, fünf Minuten) | vault lock, `vault_open_until` | per session |

@@ -60,6 +60,17 @@
                 }
             </li>
             <li>
+                @if (daily.Family)
+                {
+                    <form method="post" asp-page-handler="UndoFamily"><button class="check checked" aria-label="Familie zurücknehmen"><span></span></button></form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Family"><button class="check" aria-label="Familie abhaken"><span></span></button></form>
+                }
+                <a class="task-text" href="/family">Familie<small>@Life.Web.Body.DailyRules.FamilyMinutes Min mit jedem Kind</small></a>
+            </li>
+            <li>
                 <a class="check@(daily.Slept ? " checked" : "")" href="/sleep" aria-label="@(daily.Slept ? "Schlaf, Ziel erreicht" : "Schlaf eintragen")"><span></span></a>
                 <a class="task-text" href="/sleep">Schlaf<small>@(daily.SleepMinutes is { } night ? Life.Web.Body.DailyRules.Clock(night) + " Stunden" : "noch kein Wert")</small></a>
             </li>

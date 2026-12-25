@@ -7,8 +7,8 @@ namespace Life.Web.Body;
 /// <summary>What the movement row offers today.</summary>
 public sealed record MovePlan(string Code, string Name, int Minutes);
 
-/// <summary>Movement, rest and sleep of one day.</summary>
-public sealed record DailyView(MovePlan Move, bool Moved, bool Rested, int? SleepMinutes)
+/// <summary>Movement, rest, family and sleep of one day.</summary>
+public sealed record DailyView(MovePlan Move, bool Moved, bool Rested, bool Family, int? SleepMinutes)
 {
     public bool Slept => SleepMinutes >= DailyRules.SleepGoalMinutes;
 }
@@ -21,6 +21,7 @@ public static class DailyRules
 {
     public const int SleepGoalMinutes = 7 * 60;
     public const int RestMinutes = 10;
+    public const int FamilyMinutes = 10;
 
     public static readonly MovePlan Strength = new("strength", "Kraft", 40);
     public static readonly MovePlan Intervals = new("intervals", "Intervalle", 40);
@@ -52,10 +53,11 @@ public sealed class DayRepository(Database database, BodyRepository body, Berlin
             CommandDefinition Query(string sql) => new(sql, range, transaction, cancellationToken: cancellationToken);
             var workouts = (await connection.QueryAsync<(string Kind, DateTime Day)>(Query("select kind, day from workouts where user_id = @UserId and day between @From and @To")).ConfigureAwait(false)).ToList();
             var rested = await connection.ExecuteScalarAsync<bool>(Query("select exists (select 1 from rest_sessions where user_id = @UserId and day = @To)")).ConfigureAwait(false);
+            var family = await connection.ExecuteScalarAsync<bool>(Query("select exists (select 1 from family_days where user_id = @UserId and day = @To)")).ConfigureAwait(false);
             var night = await connection.ExecuteScalarAsync<int?>(Query("select sleep_minutes from body_days where user_id = @UserId and day = @To")).ConfigureAwait(false);
             return new DailyView(
                 DailyRules.Plan(today, sessions, workouts.Where(w => w.Kind == "strength").Select(w => w.Day).Distinct().Count(), workouts.Count(w => w.Kind == "intervals")),
-                workouts.Any(w => DateOnly.FromDateTime(w.Day) == today), rested, night);
+                workouts.Any(w => DateOnly.FromDateTime(w.Day) == today), rested, family, night);
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -66,6 +68,16 @@ public sealed class DayRepository(Database database, BodyRepository body, Berlin
     /// <summary>A tick taken back: the newest rest of today.</summary>
     public Task<int> UndoRestAsync(Guid userId, CancellationToken cancellationToken = default)
         => DeleteNewestAsync(userId, "delete from rest_sessions where id = (select id from rest_sessions where user_id = @UserId and day = @Day order by created_at desc limit 1)", cancellationToken);
+
+    /// <summary>Ticks the family time of today. A second tick on the same day changes nothing.</summary>
+    public Task<int> LogFamilyAsync(Guid userId, CancellationToken cancellationToken = default)
+        => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+            "insert into family_days (user_id, day) values (@UserId, @Day) on conflict do nothing",
+            new { UserId = userId, Day = Date(clock.Today) }, transaction, cancellationToken: cancellationToken)), cancellationToken);
+
+    /// <summary>A tick taken back: the family time of today.</summary>
+    public Task<int> UndoFamilyAsync(Guid userId, CancellationToken cancellationToken = default)
+        => DeleteNewestAsync(userId, "delete from family_days where user_id = @UserId and day = @Day", cancellationToken);
 
     private Task<int> DeleteNewestAsync(Guid userId, string sql, CancellationToken cancellationToken)
         => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(

@@ -49,4 +49,26 @@ public sealed class DailyTests(AppFixture app)
         var undone = await days.TodayAsync(userId);
         Assert.False(undone.Moved || undone.Rested);
     }
+
+    [Fact]
+    public async Task Family_time_is_one_tick_a_day_of_the_own_person_with_the_rules_behind_it()
+    {
+        var (userId, client) = await app.SignedInAsync("Testmensch");
+        var (otherId, _) = await app.SignedInAsync("Zweiter Testmensch");
+        await app.Factory.Services.GetRequiredService<QuietStore>().SetAsync(userId, true);
+        var days = app.Factory.Services.GetRequiredService<DayRepository>();
+        Assert.Contains("aria-label=\"Familie abhaken\"", await client.GetStringAsync(new Uri("/", UriKind.Relative)), StringComparison.Ordinal);
+
+        Assert.Equal(1, await days.LogFamilyAsync(userId));
+        Assert.Equal(0, await days.LogFamilyAsync(userId));
+        Assert.True((await days.TodayAsync(userId)).Family);
+        Assert.False((await days.TodayAsync(userId)).Rested);
+        Assert.False((await days.TodayAsync(otherId)).Family);
+        Assert.Contains("aria-label=\"Familie zur&#xFC;cknehmen\"", (await client.GetStringAsync(new Uri("/", UriKind.Relative))).Replace("ü", "&#xFC;", StringComparison.Ordinal), StringComparison.Ordinal);
+
+        Assert.Equal(0, await days.UndoFamilyAsync(otherId));
+        Assert.Equal(1, await days.UndoFamilyAsync(userId));
+        Assert.False((await days.TodayAsync(userId)).Family);
+        Assert.Contains("Stopp hei", await client.GetStringAsync(new Uri("/family", UriKind.Relative)), StringComparison.Ordinal);
+    }
 }
