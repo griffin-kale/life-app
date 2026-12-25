@@ -1,0 +1,22 @@
+@page "/family"
+@model FamilyModel
+@{
+    ViewData["Title"] = "Familie";
+    ViewData["Frame"] = false;
+}
+<p class="back"><a href="/">Heute</a></p>
+<h1>Familie</h1>
+<h2>Unsere drei Regeln</h2>
+<ul class="tasks">
+    @foreach (var (rule, consequence) in FamilyModel.Rules)
+    {
+        <li><span class="task-text">@rule<small>@consequence</small></span></li>
+    }
+</ul>
+<h2>Jeden Tag</h2>
+<ul class="tasks">
+    @foreach (var (habit, how) in FamilyModel.Habits)
+    {
+        <li><span class="task-text">@habit<small>@how</small></span></li>
+    }
+</ul>

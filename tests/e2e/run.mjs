@@ -206,7 +206,7 @@ try {
     await page.setViewport({ width, height: 844, isMobile: mobile, hasTouch: mobile });
     for (const scheme of ['light', 'dark']) {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-      for (const p of [...pages, '/move', '/sleep', '/capture', '/lifeline/week', '/authenticator', itemLink]) {
+      for (const p of [...pages, '/move', '/sleep', '/family', '/capture', '/lifeline/week', '/authenticator', itemLink]) {
         await go(page, p, `quiet-${width}-${scheme}${p.replace(/\//g, '-') || '-today'}`);
         expect(await page.$('.dial-lens'), `no wheel on ${p}`);
         expect(!(await page.$('.back a[href="/plan"]')), `${p} leads back to Plan`);

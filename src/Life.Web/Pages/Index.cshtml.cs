@@ -29,7 +29,7 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>The rest of today's appointments for the column "Als Nächstes" on wide screens (Peter, 8.12.2026). Empty hides the column.</summary>
     public IReadOnlyList<(string Time, string Title)> Next { get; private set; } = [];
 
-    /// <summary>Movement, rest and sleep, only while "Ruhig" is on.</summary>
+    /// <summary>Movement, rest, family and sleep, only while "Ruhig" is on.</summary>
     public Life.Web.Body.DailyView? Daily { get; private set; }
 
     /// <summary>The goal of this week, only while "Ruhig" is on. Null when none was set since Monday.</summary>
@@ -91,6 +91,18 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     public async Task<IActionResult> OnPostUndoRestAsync(CancellationToken cancellationToken)
     {
         await days.UndoRestAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostFamilyAsync(CancellationToken cancellationToken)
+    {
+        await days.LogFamilyAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostUndoFamilyAsync(CancellationToken cancellationToken)
+    {
+        await days.UndoFamilyAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
         return RedirectToPage("/Index");
     }
 
