@@ -3,6 +3,41 @@
 @inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Sport";
+    ViewData["Core"] = "sport";
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
+    var total = Life.Web.Core.CoreRules.SportMinutes * 60;
+    var left = Math.Max(0, total - (Model.Seconds ?? 0));
+}
+@if (quiet)
+{
+    <h1 class="sr">Sport</h1>
+    @if (Model.Done)
+    {
+        <div class="well"><p role="status">Erledigt.</p></div>
+        @if (Model.Ticked)
+        {
+            <form method="post" asp-page-handler="Undo"><button class="quiet-row">Zurücknehmen</button></form>
+        }
+    }
+    else if (Model.Seconds is not null)
+    {
+        <form method="post" asp-page-handler="Done" data-tick class="well-form">
+            <button class="well">
+                <span class="sr">Sport beenden</span>
+                <svg viewBox="0 0 208 208" aria-hidden="true"><circle cx="104" cy="104" r="101" /></svg>
+                <span id="countdown" data-left="@left" data-total="@total">@(left / 60):@((left % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))</span>
+            </button>
+        </form>
+        <script src="~/js/sport.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Start" data-tick class="well-form">
+            <button class="well"><span>@Life.Web.Core.CoreRules.SportMinutes:00</span> <span class="sr">Sport starten</span></button>
+        </form>
+        <form method="post" asp-page-handler="Done"><button class="quiet-row">Schon erledigt</button></form>
+    }
+    return;
 }
 <h1>Sport</h1>
 <div class="panel now">

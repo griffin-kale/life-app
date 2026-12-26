@@ -10,6 +10,9 @@ namespace Life.Web.Pages;
 /// </summary>
 public static class Look
 {
+    /// <summary>The red hours of the look "Mulde": from 18:00 to 6:00 in Berlin.</summary>
+    public static bool Night(int minuteOfDay) => minuteOfDay is >= 18 * 60 or < 6 * 60;
+
     /// <summary>One tile. With a share it fills from the bottom; without one it stays plain.</summary>
     public sealed record Tile(string Href, string Icon, string Name, string Value, string? Note = null, double? Share = null);
 

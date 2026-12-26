@@ -3,6 +3,53 @@
 @{
     ViewData["Title"] = "Festhalten";
     ViewData["Frame"] = false;
+    ViewData["Core"] = "capture";
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
+}
+@if (quiet)
+{
+    @if (Model.Full)
+    {
+        @* Three is the limit: one has to give way, the new one included. *@
+        <h1 class="question">Was weicht?</h1>
+        <form method="post" asp-page-handler="Swap" class="swap">
+            <input type="hidden" name="text" value="@Model.Text" />
+            @foreach (var item in Model.Open)
+            {
+                <button name="id" value="@item.Id"><span class="mark" aria-hidden="true"></span>@item.Text</button>
+            }
+            <button name="id" value="@Guid.Empty"><span class="mark" aria-hidden="true"></span>@Model.Text</button>
+        </form>
+        return;
+    }
+    <h1 class="sr">Festhalten</h1>
+    <form method="post" class="capture line">
+        <label class="sr" for="text">Etwas Neues</label>
+        <input id="text" name="text" type="text" maxlength="8000" required autofocus autocomplete="off" enterkeyhint="done" value="@Model.Text" />
+        @if (Model.Rejected)
+        {
+            <p class="error" role="alert">Schreib etwas hinein.</p>
+        }
+        @* The first button is what the keyboard's "Fertig" presses. *@
+        <button name="to" value="today" class="sr">Heute</button>
+        <button name="to" value="someday" class="quiet-row">Auf den Ponyhof</button>
+    </form>
+    @if (Model.HasRoom && Model.WeekThings.Count > 0)
+    {
+        <h2>Aus der Woche</h2>
+        <ul class="rows">
+            @foreach (var thing in Model.WeekThings)
+            {
+                <li>
+                    <form method="post" asp-page="/Index" asp-page-handler="Take">
+                        <input type="hidden" name="id" value="@thing.Id" />
+                        <button aria-label="Auf Heute: @thing.Text">@thing.Text</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    return;
 }
 <h1>Festhalten</h1>
 <form method="post" class="capture">

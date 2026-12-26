@@ -123,6 +123,52 @@ public sealed partial class CoreTests(AppFixture app)
     }
 
     [Fact]
+    public async Task With_three_things_one_gives_way()
+    {
+        var start = app.Clock.Now;
+        try
+        {
+            var (userId, client) = await QuietAt(Berlin(new DateOnly(2027, 1, 4), 9, 0));
+            var today = Service<TodayRepository>();
+            foreach (var n in Enumerable.Range(1, 3))
+            {
+                Assert.True(await today.AddAsync(userId, $"Erfundenes Ding {n}"));
+            }
+
+            var asked = await Send(client, "/capture", "/capture", ("text", "Neues Ding"), ("to", "today"));
+            Assert.Contains("Was weicht?", await asked.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+            var first = (await today.OpenAsync(userId))[0];
+            await Send(client, "/capture", "/capture?handler=Swap", ("text", "Neues Ding"), ("id", first.Id.ToString()));
+            Assert.Equal(["Erfundenes Ding 2", "Erfundenes Ding 3", "Neues Ding"], (await today.OpenAsync(userId)).Select(i => i.Text));
+            Assert.Contains("Erfundenes Ding 1", await Get(client, "/ponyhof"), StringComparison.Ordinal);
+
+            await Send(client, "/capture", "/capture?handler=Swap", ("text", "Noch eins"), ("id", Guid.Empty.ToString()));
+            Assert.Equal(3, (await today.OpenAsync(userId)).Count);
+            Assert.Contains("Noch eins", await Get(client, "/ponyhof"), StringComparison.Ordinal);
+
+            // Someone else's thing cannot be moved away.
+            var (otherId, other) = await QuietAt(app.Clock.Now);
+            await Send(other, "/capture", "/capture?handler=Swap", ("text", "Fremd"), ("id", (await today.OpenAsync(userId))[0].Id.ToString()));
+            Assert.Equal(3, (await today.OpenAsync(userId)).Count);
+            Assert.Equal("Fremd", Assert.Single(await today.OpenAsync(otherId)).Text);
+        }
+        finally
+        {
+            app.Clock.Now = start;
+        }
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(359, true)]
+    [InlineData(360, false)]
+    [InlineData(1079, false)]
+    [InlineData(1080, true)]
+    public void Red_from_six_in_the_evening_to_six_in_the_morning(int minute, bool night)
+        => Assert.Equal(night, Life.Web.Pages.Look.Night(minute));
+
+    [Fact]
     public async Task Sport_shows_at_noon_and_is_ticked_once()
     {
         var start = app.Clock.Now;
@@ -136,7 +182,8 @@ public sealed partial class CoreTests(AppFixture app)
             var started = await Send(client, "/sport", "/sport?handler=Start");
             var running = started.Headers.Location!.ToString();
             app.Clock.Now = app.Clock.Now.AddSeconds(95);
-            Assert.Contains("1:35", await Get(client, running), StringComparison.Ordinal);
+            // The well counts down: 20 minutes less the 95 seconds.
+            Assert.Contains("18:25", await Get(client, running), StringComparison.Ordinal);
             Assert.Equal(HttpStatusCode.Redirect, (await Send(client, running, "/sport?handler=Done")).StatusCode);
             await Service<CoreRepository>().LogSportAsync(userId);
             Assert.Contains("Ding 1 von 3", await Get(client, "/"), StringComparison.Ordinal);
@@ -234,11 +281,11 @@ public sealed partial class CoreTests(AppFixture app)
             Assert.NotNull((await sunday.HourAsync(userId, monday))!.FinishedAt);
             Assert.DoesNotContain("Sonntagsstunde", await Get(client, "/"), StringComparison.Ordinal);
 
-            // On Monday the week's things wait beside Today; a week later an open one is back on the list.
+            // On Monday the week's things wait on the capture screen, Today shows only its three places; a week later an open one is back on the list.
             app.Clock.Now = Berlin(monday, 7, 0);
-            Assert.Contains("Auf Heute: Erfundenes Wochending 1", await Get(client, "/"), StringComparison.Ordinal);
+            Assert.Contains("Auf Heute: Erfundenes Wochending 1", await Get(client, "/capture"), StringComparison.Ordinal);
             var first = (await sunday.ThingsAsync(userId, monday))[0];
-            await Send(client, "/", "/?handler=Take", ("id", first.Id.ToString()));
+            await Send(client, "/capture", "/?handler=Take", ("id", first.Id.ToString()));
             Assert.Equal(first.Id, Assert.Single(await today.OpenAsync(userId)).Id);
             Assert.True(await today.MarkDoneAsync(userId, first.Id));
             app.Clock.Now = Berlin(monday.AddDays(6), 9, 0);

@@ -1,14 +1,14 @@
 @inject Life.Web.Security.CspNonce Nonce
 @{
-    // Quiet bar (Peter, 24.12.2026): the lens of the app icon opens a wheel. Capture sits in the middle, under the same thumb.
+    // The wheel of the look "Mulde" (Peter, 26.12.2026): a dot opens it, then the dot is a plus. Both under the same thumb.
     var path = Context.Request.Path.Value ?? "/";
-    (string Href, string Name, string Icon)[] places =
+    (string Href, string Name)[] places =
     [
-        ("/", "Heute", "today"),
-        ("/sport", "Sport", "body"),
-        ("/routine", "Abend", "rest"),
-        ("/ponyhof", "Ponyhof", "list"),
-        ("/leben", "Mehr", "more"),
+        ("/", "Heute"),
+        ("/sport", "Sport"),
+        ("/routine", "Abend"),
+        ("/ponyhof", "Ponyhof"),
+        ("/leben", "Mehr"),
     ];
     // Pages of the core turn the wheel to their place, everything else sits under "Mehr".
     var exact = Array.FindIndex(places, p => p.Href == path);
@@ -19,20 +19,21 @@
     <input type="checkbox" switch class="dial-toggle" id="dial-open" aria-label="Menü" autocomplete="off" />
     <label class="dial-scrim" for="dial-open" aria-hidden="true"></label>
     <div class="wheel">
-        <svg class="disc" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200.0" cy="28.0" r="2.6" class="on" /><circle cx="215.0" cy="28.7" r="2.6" class="on" /><circle cx="229.9" cy="30.6" r="2.6" class="on" /><circle cx="244.5" cy="33.9" r="2.6" class="on" /><circle cx="258.8" cy="38.4" r="2.6" class="off" /><circle cx="272.7" cy="44.1" r="2.6" class="off" /><circle cx="286.0" cy="51.0" r="2.6" class="off" /><circle cx="298.7" cy="59.1" r="2.6" class="off" /><circle cx="310.6" cy="68.2" r="2.6" class="off" /><circle cx="321.6" cy="78.4" r="2.6" class="off" /><circle cx="331.8" cy="89.4" r="2.6" class="off" /><circle cx="340.9" cy="101.3" r="2.6" class="off" /><circle cx="349.0" cy="114.0" r="2.6" class="off" /><circle cx="355.9" cy="127.3" r="2.6" class="off" /><circle cx="361.6" cy="141.2" r="2.6" class="off" /><circle cx="366.1" cy="155.5" r="2.6" class="off" /><circle cx="369.4" cy="170.1" r="2.6" class="off" /><circle cx="371.3" cy="185.0" r="2.6" class="off" /><circle cx="372.0" cy="200.0" r="2.6" class="off" /><circle cx="371.3" cy="215.0" r="2.6" class="off" /><circle cx="369.4" cy="229.9" r="2.6" class="off" /><circle cx="366.1" cy="244.5" r="2.6" class="off" /><circle cx="361.6" cy="258.8" r="2.6" class="off" /><circle cx="355.9" cy="272.7" r="2.6" class="off" /><circle cx="349.0" cy="286.0" r="2.6" class="off" /><circle cx="340.9" cy="298.7" r="2.6" class="off" /><circle cx="331.8" cy="310.6" r="2.6" class="off" /><circle cx="321.6" cy="321.6" r="2.6" class="off" /><circle cx="310.6" cy="331.8" r="2.6" class="off" /><circle cx="298.7" cy="340.9" r="2.6" class="off" /><circle cx="286.0" cy="349.0" r="2.6" class="off" /><circle cx="272.7" cy="355.9" r="2.6" class="off" /><circle cx="258.8" cy="361.6" r="2.6" class="off" /><circle cx="244.5" cy="366.1" r="2.6" class="off" /><circle cx="229.9" cy="369.4" r="2.6" class="off" /><circle cx="215.0" cy="371.3" r="2.6" class="off" /><circle cx="200.0" cy="372.0" r="2.6" class="off" /><circle cx="185.0" cy="371.3" r="2.6" class="off" /><circle cx="170.1" cy="369.4" r="2.6" class="off" /><circle cx="155.5" cy="366.1" r="2.6" class="off" /><circle cx="141.2" cy="361.6" r="2.6" class="off" /><circle cx="127.3" cy="355.9" r="2.6" class="off" /><circle cx="114.0" cy="349.0" r="2.6" class="off" /><circle cx="101.3" cy="340.9" r="2.6" class="off" /><circle cx="89.4" cy="331.8" r="2.6" class="off" /><circle cx="78.4" cy="321.6" r="2.6" class="off" /><circle cx="68.2" cy="310.6" r="2.6" class="off" /><circle cx="59.1" cy="298.7" r="2.6" class="off" /><circle cx="51.0" cy="286.0" r="2.6" class="off" /><circle cx="44.1" cy="272.7" r="2.6" class="off" /><circle cx="38.4" cy="258.8" r="2.6" class="off" /><circle cx="33.9" cy="244.5" r="2.6" class="off" /><circle cx="30.6" cy="229.9" r="2.6" class="off" /><circle cx="28.7" cy="215.0" r="2.6" class="off" /><circle cx="28.0" cy="200.0" r="2.6" class="off" /><circle cx="28.7" cy="185.0" r="2.6" class="off" /><circle cx="30.6" cy="170.1" r="2.6" class="off" /><circle cx="33.9" cy="155.5" r="2.6" class="off" /><circle cx="38.4" cy="141.2" r="2.6" class="off" /><circle cx="44.1" cy="127.3" r="2.6" class="off" /><circle cx="51.0" cy="114.0" r="2.6" class="off" /><circle cx="59.1" cy="101.3" r="2.6" class="off" /><circle cx="68.2" cy="89.4" r="2.6" class="off" /><circle cx="78.4" cy="78.4" r="2.6" class="off" /><circle cx="89.4" cy="68.2" r="2.6" class="off" /><circle cx="101.3" cy="59.1" r="2.6" class="off" /><circle cx="114.0" cy="51.0" r="2.6" class="off" /><circle cx="127.3" cy="44.1" r="2.6" class="off" /><circle cx="141.2" cy="38.4" r="2.6" class="off" /><circle cx="155.5" cy="33.9" r="2.6" class="on" /><circle cx="170.1" cy="30.6" r="2.6" class="on" /><circle cx="185.0" cy="28.7" r="2.6" class="on" /></svg>
+        <svg class="disc" viewBox="0 0 400 400" aria-hidden="true">
+            <defs><linearGradient id="disc-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="from" /><stop offset=".6" class="to" /></linearGradient></defs>
+            <circle cx="200" cy="200" r="192" fill="url(#disc-light)" />
+            <circle cx="200" cy="25" r="3" class="pointer" />
+        </svg>
         @for (var i = 0; i < places.Length; i++)
         {
             var place = places[i];
             <div class="spot" data-pos="@((i - top + places.Length + 2) % places.Length - 2)">
-                <a href="@place.Href" aria-current="@(i == top && (exact >= 0 || i == places.Length - 1) ? "page" : null)">@Life.Web.Pages.Navigation.Icon(place.Icon)<span>@place.Name</span></a>
+                <a href="@place.Href" aria-current="@(i == top && (exact >= 0 || i == places.Length - 1) ? "page" : null)"><span>@place.Name</span></a>
             </div>
         }
-        <div class="spot hub"><a href="/capture" aria-label="Festhalten">@Life.Web.Pages.Navigation.Icon("plus")</a></div>
+        <div class="spot hub"><a href="/capture" aria-label="Festhalten"></a></div>
     </div>
     @* The label is the whole tap area, whatever size the phone draws the switch. *@
-    <label class="dial-lens" for="dial-open">
-        <svg viewBox="0 0 64 64"><circle cx="32.0" cy="10.0" r="1.7" class="on" /><circle cx="37.7" cy="10.7" r="1.7" class="on" /><circle cx="43.0" cy="12.9" r="1.7" class="on" /><circle cx="47.6" cy="16.4" r="1.7" class="on" /><circle cx="51.1" cy="21.0" r="1.7" class="on" /><circle cx="53.3" cy="26.3" r="1.7" class="on" /><circle cx="54.0" cy="32.0" r="1.7" class="on" /><circle cx="53.3" cy="37.7" r="1.7" class="on" /><circle cx="51.1" cy="43.0" r="1.7" class="on" /><circle cx="47.6" cy="47.6" r="1.7" class="on" /><circle cx="43.0" cy="51.1" r="1.7" class="on" /><circle cx="37.7" cy="53.3" r="1.7" class="on" /><circle cx="32.0" cy="54.0" r="1.7" class="on" /><circle cx="26.3" cy="53.3" r="1.7" class="on" /><circle cx="21.0" cy="51.1" r="1.7" class="on" /><circle cx="16.4" cy="47.6" r="1.7" class="on" /><circle cx="12.9" cy="43.0" r="1.7" class="on" /><circle cx="10.7" cy="37.7" r="1.7" class="on" /><circle cx="10.0" cy="32.0" r="1.7" class="off" /><circle cx="10.7" cy="26.3" r="1.7" class="off" /><circle cx="12.9" cy="21.0" r="1.7" class="off" /><circle cx="16.4" cy="16.4" r="1.7" class="off" /><circle cx="21.0" cy="12.9" r="1.7" class="off" /><circle cx="26.3" cy="10.7" r="1.7" class="off" /></svg>
-        @Life.Web.Pages.Navigation.Icon("plus")
-    </label>
+    <label class="dial-lens" for="dial-open"></label>
 </nav>
 <script src="~/js/dial.js" asp-append-version="true" nonce="@Nonce.Value" defer></script>

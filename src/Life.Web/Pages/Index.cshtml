@@ -3,6 +3,7 @@
 @inject Life.Web.Security.CspNonce Nonce
 @{
     ViewData["Title"] = "Heute";
+    ViewData["Core"] = "today";
 }
 @{
     var day = Model.TodayLine.Split(", ", 2);
@@ -10,7 +11,14 @@
     var all = open + Model.Done.Count;
     var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
 }
-<h1><small>@day[0]<span class="sr">, </span></small>@day[^1]</h1>
+@if (quiet)
+{
+    <h1 class="date">@Model.TodayLine</h1>
+}
+else
+{
+    <h1><small>@day[0]<span class="sr">, </span></small>@day[^1]</h1>
+}
 
 @if (Model.Part == Life.Web.Core.DayPart.Sport)
 {
@@ -38,9 +46,41 @@
     return;
 }
 
+@if (quiet)
+{
+    @* Three places, always. What was done today keeps its place until something new takes it. *@
+    var done = Model.Done.Take(Life.Web.Core.CoreRules.MaxThings - Model.Open.Count).Reverse().ToList();
+    var free = Life.Web.Core.CoreRules.MaxThings - Model.Open.Count - done.Count;
+    <ul class="slots" id="today">
+        @foreach (var item in done)
+        {
+            <li class="slot is-done"><span class="mark" aria-hidden="true"></span><a class="task-text" href="/item/@item.Id"><span class="sr">Erledigt: </span>@item.Text</a></li>
+        }
+        @foreach (var item in Model.Open)
+        {
+            <li class="slot">
+                <form method="post" asp-page-handler="Done" asp-route-show="@Model.Show" data-tick>
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button class="mark" aria-label="Abzeichnen: @item.Text"></button>
+                </form>
+                <a class="task-text" href="/item/@item.Id">@item.Text</a>
+            </li>
+        }
+        @for (var i = 0; i < free; i++)
+        {
+            <li class="slot free"><a href="/capture" aria-label="Ding @(Model.Open.Count + done.Count + i + 1) von @Life.Web.Core.CoreRules.MaxThings"><span class="mark" aria-hidden="true"></span></a></li>
+        }
+    </ul>
+    @if (Model.SundayOpen)
+    {
+        <p><a class="quiet-row" href="/sunday">Sonntagsstunde</a></p>
+    }
+    return;
+}
+
 <div class="@(Model.Next.Count > 0 ? "cols" : "narrow")">
 <div>
-@if (!quiet && all > 0)
+@if (all > 0)
 {
     var lens = new Life.Web.Pages.Look.Lens(
         open > 0 ? "/focus?item=" + Model.Open[0].Id : "/focus",
@@ -65,7 +105,7 @@
     {
         <p class="empty"><a class="running" href="/onboarding">Life einrichten</a></p>
     }
-    else if (!quiet)
+    else
     {
         <p class="quiet empty">Noch nichts für heute.</p>
     }
@@ -97,36 +137,12 @@ else
     }
 }
 
-@if (Model.HasRoom && quiet)
-{
-    <form method="post" asp-page="/Capture" class="capture add">
-        <label class="sr" for="thing">Neues Ding für heute</label>
-        <input id="thing" name="text" type="text" maxlength="300" required autocomplete="off" enterkeyhint="done" placeholder="Ding @(Model.Open.Count + 1) von @Life.Web.Core.CoreRules.MaxThings" />
-        <button name="to" value="today" aria-label="Auf Heute">@Navigation.Icon("plus")</button>
-    </form>
-    @if (Model.WeekThings.Count > 0)
-    {
-        <h2>Aus der Woche</h2>
-        <ul class="tasks">
-            @foreach (var thing in Model.WeekThings)
-            {
-                <li>
-                    <span class="task-text">@thing.Text</span>
-                    <form method="post" asp-page-handler="Take" asp-route-show="@Model.Show">
-                        <input type="hidden" name="id" value="@thing.Id" />
-                        <button class="take" aria-label="Auf Heute: @thing.Text">Auf Heute</button>
-                    </form>
-                </li>
-            }
-        </ul>
-    }
-}
 @if (Model.Waiting > 0)
 {
     <p class="done">@(Model.Waiting == 1 ? "1 weiteres rückt nach" : $"{Model.Waiting} weitere rücken nach"), sobald eines erledigt ist.</p>
 }
 
-@if (Model.QuestionOpen && !quiet)
+@if (Model.QuestionOpen)
 {
     <p class="done"><a href="/vault">Eine Frage ist noch offen</a></p>
 }

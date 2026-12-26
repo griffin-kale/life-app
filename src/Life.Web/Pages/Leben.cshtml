@@ -5,6 +5,7 @@
     var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
     ViewData["Title"] = Life.Web.Pages.Navigation.LifeName(HttpContext);
     ViewData["Tab"] = "life";
+    ViewData["Core"] = "more";
     string Percent(double? value) => value is { } v ? Math.Round(Math.Min(v, 1) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) : "–";
     var areaLinks = new Dictionary<string, (string Href, string Icon)>
     {
@@ -19,19 +20,26 @@
 @if (quiet)
 {
     <div class="narrow">
-        @foreach (var group in Life.Web.Pages.Navigation.More)
-        {
-            @if (group.Name is not null)
+        @* Three rows; everything else sits behind "Alles" (Peter, 26.12.2026). *@
+        <ul class="rows">
+            @foreach (var link in Life.Web.Pages.Navigation.More[0].Links)
+            {
+                <li><a href="@link.Href">@link.Name</a></li>
+            }
+        </ul>
+        <details class="all">
+            <summary>Alles</summary>
+            @foreach (var group in Life.Web.Pages.Navigation.More.Skip(1))
             {
                 <h2>@group.Name</h2>
+                <ul class="rows">
+                    @foreach (var link in group.Links)
+                    {
+                        <li><a href="@link.Href">@link.Name</a></li>
+                    }
+                </ul>
             }
-            <ul class="list">
-                @foreach (var link in group.Links)
-                {
-                    <li><a class="row" href="@link.Href"><span class="ico">@Life.Web.Pages.Navigation.Icon(link.Icon)</span><span class="t">@link.Name</span></a></li>
-                }
-            </ul>
-        }
+        </details>
     </div>
 }
 else
