@@ -8,7 +8,10 @@
     ViewData["Frame"] = false;
 }
 <p class="back"><a href="/bearings">Standortbestimmung</a></p>
-<p class="quiet meta step">Etappe @Model.Stage.Number von 3</p>
+@if (!Life.Web.Pages.Navigation.IsQuiet(HttpContext))
+{
+    <p class="quiet meta step">Etappe @Model.Stage.Number von 3</p>
+}
 <h1>@Model.Stage.Title</h1>
 
 @if (Model.Message is not null)

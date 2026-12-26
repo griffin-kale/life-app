@@ -185,7 +185,10 @@ public sealed partial class CoreTests(AppFixture app)
             var (userId, client) = await QuietAt(Berlin(new DateOnly(2027, 1, 4), 12, 45));
             Assert.Contains("href=\"/sport\"", await Get(client, "/"), StringComparison.Ordinal);
             Assert.DoesNotContain("Ding 1 von 3", await Get(client, "/"), StringComparison.Ordinal);
-            Assert.Contains("Ding 1 von 3", await Get(client, "/?show=things"), StringComparison.Ordinal);
+            var things = await Get(client, "/?show=things");
+            Assert.Contains("Ding 1 von 3", things, StringComparison.Ordinal);
+            // The switch leads back to what the hour calls for.
+            Assert.Contains("aria-label=\"Ansicht\"", things, StringComparison.Ordinal);
 
             var started = await Send(client, "/sport", "/sport?handler=Start");
             var running = started.Headers.Location!.ToString();

@@ -5,7 +5,10 @@
     ViewData["Frame"] = false;
 }
 <p class="back"><a href="@Model.BackUrl">@(Model.FromOnboarding ? "Einrichten" : Model.From == "today" ? "Heute" : Life.Web.Pages.Navigation.LifeName(HttpContext))</a></p>
-<p class="quiet meta step">@Model.Entry.Level.Name</p>
+@if (!Life.Web.Pages.Navigation.IsQuiet(HttpContext))
+{
+    <p class="quiet meta step">@Model.Entry.Level.Name</p>
+}
 <h1>@Model.Entry.Level.Question</h1>
 
 <form method="post" asp-page-handler="Save" asp-route-from="@Model.From" class="capture">

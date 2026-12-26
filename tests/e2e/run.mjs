@@ -268,6 +268,13 @@ try {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
       for (const p of [...pages, '/move', '/sleep', '/capture', '/ponyhof', '/sport', '/sunday', '/lifeline/week', '/authenticator', itemLink]) {
         await go(page, p, `quiet-${width}-${scheme}${p.replace(/\//g, '-') || '-today'}`);
+        if (shotDir && width === 390 && scheme === 'dark') {
+          for (const night of [false, true]) {
+            await page.evaluate((on) => document.documentElement.classList.toggle('night', on), night);
+            await new Promise((r) => setTimeout(r, 400));
+            await page.screenshot({ path: `${shotDir}/all-${night ? 'red' : 'day'}${p.replace(/[/?=&]/g, '-')}.png` });
+          }
+        }
         expect(await page.$('.dial-lens'), `no wheel on ${p}`);
         expect(!(await page.$('.back a[href="/plan"]')), `${p} leads back to Plan`);
       }
@@ -275,7 +282,7 @@ try {
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   for (const night of [false, true]) {
-    for (const p of ['/?show=things', '/sport', '/sport?mode=ruhe', '/routine', '/ponyhof', '/leben', '/capture']) {
+    for (const p of ['/', '/?show=things', '/sport', '/sport?mode=ruhe', '/routine', '/ponyhof', '/leben', '/capture']) {
       await go(page, p, null);
       await page.evaluate((on) => document.documentElement.classList.toggle('night', on), night);
       await new Promise((r) => setTimeout(r, 500));

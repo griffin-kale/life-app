@@ -88,6 +88,11 @@
             <div class="topline"><a class="icon-btn" href="/log" aria-label="Suchen">@Life.Web.Pages.Navigation.Icon("search")</a></div>
         }
         <main class="page" id="main">
+            @if (quiet)
+            {
+                @* The date stands at the very top: it is only read, the thumb never needs it. *@
+                <p class="today-date">@Clock.TodayLine</p>
+            }
             @RenderBody()
         </main>
     </div>
