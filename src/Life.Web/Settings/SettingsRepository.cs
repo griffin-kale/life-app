@@ -68,6 +68,7 @@ public sealed class SettingsRepository(Database database, TimeProvider time)
         ["routines"] = "select coalesce(json_agg(t), '[]'::json)::text from routines t where user_id = @UserId",
         ["season_goals"] = "select coalesce(json_agg(t), '[]'::json)::text from season_goals t where user_id = @UserId",
         ["seasons"] = "select coalesce(json_agg(t), '[]'::json)::text from seasons t where user_id = @UserId",
+        ["sunday_hours"] = "select coalesce(json_agg(t), '[]'::json)::text from sunday_hours t where user_id = @UserId",
         ["training_plans"] = "select coalesce(json_agg(t), '[]'::json)::text from training_plans t where user_id = @UserId",
         ["week_starts"] = "select coalesce(json_agg(t), '[]'::json)::text from week_starts t where user_id = @UserId",
         ["workouts"] = "select coalesce(json_agg(t), '[]'::json)::text from workouts t where user_id = @UserId",

@@ -187,11 +187,6 @@ public sealed partial class PushTests(AppFixture app)
             app.Push.Result = _ => PushResult.Failed;
             Assert.Equal(0, await Push.TickAsync(userId));
             app.Push.Result = _ => PushResult.Sent;
-            // "Ruhig" holds everything back, and nothing is marked as sent.
-            var quiet = app.Factory.Services.GetRequiredService<Life.Web.Settings.QuietStore>();
-            await quiet.SetAsync(userId, true);
-            Assert.Equal(0, await Push.TickAsync(userId));
-            await quiet.SetAsync(userId, false);
             Assert.Equal(1, await Push.TickAsync(userId));
             Assert.Equal(0, await Push.TickAsync(userId));
             var morning = app.Push.Sent.Last(s => s.Endpoint == endpoint);

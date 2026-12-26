@@ -36,7 +36,7 @@ public static class DailyRules
     public static string Clock(int minutes) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}");
 }
 
-/// <summary>Reads the day for Heute, takes back a tick and keeps a night entered by hand. Nothing of it goes to Claude.</summary>
+/// <summary>Reads movement, rest and sleep of the day and keeps a night entered by hand. Nothing of it goes to Claude.</summary>
 public sealed class DayRepository(Database database, BodyRepository body, BerlinClock clock)
 {
     private static DateTime Date(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
@@ -58,18 +58,6 @@ public sealed class DayRepository(Database database, BodyRepository body, Berlin
                 workouts.Any(w => DateOnly.FromDateTime(w.Day) == today), rested, night);
         }, cancellationToken).ConfigureAwait(false);
     }
-
-    /// <summary>A tick taken back: the newest movement of today entered in Life. A strength session with its sets and WHOOP stay.</summary>
-    public Task<int> UndoMoveAsync(Guid userId, CancellationToken cancellationToken = default)
-        => DeleteNewestAsync(userId, "delete from workouts where id = (select id from workouts where user_id = @UserId and day = @Day and source = 'life' and sets is null order by created_at desc limit 1)", cancellationToken);
-
-    /// <summary>A tick taken back: the newest rest of today.</summary>
-    public Task<int> UndoRestAsync(Guid userId, CancellationToken cancellationToken = default)
-        => DeleteNewestAsync(userId, "delete from rest_sessions where id = (select id from rest_sessions where user_id = @UserId and day = @Day order by created_at desc limit 1)", cancellationToken);
-
-    private Task<int> DeleteNewestAsync(Guid userId, string sql, CancellationToken cancellationToken)
-        => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
-            sql, new { UserId = userId, Day = Date(clock.Today) }, transaction, cancellationToken: cancellationToken)), cancellationToken);
 
     /// <summary>Last night in minutes, by hand. False outside one to sixteen hours.</summary>
     public async Task<bool> SaveNightAsync(Guid userId, int minutes, CancellationToken cancellationToken = default)

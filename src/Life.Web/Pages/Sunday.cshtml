@@ -1,0 +1,146 @@
+@page "/sunday"
+@model SundayModel
+@using Life.Web.Core
+@{
+    ViewData["Title"] = "Sonntagsstunde";
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+    var step = Model.Hour?.Step ?? 0;
+}
+@if (Model.Hour is null || Model.Hour.FinishedAt is not null)
+{
+    <h1>Sonntagsstunde</h1>
+    <div class="narrow">
+        @if (Model.Hour is not null && Model.Things.Count > 0)
+        {
+            <ul class="tasks">
+                @foreach (var thing in Model.Things)
+                {
+                    <li><span class="task-text">@thing.Text</span></li>
+                }
+            </ul>
+        }
+        <div class="panel now">
+            <p>@(Model.Hour is null ? "Höchstens 60 Minuten" : "Fertig für diese Woche.")</p>
+            <form method="post" asp-page-handler="Start"><button class="@(Model.Hour is null ? "primary" : "take")">@(Model.Hour is null ? "Start" : "Noch einmal")</button></form>
+        </div>
+    </div>
+    return;
+}
+<h1><small>Schritt @step von @CoreRules.SundaySteps · @(Model.MinutesLeft == 0 ? "die Stunde ist um" : $"noch {Model.MinutesLeft} Min.")</small>@SundayModel.Titles[step - 1]</h1>
+<div class="narrow">
+@if (Model.Message is not null)
+{
+    <p class="error" role="alert">@Model.Message</p>
+}
+@switch (step)
+{
+    case 1:
+        <ul class="list">
+            <li><span class="row"><span class="t">Erledigt</span><span class="v">@Model.Look.Done</span></span></li>
+            @if (Model.SportWeek)
+            {
+                <li><span class="row"><span class="t">Sport</span><span class="v">@Model.Look.SportDays von 5</span></span></li>
+            }
+            <li><span class="row"><span class="t">Abendroutine</span><span class="v">@Model.Look.Evenings von 7</span></span></li>
+        </ul>
+        @if (Model.LastThings.Count > 0)
+        {
+            <h2>Drei Dinge der Woche</h2>
+            <ul class="tasks">
+                @foreach (var thing in Model.LastThings)
+                {
+                    <li><span class="task-text">@thing.Text<small>@(thing.Done ? "erledigt" : "offen")</small></span></li>
+                }
+            </ul>
+        }
+        @if (Model.Look.Made.Count > 0)
+        {
+            <h2>Gemacht</h2>
+            <ul class="tasks">
+                @foreach (var (day, text) in Model.Look.Made)
+                {
+                    <li><span class="task-text"><small>@day.ToString("dddd", german)</small>@text</span></li>
+                }
+            </ul>
+        }
+        break;
+    case 2:
+        <form method="post" asp-page-handler="Neglected" class="scale wealth">
+            <input type="hidden" name="from" value="2" />
+            @foreach (var (code, name) in CoreRules.Wealth)
+            {
+                var chosen = Model.Hour.Neglected == code;
+                <button class="pill@(chosen ? " chosen" : "")" name="area" value="@code" aria-pressed="@(chosen ? "true" : "false")">@name</button>
+            }
+        </form>
+        break;
+    case 3:
+        @if (Model.NeglectedName is not null)
+        {
+            <p class="quiet meta">Eines darf aus dem Bereich @Model.NeglectedName kommen.</p>
+        }
+        @if (Model.Things.Count > 0)
+        {
+            <ul class="tasks">
+                @foreach (var thing in Model.Things)
+                {
+                    <li>
+                        <span class="task-text">@thing.Text</span>
+                        @if (!thing.Done)
+                        {
+                            <form method="post" asp-page-handler="Out"><input type="hidden" name="id" value="@thing.Id" /><button class="take quiet-take" aria-label="Auf den Ponyhof: @thing.Text">Ponyhof</button></form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (Model.HasRoom)
+        {
+            <form method="post" asp-page-handler="Add" class="capture add">
+                <label class="sr" for="thing">Neues Ding für die Woche</label>
+                <input id="thing" name="text" type="text" maxlength="300" required autocomplete="off" enterkeyhint="done" placeholder="Ding @(Model.Things.Count + 1) von @CoreRules.MaxThings" />
+                <button aria-label="Für die Woche festlegen">@Navigation.Icon("plus")</button>
+            </form>
+        }
+        break;
+    case 4:
+        @if (Model.Someday.Count == 0)
+        {
+            <p class="quiet empty">Hier liegt nichts.</p>
+        }
+        else
+        {
+            <ul class="tasks someday">
+                @foreach (var item in Model.Someday)
+                {
+                    <li>
+                        <a class="task-text" href="/item/@item.Id">@item.Text</a>
+                        @if (Model.HasRoom)
+                        {
+                            <form method="post" asp-page-handler="In"><input type="hidden" name="id" value="@item.Id" /><button class="take" aria-label="In die Woche: @item.Text">Woche</button></form>
+                        }
+                        <form method="post" asp-page-handler="Strike"><input type="hidden" name="id" value="@item.Id" /><button class="take quiet-take" aria-label="Streichen: @item.Text">Streichen</button></form>
+                    </li>
+                }
+            </ul>
+        }
+        break;
+    default:
+        <ul class="list">
+            <li><a class="row" href="/settings"><span class="ico">@Navigation.Icon("settings")</span><span class="t">Einstellungen</span></a></li>
+            <li><a class="row" href="/settings#feedback"><span class="ico">@Navigation.Icon("coach")</span><span class="t">Fehler oder Änderung melden</span></a></li>
+        </ul>
+        break;
+}
+    <div class="actions steps-nav">
+        @if (step > 1)
+        {
+            <form method="post" asp-page-handler="Back"><input type="hidden" name="from" value="@step" /><button>Zurück</button></form>
+        }
+        else
+        {
+            <span></span>
+        }
+        <form method="post" asp-page-handler="Next"><input type="hidden" name="from" value="@step" /><button class="primary">@(step == CoreRules.SundaySteps ? "Fertig" : "Weiter")</button></form>
+    </div>
+</div>

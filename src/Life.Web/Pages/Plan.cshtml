@@ -26,6 +26,10 @@
     <a class="aside" href="/log">@Navigation.Icon("search") Logbuch</a>
 </nav>
 
+@if (Model.Full)
+{
+    <p class="error" role="alert">Auf Heute stehen schon drei Dinge.</p>
+}
 @if (Model.Error is not null)
 {
     <p class="error" role="alert">@Model.Error</p>

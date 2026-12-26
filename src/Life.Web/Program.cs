@@ -64,6 +64,8 @@ builder.Services.AddSingleton<ILinkReader>(services => services.GetRequiredServi
 builder.Services.AddSingleton<Life.Web.Body.IFoodLookup, Life.Web.Body.OpenFoodFactsLookup>();
 builder.Services.AddSingleton<Life.Web.Body.BodyRepository>();
 builder.Services.AddSingleton<Life.Web.Body.DayRepository>();
+builder.Services.AddSingleton<Life.Web.Core.CoreRepository>();
+builder.Services.AddSingleton<Life.Web.Core.SundayRepository>();
 builder.Services.AddSingleton<PileSorter>();
 builder.Services.AddSingleton<ProjectRepository>();
 builder.Services.AddSingleton<Life.Web.Projects.ProjectSuggestions>();

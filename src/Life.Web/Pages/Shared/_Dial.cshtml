@@ -4,17 +4,15 @@
     var path = Context.Request.Path.Value ?? "/";
     (string Href, string Name, string Icon)[] places =
     [
-        ("/", "Heute", "calendar"),
-        ("/leben", "Ziel", "today"),
-        ("/training", "Training", "body"),
-        ("/rest", "Ruhe", "rest"),
-        ("/log", "Suche", "search"),
+        ("/", "Heute", "today"),
+        ("/sport", "Sport", "body"),
+        ("/routine", "Abend", "rest"),
+        ("/ponyhof", "Ponyhof", "list"),
+        ("/leben", "Mehr", "more"),
     ];
-    // Pages that are reached through "Ziel" keep the wheel turned there.
-    string[] underGoal = ["/project", "/season", "/goal", "/lifeline", "/compass", "/week", "/bearings", "/onboarding", "/body", "/food", "/money", "/people", "/rings", "/challenge", "/vault", "/calendar", "/notifications", "/settings", "/authenticator"];
-    var top = underGoal.Any(start => path.StartsWith(start, StringComparison.Ordinal))
-        ? 1
-        : Math.Max(0, Array.FindIndex(places, p => p.Href == path));
+    // Pages of the core turn the wheel to their place, everything else sits under "Mehr".
+    var exact = Array.FindIndex(places, p => p.Href == path);
+    var top = exact >= 0 ? exact : path is "/capture" or "/sunday" || path.StartsWith("/item/", StringComparison.Ordinal) ? 0 : places.Length - 1;
 }
 <nav class="bar dial" aria-label="Hauptnavigation">
     @* A switch, because only a real tap on one makes the iPhone tick. Without scripts it still opens the wheel. *@
@@ -26,7 +24,7 @@
         {
             var place = places[i];
             <div class="spot" data-pos="@((i - top + places.Length + 2) % places.Length - 2)">
-                <a href="@place.Href" aria-current="@(i == top && (place.Href == path || i == 1) ? "page" : null)">@Life.Web.Pages.Navigation.Icon(place.Icon)<span>@place.Name</span></a>
+                <a href="@place.Href" aria-current="@(i == top && (exact >= 0 || i == places.Length - 1) ? "page" : null)">@Life.Web.Pages.Navigation.Icon(place.Icon)<span>@place.Name</span></a>
             </div>
         }
         <div class="spot hub"><a href="/capture" aria-label="Festhalten">@Life.Web.Pages.Navigation.Icon("plus")</a></div>

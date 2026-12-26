@@ -10,7 +10,7 @@ namespace Life.Web.Push;
 public sealed record PushSubscription(string Endpoint, string P256dh, string Auth);
 
 /// <summary>Which notifications a person wants and when. Times are minutes after midnight in Berlin.</summary>
-public sealed record PushSettings(bool Morning, bool Evening, bool Warning, bool Afternoon, bool WeekStart, int MorningAt, int EveningAt)
+public sealed record PushSettings(bool Morning, bool Evening, bool Warning, bool Afternoon, bool WeekStart, int MorningAt, int EveningAt, bool Sport = true, int SportAt = 12 * 60 + 30)
 {
     public static PushSettings Default { get; } = new(true, true, true, true, true, 7 * 60, 20 * 60 + 30);
 }
@@ -109,6 +109,31 @@ public static class PushRules
         if (settings.WeekStart && monday && !weekStarted && Due(now, WeekStartAt))
         {
             plan.Add(("weekstart", new PushMessage("Wochenstart", "Zehn Minuten für die Woche: Rückblick, Engpass, Wochenziel.", "/week", "weekstart")));
+        }
+
+        return plan;
+    }
+
+    /// <summary>With "Ruhig" on: at most three a day, one each in the morning, at noon and in the evening (Peter, 26.12.2026).</summary>
+    public static IReadOnlyList<(string Key, PushMessage Message)> CorePlan(PushSettings settings, DateOnly today, int now, Life.Web.Core.CoreFacts facts, int open)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(facts);
+        var plan = new List<(string, PushMessage)>();
+        if (settings.Morning && Due(now, settings.MorningAt))
+        {
+            var things = open switch { 0 => "Welche drei Dinge schaffst du bis zur Mittagspause?", 1 => "Ein Ding bis zur Mittagspause.", 2 => "Zwei Dinge bis zur Mittagspause.", _ => "Drei Dinge bis zur Mittagspause." };
+            plan.Add(("morning", new PushMessage("Heute", things, "/", "morning")));
+        }
+
+        if (settings.Sport && Life.Web.Core.CoreRules.IsSportDay(today) && !facts.SportDone && Due(now, settings.SportAt))
+        {
+            plan.Add(("sport", new PushMessage("Sport", "20 Minuten, zu Hause.", "/sport", "sport")));
+        }
+
+        if (settings.Evening && !facts.Closed && Due(now, settings.EveningAt))
+        {
+            plan.Add(("evening", new PushMessage("Abendroutine", "13 Minuten, dann ist der Tag zu.", "/routine", "evening")));
         }
 
         return plan;

@@ -19,17 +19,19 @@
 @if (quiet)
 {
     <div class="narrow">
-        <ul class="list">
-            @foreach (var entry in Model.Lifeline)
+        @foreach (var group in Life.Web.Pages.Navigation.More)
+        {
+            @if (group.Name is not null)
             {
-                <li><a class="row" href="/lifeline/@entry.Level.Code"><span class="t"><small>@entry.Level.Name</small>@(entry.Goal.Length > 0 ? entry.Goal : "Noch offen")</span></a></li>
+                <h2>@group.Name</h2>
             }
-        </ul>
-        <ul class="list after-lenses">
-            <li><a class="row" href="/projects"><span class="ico">@Life.Web.Pages.Navigation.Icon("projects")</span><span class="t">Projekte<small>@(Model.ActiveProjects.Count == 0 ? "Noch keins aktiv" : string.Join(", ", Model.ActiveProjects))</small></span></a></li>
-            <li><a class="row" href="/vault"><span class="ico">@Life.Web.Pages.Navigation.Icon("lock")</span><span class="t">Ablage<small>Verschlüsselt</small></span></a></li>
-            <li><a class="row" href="/settings"><span class="ico">@Life.Web.Pages.Navigation.Icon("settings")</span><span class="t">Einstellungen</span></a></li>
-        </ul>
+            <ul class="list">
+                @foreach (var link in group.Links)
+                {
+                    <li><a class="row" href="@link.Href"><span class="ico">@Life.Web.Pages.Navigation.Icon(link.Icon)</span><span class="t">@link.Name</span></a></li>
+                }
+            </ul>
+        }
     </div>
 }
 else

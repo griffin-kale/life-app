@@ -1,0 +1,30 @@
+@page "/sport"
+@model SportModel
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Sport";
+}
+<h1>Sport</h1>
+<div class="panel now">
+    @if (Model.Done)
+    {
+        <p role="status">Erledigt.</p>
+        @if (Model.Ticked)
+        {
+            <form method="post" asp-page-handler="Undo"><button class="quiet-take take">Zurücknehmen</button></form>
+        }
+    }
+    else if (Model.Seconds is { } seconds)
+    {
+        <p class="focus-time" id="stopwatch" data-running="true" data-seconds="@seconds">@(seconds / 60):@((seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))</p>
+        <p>von @Life.Web.Core.CoreRules.SportMinutes Minuten</p>
+        <form method="post" asp-page-handler="Done"><button class="primary">Erledigt</button></form>
+        <script src="~/js/stopwatch.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+    }
+    else
+    {
+        <p>@Life.Web.Core.CoreRules.SportMinutes Minuten</p>
+        <form method="post" asp-page-handler="Start"><button class="primary">Start</button></form>
+        <form method="post" asp-page-handler="Done"><button class="take">Erledigt</button></form>
+    }
+</div>

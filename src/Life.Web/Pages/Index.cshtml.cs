@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.Features;
 using Life.Web.Auth;
+using Life.Web.Core;
 using Life.Web.Data;
 using Life.Web.Security;
 using Microsoft.AspNetCore.Mvc;
@@ -7,8 +8,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Life.Web.Pages;
 
-/// <summary>Today shows three things: the date, the person's own list and one quiet line for what is done.</summary>
-public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, Life.Web.Body.DayRepository days, BerlinClock clock) : PageModel
+/// <summary>The start screen. With "Ruhig" on it shows only what is due: the list with at most three things, sport or the evening routine.</summary>
+public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, Life.Web.Push.PushRepository push, CoreRepository core, SundayRepository sunday, BerlinClock clock) : PageModel
 {
     public string TodayLine { get; private set; } = "";
 
@@ -29,27 +30,59 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>The rest of today's appointments for the column "Als Nächstes" on wide screens (Peter, 8.12.2026). Empty hides the column.</summary>
     public IReadOnlyList<(string Time, string Title)> Next { get; private set; } = [];
 
-    /// <summary>Movement, rest and sleep, only while "Ruhig" is on.</summary>
-    public Life.Web.Body.DailyView? Daily { get; private set; }
+    /// <summary>What is due now. Without "Ruhig" always the list.</summary>
+    public DayPart Part { get; private set; }
 
-    /// <summary>The goal of this week, only while "Ruhig" is on. Null when none was set since Monday.</summary>
-    public string? WeekGoal { get; private set; }
+    /// <summary>Things from before the limit of three. They stand behind and move up by themselves.</summary>
+    public int Waiting { get; private set; }
 
-    /// <summary>The goal in twenty years, shown small under the week's goal.</summary>
-    public string? TwentyGoal { get; private set; }
+    public bool HasRoom => Open.Count < CoreRules.MaxThings;
+
+    /// <summary>The week's things that are still open and not on Today, offered while there is room.</summary>
+    public IReadOnlyList<WeekThing> WeekThings { get; private set; } = [];
+
+    /// <summary>True on a Sunday until the hour is finished.</summary>
+    public bool SundayOpen { get; private set; }
+
+    public bool SundayRunning { get; private set; }
+
+    /// <summary>"things" shows the list although sport or the evening is due.</summary>
+    [BindProperty(SupportsGet = true, Name = "show")]
+    public string? Show { get; set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
+        TodayLine = clock.TodayLine;
+        var quiet = Navigation.IsQuiet(HttpContext);
+        if (quiet)
+        {
+            var times = await push.SettingsAsync(userId, cancellationToken).ConfigureAwait(false);
+            var facts = await core.FactsAsync(userId, cancellationToken).ConfigureAwait(false);
+            var part = CoreRules.Now(clock.Today, clock.MinuteOfDay, times.SportAt, times.EveningAt, facts.SportDone, facts.Closed);
+            Part = Show == "things" && part != DayPart.Closed ? DayPart.Today : part;
+            if (Part != DayPart.Today)
+            {
+                return;
+            }
+
+            if (clock.Today.DayOfWeek == DayOfWeek.Sunday)
+            {
+                var hour = await sunday.HourAsync(userId, CoreRules.PlannedWeek(clock.Today), cancellationToken).ConfigureAwait(false);
+                SundayOpen = hour?.FinishedAt is null;
+                SundayRunning = hour is not null;
+            }
+        }
+
         // The first look of the day asks for one fresh sort run. Today's own list is not touched by it.
         await piles.RequestAsync(userId, Life.Web.Items.SortMode.Day, cancellationToken).ConfigureAwait(false);
-        TodayLine = clock.TodayLine;
-        Open = await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false);
-        NeedsOnboarding = Open.Count == 0 && (await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false)).OnboardedOn is null;
-        if (Navigation.IsQuiet(HttpContext))
+        var open = await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false);
+        Open = [.. open.Take(CoreRules.MaxThings)];
+        Waiting = open.Count - Open.Count;
+        NeedsOnboarding = !quiet && Open.Count == 0 && (await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false)).OnboardedOn is null;
+        if (quiet && HasRoom)
         {
-            (WeekGoal, TwentyGoal) = await compass.TodayGoalsAsync(userId, clock.WeekStart, cancellationToken).ConfigureAwait(false);
-            Daily = await days.TodayAsync(userId, cancellationToken).ConfigureAwait(false);
+            WeekThings = [.. (await sunday.ThingsAsync(userId, CoreRules.Monday(clock.Today), cancellationToken).ConfigureAwait(false)).Where(t => !t.Done && !t.OnToday)];
         }
 
         RunningItemId = (await focus.RunningAsync(userId, cancellationToken).ConfigureAwait(false))?.ItemId;
@@ -63,48 +96,25 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
         }
     }
 
+    /// <summary>One of the week's things onto Today. Without a free place nothing happens.</summary>
+    public async Task<IActionResult> OnPostTakeAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await items.PutOnTodayAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, id, clock.Today, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Index", new { show = Show });
+    }
+
     /// <summary>The order of Today after dragging. A list that does not match Today exactly changes nothing.</summary>
-    public async Task<IActionResult> OnPostMoveAsync([Microsoft.AspNetCore.Mvc.FromServices] Life.Web.Body.BodyRepository body, CancellationToken cancellationToken)
-    {
-        var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
-        var plan = (await days.TodayAsync(userId, cancellationToken).ConfigureAwait(false)).Move;
-        if (plan != Life.Web.Body.DailyRules.Strength)
-        {
-            await body.LogCardioAsync(userId, plan.Code, plan.Minutes, cancellationToken).ConfigureAwait(false);
-        }
-
-        return RedirectToPage("/Index");
-    }
-
-    public async Task<IActionResult> OnPostRestAsync([Microsoft.AspNetCore.Mvc.FromServices] Life.Web.Rest.RestRepository rest, CancellationToken cancellationToken)
-    {
-        await rest.LogAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, "silence", Life.Web.Body.DailyRules.RestMinutes * 60, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
-    }
-
-    public async Task<IActionResult> OnPostUndoMoveAsync(CancellationToken cancellationToken)
-    {
-        await days.UndoMoveAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
-    }
-
-    public async Task<IActionResult> OnPostUndoRestAsync(CancellationToken cancellationToken)
-    {
-        await days.UndoRestAsync(HttpContext.Features.GetRequiredFeature<CurrentUser>().Id, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
-    }
-
     public async Task<IActionResult> OnPostOrderAsync([Microsoft.AspNetCore.Mvc.FromForm] List<Guid> order, CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
         await items.OrderTodayAsync(userId, order ?? [], cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Index", new { show = Show });
     }
 
     public async Task<IActionResult> OnPostDoneAsync(Guid id, CancellationToken cancellationToken)
     {
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
         await today.MarkDoneAsync(userId, id, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Index", new { show = Show });
     }
 }

@@ -38,11 +38,21 @@ public static class Navigation
         ]),
     ];
 
-    /// <summary>The short sidebar of "Ruhig". "Ziel" is Leben with only the lifeline, the projects and the vault.</summary>
+    /// <summary>What "Mehr" lists while "Ruhig" is on: everything outside the core, nothing deleted (Peter, 26.12.2026).</summary>
+    public static readonly IReadOnlyList<Group> More =
+    [
+        new(null, [new("/sunday", "Sonntagsstunde", "season"), new("/log", "Suche", "search"), new("/settings", "Einstellungen", "settings")]),
+        new("Bereiche", [.. Groups[1].Links, new("/training", "Trainingsplan", "body"), new("/food", "Ernährung", "food"), new("/move", "Bewegen", "body"), new("/sleep", "Schlaf", "rest")]),
+        new("Richtung", Groups[2].Links),
+        new("Planen", [new("/plan", "Plan", "plan"), new("/days", "Woche", "plan"), new("/week", "Wochenstart", "season"), new("/morning", "Morgenfragen", "today"), new("/evening", "Abendfragen", "rest"), new("/focus", "Fokus", "today")]),
+        new("Übriges", [.. Groups[3].Links.Where(l => l.Href is not ("/log" or "/settings"))]),
+    ];
+
+    /// <summary>The short sidebar of "Ruhig": the core, then "Mehr".</summary>
     public static readonly IReadOnlyList<Group> QuietGroups =
     [
-        new(null, [new("/", "Heute", "today"), new("/leben", "Lebenslinie", "lifeline", "/lifeline"), new("/projects", "Projekte", "projects", "/project"), new("/vault", "Ablage", "lock")]),
-        new(null, [new("/settings", "Einstellungen", "settings")]),
+        new(null, [new("/", "Heute", "today"), new("/sport", "Sport", "body"), new("/routine", "Abendroutine", "rest"), new("/sunday", "Sonntagsstunde", "season"), new("/ponyhof", "Ponyhof", "list")]),
+        new(null, [new("/leben", "Mehr", "more"), new("/settings", "Einstellungen", "settings", "/notifications")]),
     ];
 
     public static bool IsQuiet(HttpContext context)
@@ -51,8 +61,8 @@ public static class Navigation
         return context.Features.Get<Life.Web.Settings.Quiet>()?.On == true;
     }
 
-    /// <summary>What the second tab is called: "Ziel" when quiet, else "Leben".</summary>
-    public static string LifeName(HttpContext context) => IsQuiet(context) ? "Ziel" : "Leben";
+    /// <summary>What the page with everything else is called: "Mehr" when quiet, else "Leben".</summary>
+    public static string LifeName(HttpContext context) => IsQuiet(context) ? "Mehr" : "Leben";
 
     /// <summary>True when the path is this link's page or one of its sub pages.</summary>
     public static bool IsCurrent(Link link, string path)
@@ -93,6 +103,8 @@ public static class Navigation
         ["lock"] = "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5\"/>",
         ["search"] = "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4-4\"/>",
         ["settings"] = "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8\"/>",
+        ["list"] = "<path d=\"M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01\"/>",
+        ["more"] = "<path d=\"M5.5 12h.01M12 12h.01M18.5 12h.01\"/><circle cx=\"12\" cy=\"12\" r=\"9\"/>",
         ["plus"] = "<path d=\"M12 5v14M5 12h14\"/>",
     };
 

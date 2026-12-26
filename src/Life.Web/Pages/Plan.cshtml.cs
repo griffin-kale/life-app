@@ -28,6 +28,10 @@ public sealed class PlanModel(PileSorter piles, ItemRepository items, Life.Web.P
 
     public bool WeekOpen { get; private set; }
 
+    /// <summary>Set after "Auf Heute" found no free place.</summary>
+    [BindProperty(SupportsGet = true, Name = "full")]
+    public bool Full { get; set; }
+
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
@@ -44,8 +48,8 @@ public sealed class PlanModel(PileSorter piles, ItemRepository items, Life.Web.P
 
     public async Task<IActionResult> OnPostTodayAsync(Guid id, CancellationToken cancellationToken)
     {
-        await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Plan");
+        var taken = await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage("/Plan", taken ? null : new { full = true });
     }
 
     public async Task<IActionResult> OnPostSortAsync(CancellationToken cancellationToken)

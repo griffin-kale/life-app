@@ -1,0 +1,52 @@
+@page "/routine"
+@model RoutineModel
+@using Life.Web.Core
+@inject Life.Web.Security.CspNonce Nonce
+@{
+    ViewData["Title"] = "Abendroutine";
+    ViewData["Frame"] = false;
+    ViewData["Dial"] = false;
+    var chosen = RoutineModel.Kinds.First(k => k.Kind == Model.Kind);
+}
+@* One flow behind one start: the question, then the timer of the rest page, then the day is closed. rest.js runs the timer.
+   Without scripts the button keeps the answer and closes the day. *@
+<div id="rest-list">
+    <p class="back"><a href="/">Heute</a></p>
+    <h1><small id="reflect-time" data-minutes="@CoreRules.ReflectionMinutes">@CoreRules.ReflectionMinutes Minuten</small>Was hab ich heute gemacht, nicht geplant?</h1>
+    <form method="post" asp-page-handler="Close" class="capture rest-card routine-card" id="routine" data-kind="@chosen.Kind" data-name="@chosen.Name">
+        <label class="sr" for="made">Deine Antwort</label>
+        <textarea id="made" name="made" rows="7" maxlength="@CoreRules.MaxReflection" required>@Model.Made</textarea>
+        @if (Model.Rejected)
+        {
+            <p class="error" role="alert">Ein Satz genügt.</p>
+        }
+        <fieldset class="scale">
+            <legend>Danach @CoreRules.RestMinutes Minuten Ruhe</legend>
+            @foreach (var kind in RoutineModel.Kinds)
+            {
+                <label><input type="radio" name="kind" value="@kind.Kind" data-name="@kind.Name" checked="@(kind.Kind == chosen.Kind)" /><span>@kind.Name</span></label>
+            }
+        </fieldset>
+        <input type="hidden" name="minutes" value="@CoreRules.RestMinutes" />
+        <div class="actions"><span></span><button class="primary rest-go">Weiter</button></div>
+    </form>
+</div>
+
+<section id="rest-run" class="rest-run" hidden aria-live="polite">
+    <p class="quiet" id="rest-name"></p>
+    <div class="breath-circle" id="rest-circle" aria-hidden="true"></div>
+    <p class="focus-time" id="rest-time"></p>
+    <p id="rest-text" class="rest-text"></p>
+    <button type="button" id="rest-breathe" class="primary" hidden>Ich atme wieder</button>
+    <p id="rest-held" class="quiet"></p>
+    <button type="button" id="rest-stop" class="pill">Beenden</button>
+</section>
+
+<form method="post" asp-page-handler="Rested" id="rest-log" hidden>
+    <input type="hidden" name="kind" />
+    <input type="hidden" name="seconds" />
+    <input type="hidden" name="made" />
+</form>
+<script type="application/json" id="rest-scripts">@Html.Raw(RestModel.Scripts)</script>
+<script src="~/js/routine.js" asp-append-version="true" nonce="@Nonce.Value"></script>
+<script src="~/js/rest.js" asp-append-version="true" nonce="@Nonce.Value"></script>

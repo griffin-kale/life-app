@@ -1,0 +1,27 @@
+@page "/ponyhof"
+@model PonyhofModel
+@{
+    ViewData["Title"] = "Ponyhof";
+}
+<h1>Ponyhof</h1>
+<div class="narrow">
+    <form method="post" asp-page="/Capture" class="capture add">
+        <label class="sr" for="wish">Idee, Wunsch oder Umbau</label>
+        <input id="wish" name="text" type="text" maxlength="8000" required autocomplete="off" enterkeyhint="done" placeholder="Idee, Wunsch, Umbau" />
+        <button name="to" value="someday" aria-label="Auf den Ponyhof">@Navigation.Icon("plus")</button>
+    </form>
+    @if (Model.Items.Count > 0)
+    {
+        @* No buttons here on purpose: sorting and deciding belong to the hour on Sunday. *@
+        <ul class="tasks">
+            @foreach (var item in Model.Items)
+            {
+                <li><span class="task-text">@item.Text</span></li>
+            }
+        </ul>
+    }
+    @if (Model.Items.Count == Life.Web.Core.SundayRepository.MaxListed)
+    {
+        <p class="done"><a href="/log">Ältere über die Suche</a></p>
+    }
+</div>

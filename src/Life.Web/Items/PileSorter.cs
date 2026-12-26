@@ -43,17 +43,17 @@ public sealed class PileSorter(Database database, ClaudeClient claude, Life.Web.
         ["parked"] = "geparkt", ["drop"] = "zum Streichen gelegt", ["archived"] = "gestrichen",
     };
 
-    /// <summary>Asks for a run. A day run is asked for at most once per day, on the first look at Today.</summary>
+    /// <summary>Asks for a run. With "Ruhig" on there is none: the person sorts in the hour on Sunday, and a run could merge entries away. A day run is asked for at most once per day, on the first look at Today.</summary>
     public Task RequestAsync(Guid userId, SortMode mode, CancellationToken cancellationToken = default)
         => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
             mode == SortMode.Day
                 ? """
-                  insert into sort_runs (user_id, requested, day) values (@UserId, 'day', @Today)
+                  insert into sort_runs (user_id, requested, day) select @UserId, 'day', @Today where not exists (select 1 from users where id = @UserId and quiet)
                   on conflict (user_id) do update set requested = 'day', day = @Today
                   where sort_runs.day is distinct from @Today
                   """
                 : """
-                  insert into sort_runs (user_id, requested) values (@UserId, 'addendum')
+                  insert into sort_runs (user_id, requested) select @UserId, 'addendum' where not exists (select 1 from users where id = @UserId and quiet)
                   on conflict (user_id) do update set requested = coalesce(sort_runs.requested, 'addendum')
                   """,
             new { UserId = userId, Today = clock.Today.ToDateTime(TimeOnly.MinValue) }, transaction, cancellationToken: cancellationToken)), cancellationToken);

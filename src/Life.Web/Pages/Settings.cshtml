@@ -41,7 +41,11 @@
 <section class="pile" aria-label="Mehr">
     <h2>Mehr</h2>
     <ul class="tasks">
-        @if (!Life.Web.Pages.Navigation.IsQuiet(HttpContext))
+        @if (Life.Web.Pages.Navigation.IsQuiet(HttpContext))
+        {
+            <li><a class="task-text" href="/notifications">Zeiten und Mitteilungen<small>Morgens, mittags, abends</small></a></li>
+        }
+        else
         {
             <li><a class="task-text" href="/notifications">Mitteilungen<small>Welche kommen und wann, Geräte anmelden</small></a></li>
             <li><a class="task-text" href="/coach#notes">Was der Coach weiß<small>Alles sichtbar, jeder Punkt lässt sich streichen</small></a></li>

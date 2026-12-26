@@ -256,7 +256,7 @@ public sealed class CoachRepository(
             case Forget forget:
                 return await RemoveNoteAsync(userId, notes[forget.Number - 1].Id, cancellationToken).ConfigureAwait(false) ? action : new Refused("Diesen Punkt kennt der Coach nicht.");
             case Capture capture:
-                return await today.AddAsync(userId, capture.Text, cancellationToken).ConfigureAwait(false) ? action : new Refused("Das ließ sich nicht festhalten.");
+                return await today.AddAsync(userId, capture.Text, cancellationToken).ConfigureAwait(false) ? action : new Refused("Auf Heute stehen schon drei Dinge.");
             case WeekGoal goal:
                 return await compass.SaveLevelAsync(userId, "week", goal.Text, null, cancellationToken).ConfigureAwait(false) ? action : new Refused("Das Wochenziel ließ sich nicht setzen.");
             case ParkProject or ActivateProject:
@@ -445,6 +445,9 @@ public sealed class CoachRepository(
         {
             case "morning":
                 return Label(CheckinRules.Recovery) is { } recovery ? $"{when} morgens: Erholung {recovery}" : "";
+            case "evening" when answers["day"] is null:
+                // Only the evening routine: its answer is free text and stays in Life.
+                return "";
             case "evening":
                 var drains = answers["drains"] is JsonArray list ? list.Select(d => CheckinRules.Drains.FirstOrDefault(x => x.Code == d?.ToString()).Name).Where(n => n is not null).ToList() : [];
                 return $"{when} abends: Tag {Label(CheckinRules.Day) ?? "ohne Antwort"}{(drains.Count > 0 ? "; Kraft gekostet: " + string.Join(", ", drains) : "")}";
