@@ -34,16 +34,20 @@ public sealed class RestModel(RestRepository rest) : PageModel
     }
 
     /// <summary>The end of a session in the browser.</summary>
-    public async Task<IActionResult> OnPostLogAsync([FromForm] string? kind, [FromForm] int seconds, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostLogAsync([FromForm] string? kind, [FromForm] int seconds, [FromForm] string? from, CancellationToken cancellationToken)
         => await rest.LogAsync(UserId, kind, seconds, cancellationToken).ConfigureAwait(false)
-            ? RedirectToPage("/Rest", new { done = kind })
+            ? Back(kind, from)
             : await FailAsync("Unter einer Minute zählt Life nicht mit.", cancellationToken).ConfigureAwait(false);
 
     /// <summary>A session entered afterwards, in minutes.</summary>
-    public async Task<IActionResult> OnPostAddAsync([FromForm] string? kind, [FromForm] int minutes, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostAddAsync([FromForm] string? kind, [FromForm] int minutes, [FromForm] string? from, CancellationToken cancellationToken)
         => minutes is > 0 and <= 180 && await rest.LogAsync(UserId, kind, minutes * 60, cancellationToken).ConfigureAwait(false)
-            ? RedirectToPage("/Rest", new { done = kind })
+            ? Back(kind, from)
             : await FailAsync("Trag eine Art und die Minuten ein, mindestens eine Minute.", cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Back to where the session began. Both targets are fixed in the code.</summary>
+    private RedirectToPageResult Back(string? kind, string? from)
+        => from == "sport" ? RedirectToPage("/Sport", new { mode = "ruhe", art = kind, rested = true }) : RedirectToPage("/Rest", new { done = kind });
 
     private async Task<IActionResult> FailAsync(string message, CancellationToken cancellationToken)
     {

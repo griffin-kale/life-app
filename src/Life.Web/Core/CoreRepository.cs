@@ -33,13 +33,13 @@ public sealed class CoreRepository(Database database, BerlinClock clock)
             new { UserId = userId, Today = Date(clock.Today), ExternalId = SportId }, transaction, cancellationToken: cancellationToken)), cancellationToken);
 
     /// <summary>Ticks the sport of today. A second tick on the same day changes nothing.</summary>
-    public Task<int> LogSportAsync(Guid userId, CancellationToken cancellationToken = default)
+    public Task<int> LogSportAsync(Guid userId, string kind = "strength", CancellationToken cancellationToken = default)
         => database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
             """
-            insert into workouts (user_id, source, external_id, day, kind, minutes)
-            values (@UserId, 'life', @ExternalId, @Day, 'strength', @Minutes) on conflict do nothing
+            insert into workouts (user_id, source, external_id, day, kind, minutes, zone2_minutes)
+            values (@UserId, 'life', @ExternalId, @Day, @Kind, @Minutes, @Zone2) on conflict do nothing
             """,
-            new { UserId = userId, ExternalId = SportId, Day = Date(clock.Today), Minutes = CoreRules.SportMinutes },
+            new { UserId = userId, ExternalId = SportId, Day = Date(clock.Today), Kind = CoreRules.SportKind(kind), Minutes = CoreRules.SportMinutes, Zone2 = CoreRules.SportKind(kind) == "zone2" ? CoreRules.SportMinutes : (int?)null },
             transaction, cancellationToken: cancellationToken)), cancellationToken);
 
     /// <summary>Takes back only the tick of the sport page, nothing entered elsewhere.</summary>

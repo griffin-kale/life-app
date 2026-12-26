@@ -17,7 +17,12 @@
     input.setAttribute('aria-hidden', 'true');
     input.tabIndex = -1;
     input.autocomplete = 'off';
-    input.addEventListener('change', () => { input.disabled = true; form.requestSubmit(); });
+    input.addEventListener('change', () => {
+      input.disabled = true;
+      form.requestSubmit();
+      // A rest session stays on the page: after a stop the next tap has to work again.
+      setTimeout(() => { input.disabled = false; input.checked = false; }, 2000);
+    });
     const face = document.createElement('label');
     face.className = 'tick';
     face.setAttribute('aria-hidden', 'true');

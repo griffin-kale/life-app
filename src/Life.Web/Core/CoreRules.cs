@@ -20,6 +20,13 @@ public static class CoreRules
 
     public const int SportMinutes = 20;
     public const int ReflectionMinutes = 3;
+
+    /// <summary>The three kinds of sport and of rest the sport page offers, codes of the workouts and rest sessions.</summary>
+    public static readonly IReadOnlyList<(string Code, string Name)> SportKinds = [("strength", "Kraft"), ("zone2", "Laufen"), ("mobility", "Dehnen")];
+    public static readonly IReadOnlyList<(string Code, string Name)> PauseKinds = [("silence", "Stille"), ("breath", "Atmen"), ("nsdr", "NSDR")];
+
+    /// <summary>Anything unknown counts as strength.</summary>
+    public static string SportKind(string? code) => SportKinds.Any(k => k.Code == code) ? code! : SportKinds[0].Code;
     public const int RestMinutes = 10;
     public const int SundayMinutes = 60;
     public const int SundaySteps = 5;

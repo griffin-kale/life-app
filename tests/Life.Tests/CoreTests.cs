@@ -198,7 +198,21 @@ public sealed partial class CoreTests(AppFixture app)
             Assert.Contains("Erledigt.", await Get(client, "/sport"), StringComparison.Ordinal);
 
             Assert.Equal(1, await Service<CoreRepository>().UndoSportAsync(userId));
-            Assert.False((await Service<CoreRepository>().FactsAsync(userId)).SportDone);
+
+            // The kind travels with the start and is kept; anything unknown counts as strength.
+            var chosen = await Get(client, "/sport?art=zone2");
+            Assert.Contains("Dehnen", chosen, StringComparison.Ordinal);
+            await Send(client, "/sport?art=zone2", "/sport?handler=Done", ("art", "zone2"));
+            var week = await Service<Life.Web.Body.BodyRepository>().WeekAsync(userId);
+            Assert.Equal((20, 0), (week.Zone2Minutes, week.Strength));
+            Assert.Equal("strength", CoreRules.SportKind("unfug"));
+
+            // Ten minutes of rest from the same page, and back to it.
+            var rest = await Get(client, "/sport?mode=ruhe&art=breath");
+            Assert.Contains("data-kind=\"breath\"", rest, StringComparison.Ordinal);
+            var logged = await Send(client, "/sport?mode=ruhe", "/rest?handler=Add", ("kind", "nsdr"), ("minutes", "10"), ("from", "sport"));
+            Assert.StartsWith("/sport?", logged.Headers.Location?.ToString(), StringComparison.Ordinal);
+            Assert.Contains("Fertig.", await Get(client, logged.Headers.Location!.ToString()), StringComparison.Ordinal);
         }
         finally
         {

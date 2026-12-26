@@ -10,32 +10,120 @@
 }
 @if (quiet)
 {
-    <h1 class="sr">Sport</h1>
-    @if (Model.Done)
-    {
-        <div class="well"><p role="status">Erledigt.</p></div>
-        @if (Model.Ticked)
+    var pause = Model.Pause;
+    var kinds = pause ? Life.Web.Core.CoreRules.PauseKinds : Life.Web.Core.CoreRules.SportKinds;
+    var name = kinds.First(k => k.Code == Model.Art).Name;
+    var running = !pause && !Model.Done && Model.Seconds is not null;
+    var full = pause ? Model.Rested : Model.Done;
+    var share = full ? 1d : running ? (total - left) / (double)total : 0d;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var minutes = pause ? Life.Web.Core.CoreRules.RestMinutes : Life.Web.Core.CoreRules.SportMinutes;
+    <h1 class="sr">@(pause ? "Ruhe" : "Sport")</h1>
+    <div id="rest-list" class="sport">
+        <div class="dial-read">
+            @if (full)
+            {
+                <p class="dr-time" role="status">@(pause ? "Fertig." : "Erledigt.")</p>
+                @if (!pause && Model.Ticked)
+                {
+                    <form method="post" asp-page-handler="Undo"><input type="hidden" name="art" value="@Model.Art" /><button class="quiet-row">Zurücknehmen</button></form>
+                }
+            }
+            else if (running)
+            {
+                <p class="dr-time" id="countdown" data-left="@left" data-total="@total">@(left / 60):@((left % 60).ToString("00", inv))</p>
+                <p class="dr-sub">@name</p>
+            }
+            else
+            {
+                <p class="dr-time">@minutes:00</p>
+                @if (pause)
+                {
+                    <form method="post" asp-page="/Rest" asp-page-handler="Add"><input type="hidden" name="kind" value="@Model.Art" /><input type="hidden" name="minutes" value="@minutes" /><input type="hidden" name="from" value="sport" /><button class="quiet-row">Schon erledigt</button></form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Done"><input type="hidden" name="art" value="@Model.Art" /><button class="quiet-row">Schon erledigt</button></form>
+                }
+            }
+        </div>
+        <div class="gauge">
+            <div class="g-outer"></div><div class="g-groove"></div><div class="g-plate"></div><div class="g-step"></div>
+            <svg class="g-dots" viewBox="0 0 300 300" aria-hidden="true">
+                @for (var i = 1; i <= 40; i++)
+                {
+                    var angle = i * 9 * Math.PI / 180;
+                    <circle class="@(i <= Math.Round(share * 40) ? "on" : null)" cx="@((150 + 122 * Math.Sin(angle)).ToString("0.##", inv))" cy="@((150 - 122 * Math.Cos(angle)).ToString("0.##", inv))" r="2.6" />
+                }
+            </svg>
+            <svg class="g-knob" viewBox="0 0 300 300" aria-hidden="true">
+                <g id="knob" transform="rotate(@((share * 360).ToString("0.##", inv)) 150 150)"><circle class="g-thumb" cx="150" cy="28" r="26" /><circle class="g-pin" cx="150" cy="28" r="4.5" /></g>
+            </svg>
+            @if (full)
+            {
+                <span class="g-core is-full" aria-hidden="true"></span>
+            }
+            else if (running)
+            {
+                <form method="post" asp-page-handler="Done" data-tick class="g-form">
+                    <input type="hidden" name="art" value="@Model.Art" />
+                    <button class="g-core is-on"><span class="g-stop" aria-hidden="true"></span><span class="sr">Sport beenden</span></button>
+                </form>
+            }
+            else if (pause)
+            {
+                <form class="g-form rest-card" data-tick data-kind="@Model.Art" data-name="@name" data-pace="">
+                    <input type="hidden" name="minutes" value="@minutes" />
+                    <button class="g-core rest-go" hidden><span class="g-play" aria-hidden="true"></span><span class="sr">Ruhe starten</span></button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Start" data-tick class="g-form">
+                    <input type="hidden" name="art" value="@Model.Art" />
+                    <button class="g-core"><span class="g-play" aria-hidden="true"></span><span class="sr">Sport starten</span></button>
+                </form>
+            }
+        </div>
+        @if (!running)
         {
-            <form method="post" asp-page-handler="Undo"><button class="quiet-row">Zurücknehmen</button></form>
+            @if (!full)
+            {
+                <nav class="kinds" aria-label="Art">
+                    @foreach (var (code, label) in kinds)
+                    {
+                        <a asp-page="/Sport" asp-route-mode="@(pause ? "ruhe" : null)" asp-route-art="@code" aria-current="@(code == Model.Art ? "true" : null)">@label</a>
+                    }
+                </nav>
+            }
+            <nav class="switch" aria-label="Sport oder Ruhe">
+                <a asp-page="/Sport" aria-current="@(pause ? null : "page")">Sport</a>
+                <a asp-page="/Sport" asp-route-mode="ruhe" aria-current="@(pause ? "page" : null)">Ruhe</a>
+            </nav>
         }
-    }
-    else if (Model.Seconds is not null)
+    </div>
+    if (running)
     {
-        <form method="post" asp-page-handler="Done" data-tick class="well-form">
-            <button class="well">
-                <span class="sr">Sport beenden</span>
-                <svg viewBox="0 0 208 208" aria-hidden="true"><circle cx="104" cy="104" r="101" /></svg>
-                <span id="countdown" data-left="@left" data-total="@total">@(left / 60):@((left % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))</span>
-            </button>
-        </form>
         <script src="~/js/sport.js" asp-append-version="true" nonce="@Nonce.Value"></script>
     }
-    else
+    if (pause && !full)
     {
-        <form method="post" asp-page-handler="Start" data-tick class="well-form">
-            <button class="well"><span>@Life.Web.Core.CoreRules.SportMinutes:00</span> <span class="sr">Sport starten</span></button>
+        <section id="rest-run" class="rest-run" hidden aria-live="polite">
+            <p class="quiet" id="rest-name"></p>
+            <div class="breath-circle" id="rest-circle" aria-hidden="true"></div>
+            <p class="focus-time" id="rest-time"></p>
+            <p id="rest-text" class="rest-text"></p>
+            <button type="button" id="rest-breathe" class="primary" hidden>Ich atme wieder</button>
+            <p id="rest-held" class="quiet"></p>
+            <button type="button" id="rest-stop" class="pill">Beenden</button>
+        </section>
+        <form method="post" asp-page="/Rest" asp-page-handler="Log" id="rest-log" hidden>
+            <input type="hidden" name="kind" />
+            <input type="hidden" name="seconds" />
+            <input type="hidden" name="from" value="sport" />
         </form>
-        <form method="post" asp-page-handler="Done"><button class="quiet-row">Schon erledigt</button></form>
+        <script type="application/json" id="rest-scripts">@Html.Raw(RestModel.Scripts)</script>
+        <script src="~/js/rest.js" asp-append-version="true" nonce="@Nonce.Value"></script>
     }
     return;
 }
