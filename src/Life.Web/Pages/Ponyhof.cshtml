@@ -2,14 +2,19 @@
 @model PonyhofModel
 @{
     ViewData["Title"] = "Ponyhof";
+    ViewData["Core"] = "ponyhof";
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
 }
-<h1>Ponyhof</h1>
+<h1 class="@(quiet ? "sr" : null)">Ponyhof</h1>
 <div class="narrow">
-    <form method="post" asp-page="/Capture" class="capture add">
-        <label class="sr" for="wish">Idee, Wunsch oder Umbau</label>
-        <input id="wish" name="text" type="text" maxlength="8000" required autocomplete="off" enterkeyhint="done" placeholder="Idee, Wunsch, Umbau" />
-        <button name="to" value="someday" aria-label="Auf den Ponyhof">@Navigation.Icon("plus")</button>
-    </form>
+    @if (!quiet)
+    {
+        <form method="post" asp-page="/Capture" class="capture add">
+            <label class="sr" for="wish">Idee, Wunsch oder Umbau</label>
+            <input id="wish" name="text" type="text" maxlength="8000" required autocomplete="off" enterkeyhint="done" placeholder="Idee, Wunsch, Umbau" />
+            <button name="to" value="someday" aria-label="Auf den Ponyhof">@Navigation.Icon("plus")</button>
+        </form>
+    }
     @if (Model.Items.Count > 0)
     {
         @* No buttons here on purpose: sorting and deciding belong to the hour on Sunday. *@

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>Capture: onto Today while a place is free, onto the Ponyhof list always.</summary>
-public sealed class CaptureModel(TodayRepository today) : PageModel
+public sealed class CaptureModel(TodayRepository today, Life.Web.Items.ItemRepository items, SundayRepository sunday, Life.Web.Security.BerlinClock clock) : PageModel
 {
     public bool Rejected { get; private set; }
 
@@ -19,9 +19,34 @@ public sealed class CaptureModel(TodayRepository today) : PageModel
 
     public string Text { get; private set; } = "";
 
+    /// <summary>What stands on Today, for "Was weicht?".</summary>
+    public IReadOnlyList<TodayItem> Open { get; private set; } = [];
+
+    public IReadOnlyList<WeekThing> WeekThings { get; private set; } = [];
+
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) => HasRoom = await RoomAsync(cancellationToken).ConfigureAwait(false);
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        HasRoom = await RoomAsync(cancellationToken).ConfigureAwait(false);
+        WeekThings = [.. (await sunday.ThingsAsync(UserId, CoreRules.Monday(clock.Today), cancellationToken).ConfigureAwait(false)).Where(t => !t.Done && !t.OnToday)];
+    }
+
+    /// <summary>One gives way to the Ponyhof list and the new thing takes its place. The empty id means the new one gives way.</summary>
+    public async Task<IActionResult> OnPostSwapAsync([FromForm] string? text, [FromForm] Guid id, CancellationToken cancellationToken)
+    {
+        if (id != Guid.Empty && !string.IsNullOrWhiteSpace(text) && text.Trim().Length <= TodayRepository.MaxTextLength)
+        {
+            await items.MoveToPileAsync(UserId, id, "parked", clock.Today, cancellationToken).ConfigureAwait(false);
+            if (await today.AddAsync(UserId, text, cancellationToken).ConfigureAwait(false))
+            {
+                return RedirectToPage("/Index");
+            }
+        }
+
+        await today.AddSomedayAsync(UserId, text, cancellationToken).ConfigureAwait(false);
+        return RedirectToPage(id == Guid.Empty ? "/Index" : "/Ponyhof");
+    }
 
     public async Task<IActionResult> OnPostAsync([FromForm] string? text, [FromForm] string? to, CancellationToken cancellationToken)
     {
@@ -37,6 +62,11 @@ public sealed class CaptureModel(TodayRepository today) : PageModel
         HasRoom = await RoomAsync(cancellationToken).ConfigureAwait(false);
         Text = text ?? "";
         Full = !someday && !HasRoom && !string.IsNullOrWhiteSpace(text);
+        if (Full)
+        {
+            Open = [.. (await today.OpenAsync(UserId, cancellationToken).ConfigureAwait(false)).Take(CoreRules.MaxThings)];
+        }
+
         return Page();
     }
 

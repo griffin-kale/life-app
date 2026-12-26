@@ -1,15 +1,27 @@
 <!DOCTYPE html>
+@inject Life.Web.Security.BerlinClock Clock
+@inject Life.Web.Security.CspNonce Nonce
 @{
     // Without a choice Life follows the device (Peter, 24.12.2026); dark and light can be fixed per device.
     var chosen = Life.Web.Pages.SettingsModel.ThemeOf(Context.Request.Cookies[Life.Web.Pages.SettingsModel.ThemeCookie]);
     var theme = chosen == "system" ? null : chosen;
+    // "Ruhig" wears the look "Mulde" (Peter, 26.12.2026): dark blue by day, red from 18 to 6, whatever the device says.
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(Context);
+    var night = Life.Web.Pages.Look.Night(Clock.MinuteOfDay);
+    if (quiet) { theme = "dark"; }
+    var core = quiet && ViewData["Core"] as string is { } kind ? "core core-" + kind : null;
 }
-<html lang="de" data-theme="@theme">
+<html lang="de" data-theme="@theme" class="@(quiet ? night ? "mulde night" : "mulde" : null)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="@(theme ?? "light dark")" />
-    @if (theme == "dark")
+    @if (quiet)
+    {
+        <meta name="theme-color" content="@(night ? "#000000" : "#0A1126")" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    }
+    else if (theme == "dark")
     {
         <meta name="theme-color" content="#162531" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,17 +37,21 @@
     }
     <title>@ViewData["Title"] · Life</title>
     <link rel="stylesheet" href="~/css/life.css" asp-append-version="true" />
+    @if (quiet)
+    {
+        <link rel="stylesheet" href="~/css/mulde.css" asp-append-version="true" />
+        <script src="~/js/mulde.js" asp-append-version="true" nonce="@Nonce.Value" defer></script>
+    }
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="~/icons/icon-192.png" asp-append-version="true" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Life" />
 </head>
-<body class="@(ViewData["Focus"] as bool? == true ? "focus" : null)">
+<body class="@(ViewData["Focus"] as bool? == true ? "focus" : core)">
     @{
         var frame = ViewData["Frame"] as bool? != false;
         var path = Context.Request.Path.Value ?? "/";
-        var quiet = Life.Web.Pages.Navigation.IsQuiet(Context);
     }
     @if (frame)
     {

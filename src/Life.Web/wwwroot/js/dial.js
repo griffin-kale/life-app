@@ -6,9 +6,30 @@
   const lens = dial.querySelector('.dial-lens');
   const spots = [...dial.querySelectorAll('.spot:not(.hub)')];
   const count = spots.length;
-  const top = () => spots.findIndex((spot) => spot.dataset.pos === '0');
-  const home = top();
-  const turnTo = (index) => spots.forEach((spot, i) => { spot.dataset.pos = String(((i - index + count + 2) % count) - 2); });
+  const home = spots.findIndex((spot) => spot.dataset.pos === '0');
+  // The angle of the wheel in degrees, one place every 45. Without script the places stand by data-pos.
+  const step = 45;
+  const round = step * count;
+  const wrap = (a) => ((((a + round / 2) % round) + round) % round) - round / 2;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let shown = home * step;
+  let goal = shown;
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    shown = calm.matches || Math.abs(goal - shown) < 0.2 ? goal : shown + (goal - shown) * 0.22;
+    spots.forEach((spot, i) => {
+      const a = wrap(i * step - shown);
+      const r = a * Math.PI / 180;
+      spot.style.transform = `translate(${Math.sin(r) * 136}px, ${-Math.cos(r) * 136}px)`;
+      spot.style.opacity = String(Math.max(0, Math.min(1, (108 - Math.abs(a)) / 14)) * (1 - Math.abs(a) / 600));
+      spot.dataset.pos = String(Math.round(wrap(i * step - goal) / step));
+    });
+    if (shown !== goal) frame = requestAnimationFrame(paint);
+  };
+  const kick = () => { if (!frame) frame = requestAnimationFrame(paint); };
+  const turnTo = (angle) => { goal += wrap(angle - goal); kick(); };
+  const nearest = () => ((Math.round(goal / step) % count) + count) % count;
 
   // Only a real tap on a switch makes the iPhone tick, so every place gets an unseen one on top of its link.
   for (const spot of dial.querySelectorAll('.spot')) {
@@ -32,7 +53,7 @@
   const start = (event) => {
     release();
     swallow = false;
-    press = { x: event.clientX, from: top(), held: false, turned: false };
+    press = { x: event.clientX, from: goal, held: false, turned: false };
     if (event.currentTarget === lens && !toggle.checked) {
       press.timer = setTimeout(() => { press.held = true; toggle.checked = true; }, 300);
     }
@@ -46,7 +67,8 @@
     press.held = true;
     press.turned = true;
     toggle.checked = true;
-    turnTo((((press.from - Math.round(dx / 55)) % count) + count) % count);
+    goal = press.from - dx * 0.45;
+    kick();
   };
   const end = () => {
     if (!press) return;
@@ -56,7 +78,11 @@
     // The click that may follow a hold must not close the wheel again.
     swallow = true;
     setTimeout(() => { toggle.checked = true; }, 0);
-    if (turned) location.assign(spots[top()].querySelector('a').href);
+    if (turned) {
+      const index = nearest();
+      turnTo(index * step);
+      setTimeout(() => location.assign(spots[index].querySelector('a').href), calm.matches ? 0 : 240);
+    }
   };
 
   for (const handle of [lens, dial.querySelector('.disc')]) {
@@ -67,8 +93,9 @@
     handle.addEventListener('contextmenu', (event) => event.preventDefault());
   }
   lens.addEventListener('click', (event) => { if (swallow) { event.preventDefault(); swallow = false; } });
-  toggle.addEventListener('change', () => { if (!toggle.checked) turnTo(home); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { toggle.checked = false; turnTo(home); } });
+  toggle.addEventListener('change', () => { if (!toggle.checked) turnTo(home * step); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { toggle.checked = false; turnTo(home * step); } });
   // Coming back with the back button, the wheel is closed.
-  window.addEventListener('pageshow', () => { toggle.checked = false; turnTo(home); });
+  paint();
+  window.addEventListener('pageshow', () => { toggle.checked = false; turnTo(home * step); });
 })();

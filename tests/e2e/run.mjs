@@ -43,7 +43,11 @@ async function newPage(context) {
 async function check(page, label) {
   await page.evaluate(axeSource);
   const result = await page.evaluate(() =>
-    axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+    // The red night of "Mulde" is dim on purpose (Peter, 26.12.2026), so its contrast is not measured. The run may happen at any hour.
+    axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      rules: { 'color-contrast': { enabled: !document.documentElement.classList.contains('night') } },
+    }));
   for (const violation of result.violations) {
     const data = violation.nodes[0].any?.[0]?.data;
     const detail = data?.contrastRatio ? ` (${data.fgColor} on ${data.bgColor}, ${data.contrastRatio}:1)` : '';
@@ -191,20 +195,25 @@ try {
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="on"]')]);
   // "/" depends on the hour, "?show=things" always shows the list.
   await go(page, '/?show=things', 'quiet-full');
-  expect(!(await page.$('form.add')), 'a full Today still offers a place');
+  expect(!(await page.$('.slot.free')), 'a full Today still offers a place');
   expect(!(await page.$('a[href="/plan"]')), 'quiet Today still links to Plan');
   await go(page, '/capture', null);
-  expect(!(await page.$('button[value="today"]')), 'a full Today can still be chosen');
-  await post(page, 'form.capture', { text: 'Eine erfundene Idee für den Ponyhof' });
+  await page.type('#text', 'Ein erfundenes viertes Ding');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.keyboard.press('Enter')]);
+  expect((await text(page)).includes('Was weicht?'), 'a fourth thing does not ask what gives way');
+  await check(page, 'what-gives-way');
+  await go(page, '/capture', null);
+  await page.type('#text', 'Eine erfundene Idee für den Ponyhof');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[value="someday"]')]);
   expect(path(page) === '/ponyhof' && (await text(page)).includes('Eine erfundene Idee'), 'the idea is not on the Ponyhof list');
   await go(page, '/?show=things', null);
-  await post(page, '#today form', {});
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('#today .tick')]);
   await go(page, '/?show=things', 'quiet-room');
-  expect(await page.$('form.add'), 'one done and still no room');
+  expect(await page.$('.slot.is-done'), 'the done thing lost its place');
 
   await go(page, '/sport', 'sport');
   await post(page, 'form[action*="handler=Start"]', {});
-  expect(await page.$('#stopwatch'), 'sport has no running clock');
+  expect(await page.$('#countdown'), 'sport has no running clock');
   await check(page, 'sport-running');
   await post(page, 'form[action*="handler=Done"]', {});
   await go(page, '/sport', 'sport-done');
@@ -251,6 +260,14 @@ try {
     }
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  for (const night of [false, true]) {
+    for (const p of ['/?show=things', '/sport', '/routine', '/ponyhof', '/leben', '/capture']) {
+      await go(page, p, null);
+      await page.evaluate((on) => document.documentElement.classList.toggle('night', on), night);
+      await new Promise((r) => setTimeout(r, 500));
+      if (shotDir) await page.screenshot({ path: `${shotDir}/mulde-${night ? 'red' : 'day'}${p.replace(/[/?=]/g, '-')}.png` });
+    }
+  }
   // The wheel behind the lens: tap opens it, holding and dragging turns it, a tap on a place goes there.
   await go(page, '/', null);
   await page.click('.dial-lens');
@@ -267,7 +284,7 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await new Promise((r) => setTimeout(r, 450));
-  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.mouse.move(x - 110, y, { steps: 6 }).then(() => page.mouse.up())]);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.mouse.move(x - 200, y, { steps: 6 }).then(() => page.mouse.up())]);
   expect(page.url().endsWith('/routine'), `turning the wheel went to ${page.url()} instead of /routine`);
   await go(page, '/', null);
   await page.click('.dial-lens');

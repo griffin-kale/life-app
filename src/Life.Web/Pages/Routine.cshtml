@@ -6,16 +6,27 @@
     ViewData["Title"] = "Abendroutine";
     ViewData["Frame"] = false;
     ViewData["Dial"] = false;
+    ViewData["Core"] = "evening";
+    var quiet = Life.Web.Pages.Navigation.IsQuiet(HttpContext);
     var chosen = RoutineModel.Kinds.First(k => k.Kind == Model.Kind);
 }
 @* One flow behind one start: the question, then the timer of the rest page, then the day is closed. rest.js runs the timer.
    Without scripts the button keeps the answer and closes the day. *@
 <div id="rest-list">
     <p class="back"><a href="/">Heute</a></p>
-    <h1><small id="reflect-time" data-minutes="@CoreRules.ReflectionMinutes">@CoreRules.ReflectionMinutes Minuten</small>Was hab ich heute gemacht, nicht geplant?</h1>
+    @if (quiet && Model.Done.Count > 0)
+    {
+        <ul class="done-list" aria-label="Heute erledigt">
+            @foreach (var item in Model.Done)
+            {
+                <li>@item.Text</li>
+            }
+        </ul>
+    }
+    <h1 class="question"><small id="reflect-time" data-minutes="@CoreRules.ReflectionMinutes">@CoreRules.ReflectionMinutes Minuten</small>Was hab ich heute gemacht, nicht geplant?</h1>
     <form method="post" asp-page-handler="Close" class="capture rest-card routine-card" id="routine" data-kind="@chosen.Kind" data-name="@chosen.Name">
         <label class="sr" for="made">Deine Antwort</label>
-        <textarea id="made" name="made" rows="7" maxlength="@CoreRules.MaxReflection" required>@Model.Made</textarea>
+        <textarea id="made" name="made" rows="@(quiet ? 3 : 7)" maxlength="@CoreRules.MaxReflection" required>@Model.Made</textarea>
         @if (Model.Rejected)
         {
             <p class="error" role="alert">Ein Satz genügt.</p>

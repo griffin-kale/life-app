@@ -8,12 +8,15 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>The evening routine: one question, ten minutes of rest, then the day is closed. The answer never goes to Claude.</summary>
-public sealed class RoutineModel(CoreRepository core, RestRepository rest) : PageModel
+public sealed class RoutineModel(CoreRepository core, RestRepository rest, Life.Web.Data.TodayRepository today, Life.Web.Security.BerlinClock clock) : PageModel
 {
     /// <summary>The kinds of rest that exist with ten minutes.</summary>
     public static readonly IReadOnlyList<RestTemplate> Kinds = [.. RestRules.Templates.Where(t => t.Minutes.Contains(CoreRules.RestMinutes))];
 
     public string Made { get; private set; } = "";
+
+    /// <summary>What got done today, oldest first. No counter.</summary>
+    public IReadOnlyList<Life.Web.Data.TodayItem> Done { get; private set; } = [];
 
     /// <summary>The kind used last, else the first.</summary>
     public string Kind { get; private set; } = Kinds[0].Kind;
@@ -25,6 +28,7 @@ public sealed class RoutineModel(CoreRepository core, RestRepository rest) : Pag
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         Made = await core.ReflectionAsync(UserId, cancellationToken).ConfigureAwait(false);
+        Done = [.. (await today.DoneSinceAsync(UserId, clock.DayStart, cancellationToken).ConfigureAwait(false)).Reverse()];
         Kind = await core.LastRestAsync(UserId, [.. Kinds.Select(k => k.Kind)], cancellationToken).ConfigureAwait(false) ?? Kind;
     }
 
@@ -38,6 +42,7 @@ public sealed class RoutineModel(CoreRepository core, RestRepository rest) : Pag
         if (!await core.SaveReflectionAsync(UserId, made, cancellationToken).ConfigureAwait(false))
         {
             Rejected = true;
+            Done = [.. (await today.DoneSinceAsync(UserId, clock.DayStart, cancellationToken).ConfigureAwait(false)).Reverse()];
             return Page();
         }
 

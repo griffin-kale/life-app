@@ -1,0 +1,105 @@
+/* "Mulde" (Peter, 26.12.2026): what "Ruhig" wears. One dark blue ground, sunk rings, a serif, champagne as the only signal.
+   From 18 to 6 the same in pure red on black. Every page takes the colours; the core pages also their layout at the thumb.
+   The night red is dimmer than WCAG AA asks for, on purpose (see README). */
+:root.mulde.mulde {
+  --bg: #0A1126; --ink: #EAE5D9; --soft: #8B93AB; --acc: #C2A878; --ring: #56648F; --ring-soft: #323F68;
+  --hole: #070C1C; --shade: rgb(0 0 0 / 0.6); --disc-top: #141E39; --edge: #26325A; --lens-top: #1B2645; --lens-edge: #34426E; --weight: 400;
+  --ground: var(--bg); --surface: #111A33; --surface-2: #18223F; --track: var(--ring-soft); --text: var(--ink); --quiet: var(--soft); --faint: var(--soft);
+  --line: var(--ring-soft); --press: rgb(234 229 217 / 0.06); --accent: var(--acc); --accent-text: var(--acc); --on-accent: var(--bg);
+  --alert: #FF9AA6; --pick: var(--acc); --on-pick: var(--bg); --hi: var(--lens-top); --lo: var(--bg); --well: var(--hole);
+  --rim: transparent; --sh: var(--shade); --gl: transparent; --glow: transparent;
+  --raise: none; --key: inset 0 0 0 1px var(--ring-soft); --sink: inset 0 0 0 1px var(--ring-soft), inset 0 3px 6px var(--shade);
+  --face: none; --grain: none; --font: ui-serif, "New York", Georgia, serif;
+  --lens-ink: var(--ink); --lens-quiet: var(--soft); --glass: var(--hole); --glass-shadow: var(--sink); --glare: none; --iris: none;
+  --dot: var(--ring-soft); --dot-on: var(--acc); --dot-glow: none;
+}
+:root.mulde.mulde.night {
+  --bg: #000000; --ink: #E30000; --soft: #C80000; --acc: #C80000; --ring: #7A0000; --ring-soft: #480000;
+  --hole: #000000; --shade: transparent; --disc-top: #000000; --edge: #4A0000; --lens-top: #000000; --lens-edge: #7A0000; --weight: 500;
+  --surface: #000000; --surface-2: #140000; --press: rgb(227 0 0 / 0.1); --alert: #E30000;
+}
+@supports (color: color(display-p3 1 0 0)) {
+  :root.mulde.mulde.night { --ink: color(display-p3 0.89 0 0); --soft: color(display-p3 0.74 0 0); --acc: color(display-p3 0.74 0 0); --ring: color(display-p3 0.45 0 0); --lens-edge: color(display-p3 0.45 0 0); }
+}
+.mulde body { font-weight: var(--weight); -webkit-tap-highlight-color: transparent; }
+.mulde .primary { box-shadow: none; }
+
+/* ---------- The core pages: everything sits where the thumb is ---------- */
+.mulde .core .page { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100dvh; max-width: 430px; padding: calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 148px); }
+.mulde .core-evening .page, .mulde .core-capture .page { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 12vh); }
+.mulde .core-sport .page { align-items: center; justify-content: center; }
+.mulde h1.date { margin: 0 0 20px; padding-left: 44px; font-size: 17px; font-weight: var(--weight); letter-spacing: 0; color: var(--quiet); }
+.mulde #life-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mulde h1.question { margin: 0 0 28px; font-size: 28px; font-weight: var(--weight); letter-spacing: 0; line-height: 1.25; }
+.mulde h1.question small { display: none; }
+
+/* Three places. */
+.slots { list-style: none; margin: 0; padding: 0; }
+.slot { display: flex; align-items: center; gap: 16px; min-height: 64px; font-size: 21px; line-height: 1.3; }
+.slot .task-text { padding: 10px 0; }
+.slot form, .well-form { position: relative; margin: 0; }
+.mark { flex: none; display: block; position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--hole); box-shadow: inset 0 0 0 1px var(--ring), inset 0 3px 6px var(--shade); }
+.slot button.mark:active { box-shadow: inset 0 0 0 1px var(--acc), inset 0 4px 9px var(--shade); }
+/* A target of 44 px around the ring. */
+.slot button.mark::before { content: ""; position: absolute; inset: -8px; }
+.is-done .mark, .free .mark { box-shadow: inset 0 0 0 1px var(--ring-soft), inset 0 3px 6px var(--shade); }
+.is-done .mark::after { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--acc); animation: fill 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes fill { from { transform: scale(0); } }
+.is-done .task-text { color: var(--quiet); font-style: italic; }
+.free a { display: flex; align-items: center; width: 100%; min-height: 64px; }
+.tick { position: absolute; inset: -8px; overflow: hidden; opacity: 0; cursor: pointer; }
+.tick input { appearance: auto; margin: 0; min-height: 0; }
+.quiet-row { display: inline-flex; align-items: center; min-height: 56px; color: var(--quiet); font-size: 17px; text-decoration: none; }
+
+/* Sport: one well, the time lives inside. */
+.well { position: relative; display: flex; align-items: center; justify-content: center; width: 208px; height: 208px; margin-bottom: 24px; border-radius: 50%; background: var(--hole); box-shadow: inset 0 0 0 1px var(--ring-soft), inset 0 6px 16px var(--shade); color: var(--ink); font-size: 44px; font-variant-numeric: tabular-nums; }
+.well p { margin: 0; font-size: 28px; }
+button.well:active { box-shadow: inset 0 0 0 1px var(--ring), inset 0 10px 24px var(--shade); }
+.well svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.well circle { fill: none; stroke: var(--acc); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 634.6; stroke-dashoffset: 634.6; transition: stroke-dashoffset 1s linear; }
+.well-form .tick { inset: 0 0 24px; border-radius: 50%; }
+.mulde .now { padding: 0; box-shadow: none; }
+
+/* Abend: the done list, the question, one field. */
+.done-list { list-style: none; margin: 0 0 32px; padding: 0; }
+.done-list li { position: relative; padding: 7px 0 7px 22px; font-size: 19px; font-style: italic; line-height: 1.3; color: var(--quiet); overflow-wrap: anywhere; }
+.done-list li::before { content: ""; position: absolute; left: 0; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+.mulde .capture textarea, .mulde .capture input[type="text"] { border-radius: 28px; padding: 14px 22px; font-size: 21px; caret-color: var(--acc); }
+.mulde .core-evening .capture textarea { min-height: 0; resize: none; }
+.mulde .core-capture .capture.line { align-items: flex-start; }
+.mulde .capture > button.quiet-row { min-height: 56px; padding: 0 22px; background: none; box-shadow: none; color: var(--quiet); }
+
+/* Ponyhof and Mehr: rows, nothing else. */
+.mulde .core-ponyhof .tasks, .rows { list-style: none; margin: 0; padding: 0; background: none; box-shadow: none; }
+.mulde .core-ponyhof .tasks li { border: 0; padding: 0; font-size: 21px; }
+.rows a, .rows button { display: flex; align-items: center; width: 100%; min-height: 56px; font-size: 21px; text-align: left; text-decoration: none; }
+.rows form { width: 100%; margin: 0; }
+.all summary { display: flex; align-items: center; min-height: 56px; margin-top: 24px; font-size: 21px; color: var(--quiet); cursor: pointer; list-style: none; }
+.all summary::-webkit-details-marker { display: none; }
+
+/* Was weicht? */
+.swap button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; font-size: 21px; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+
+/* ---------- The wheel: a dot opens it, open it is a plus ---------- */
+.mulde .dial { background: none; }
+.mulde .dial-toggle, .mulde .dial-lens { bottom: calc(env(safe-area-inset-bottom) + 24px); width: 64px; height: 64px; margin-left: -32px; }
+.mulde .dial-lens, .mulde .hub a { background: linear-gradient(var(--lens-top), var(--bg)); box-shadow: inset 0 0 0 1px var(--lens-edge), 0 2px 6px var(--shade), 0 8px 20px var(--shade); }
+.mulde .dial-lens::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--acc); }
+.mulde .dial-toggle:checked ~ .dial-scrim { background: var(--bg); }
+.mulde .dial-toggle:checked ~ .wheel { bottom: calc(env(safe-area-inset-bottom) + 56px); }
+.mulde .disc { background: none; box-shadow: none; }
+.mulde .disc circle { stroke: var(--edge); stroke-width: 1; }
+.mulde .disc .pointer { stroke: none; fill: var(--acc); }
+.mulde .disc .from { stop-color: var(--disc-top); }
+.mulde .disc .to { stop-color: var(--bg); }
+.mulde .spot { left: -52px; top: -28px; width: 104px; height: 56px; transition: none; }
+.mulde .spot a { color: var(--soft); font-size: 17px; font-weight: var(--weight); }
+.mulde .spot[data-pos="0"] a { color: var(--ink); font-size: 28px; font-weight: var(--weight); }
+.mulde .spot[data-pos="-2"] { transform: translate(-136px, 0); }
+.mulde .spot[data-pos="-1"] { transform: translate(-96px, -96px); }
+.mulde .spot[data-pos="0"] { transform: translateY(-136px); }
+.mulde .spot[data-pos="1"] { transform: translate(96px, -96px); }
+.mulde .spot[data-pos="2"] { transform: translate(136px, 0); }
+.mulde .spot.hub { left: -32px; top: -32px; width: 64px; height: 64px; }
+.mulde .hub a::before, .mulde .hub a::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 1.5px; background: var(--acc); transform: translate(-50%, -50%); }
+.mulde .hub a::after { width: 1.5px; height: 18px; }
