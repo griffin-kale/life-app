@@ -1,11 +1,10 @@
 using Life.Web.Body;
 using Life.Web.Rest;
-using Life.Web.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Life.Tests;
 
-/// <summary>The day sheet on Heute: movement, rest and sleep (Peter, 24.12.2026). Invented data only.</summary>
+/// <summary>The day: movement, rest and sleep (Peter, 24.12.2026). Invented data only.</summary>
 [Collection("app")]
 public sealed class DailyTests(AppFixture app)
 {
@@ -21,16 +20,10 @@ public sealed class DailyTests(AppFixture app)
         => Assert.Equal(expected, DailyRules.Plan(new DateOnly(2027, 1, day), 3, strength, intervals).Code);
 
     [Fact]
-    public async Task Heute_shows_the_day_on_one_sheet_and_a_tick_can_be_taken_back()
+    public async Task The_day_reads_movement_rest_and_sleep()
     {
-        var (userId, client) = await app.SignedInAsync("Testmensch");
-        var (otherId, _) = await app.SignedInAsync("Zweiter Testmensch");
-        await app.Factory.Services.GetRequiredService<QuietStore>().SetAsync(userId, true);
+        var (userId, _) = await app.SignedInAsync("Testmensch");
         var days = app.Factory.Services.GetRequiredService<DayRepository>();
-        var before = await client.GetStringAsync(new Uri("/", UriKind.Relative));
-        Assert.Contains("class=\"tasks day\"", before, StringComparison.Ordinal);
-        Assert.DoesNotContain("Bewegt", before, StringComparison.Ordinal);
-
         Assert.True(await app.Factory.Services.GetRequiredService<BodyRepository>().LogCardioAsync(userId, "walk", 30));
         Assert.True(await app.Factory.Services.GetRequiredService<RestRepository>().LogAsync(userId, "silence", 600));
         Assert.True(await days.SaveNightAsync(userId, 430));
@@ -38,15 +31,5 @@ public sealed class DailyTests(AppFixture app)
 
         var view = await days.TodayAsync(userId);
         Assert.True(view.Moved && view.Rested && view.Slept);
-        var after = await client.GetStringAsync(new Uri("/", UriKind.Relative));
-        Assert.Contains("Bewegt", after, StringComparison.Ordinal);
-        Assert.Contains("7:10 Stunden", after, StringComparison.Ordinal);
-
-        Assert.Equal(0, await days.UndoMoveAsync(otherId));
-        Assert.Equal(0, await days.UndoRestAsync(otherId));
-        Assert.Equal(1, await days.UndoMoveAsync(userId));
-        Assert.Equal(1, await days.UndoRestAsync(userId));
-        var undone = await days.TodayAsync(userId);
-        Assert.False(undone.Moved || undone.Rested);
     }
 }

@@ -12,61 +12,35 @@
 }
 <h1><small>@day[0]<span class="sr">, </span></small>@day[^1]</h1>
 
+@if (Model.Part == Life.Web.Core.DayPart.Sport)
+{
+    <div class="panel now">
+        <h2>Sport</h2>
+        <p>@Life.Web.Core.CoreRules.SportMinutes Minuten</p>
+        <a class="primary" href="/sport">Start</a>
+    </div>
+    <p class="done"><a href="/?show=things">Die drei Dinge</a></p>
+    return;
+}
+@if (Model.Part == Life.Web.Core.DayPart.Evening)
+{
+    <div class="panel now">
+        <h2>Abendroutine</h2>
+        <p>@(Life.Web.Core.CoreRules.ReflectionMinutes + Life.Web.Core.CoreRules.RestMinutes) Minuten</p>
+        <a class="primary" href="/routine">Start</a>
+    </div>
+    <p class="done"><a href="/?show=things">Die drei Dinge</a></p>
+    return;
+}
+@if (Model.Part == Life.Web.Core.DayPart.Closed)
+{
+    <p class="closed">Der Tag ist zu.</p>
+    return;
+}
+
 <div class="@(Model.Next.Count > 0 ? "cols" : "narrow")">
 <div>
-@if (quiet)
-{
-    <a class="week-goal" href="/lifeline/week?from=today">
-        <small>Diese Woche</small>
-        <b>@(Model.WeekGoal ?? "Wochenziel setzen")</b>
-        @if (Model.TwentyGoal is not null)
-        {
-            <span>In 20 Jahren: @Model.TwentyGoal</span>
-        }
-    </a>
-    if (Model.Daily is { } daily)
-    {
-        var strength = daily.Move.Code == "strength";
-        <ul class="tasks day" aria-label="Jeden Tag">
-            <li>
-                @if (daily.Moved)
-                {
-                    <form method="post" asp-page-handler="UndoMove"><button class="check checked" aria-label="Bewegung zurücknehmen"><span></span></button></form>
-                }
-                else if (strength)
-                {
-                    @* Strength needs its sets, so the circle opens the session. *@
-                    <a class="check" href="/training" aria-label="Krafteinheit eintragen"><span></span></a>
-                }
-                else
-                {
-                    <form method="post" asp-page-handler="Move"><button class="check" aria-label="@(daily.Move.Name) abhaken"><span></span></button></form>
-                }
-                <a class="task-text" href="@(strength && !daily.Moved ? "/training" : "/move")">@(daily.Moved ? "Bewegt" : daily.Move.Name)<small>@(daily.Move.Minutes) Min</small></a>
-            </li>
-            <li>
-                @if (daily.Rested)
-                {
-                    <form method="post" asp-page-handler="UndoRest"><button class="check checked" aria-label="Ruhe zurücknehmen"><span></span></button></form>
-                }
-                else
-                {
-                    <form method="post" asp-page-handler="Rest"><button class="check" aria-label="Ruhe abhaken"><span></span></button></form>
-                }
-                <a class="task-text" href="/rest">Ruhe<small>@Life.Web.Body.DailyRules.RestMinutes Min, abends</small></a>
-                @if (!daily.Rested)
-                {
-                    <a class="start" href="/rest">Start</a>
-                }
-            </li>
-            <li>
-                <a class="check@(daily.Slept ? " checked" : "")" href="/sleep" aria-label="@(daily.Slept ? "Schlaf, Ziel erreicht" : "Schlaf eintragen")"><span></span></a>
-                <a class="task-text" href="/sleep">Schlaf<small>@(daily.SleepMinutes is { } night ? Life.Web.Body.DailyRules.Clock(night) + " Stunden" : "noch kein Wert")</small></a>
-            </li>
-        </ul>
-    }
-}
-else if (all > 0)
+@if (!quiet && all > 0)
 {
     var lens = new Life.Web.Pages.Look.Lens(
         open > 0 ? "/focus?item=" + Model.Open[0].Id : "/focus",
@@ -77,13 +51,21 @@ else if (all > 0)
     <partial name="_Lens" model="lens" />
 }
 
+@if (Model.SundayOpen)
+{
+    <div class="panel now">
+        <h2>Sonntagsstunde</h2>
+        <a class="primary" href="/sunday">@(Model.SundayRunning ? "Weiter" : "Start")</a>
+    </div>
+}
+
 @if (Model.Open.Count == 0)
 {
     @if (Model.NeedsOnboarding)
     {
         <p class="empty"><a class="running" href="/onboarding">Life einrichten</a></p>
     }
-    else
+    else if (!quiet)
     {
         <p class="quiet empty">Noch nichts für heute.</p>
     }
@@ -94,7 +76,7 @@ else
         @foreach (var item in Model.Open)
         {
             <li data-id="@item.Id">
-                <form method="post" asp-page-handler="Done">
+                <form method="post" asp-page-handler="Done" asp-route-show="@Model.Show">
                     <input type="hidden" name="id" value="@item.Id" />
                     <button class="check" aria-label="Abzeichnen: @item.Text"><span></span></button>
                 </form>
@@ -110,9 +92,38 @@ else
     @if (Model.Open.Count > 1)
     {
         @* Dragging sends the whole order here. Without script the item page has "Nach oben" and "Nach unten". *@
-        <form id="order" method="post" asp-page-handler="Order" hidden></form>
+        <form id="order" method="post" asp-page-handler="Order" asp-route-show="@Model.Show" hidden></form>
         <script src="~/js/reorder.js" asp-append-version="true" nonce="@Nonce.Value"></script>
     }
+}
+
+@if (Model.HasRoom && quiet)
+{
+    <form method="post" asp-page="/Capture" class="capture add">
+        <label class="sr" for="thing">Neues Ding für heute</label>
+        <input id="thing" name="text" type="text" maxlength="300" required autocomplete="off" enterkeyhint="done" placeholder="Ding @(Model.Open.Count + 1) von @Life.Web.Core.CoreRules.MaxThings" />
+        <button name="to" value="today" aria-label="Auf Heute">@Navigation.Icon("plus")</button>
+    </form>
+    @if (Model.WeekThings.Count > 0)
+    {
+        <h2>Aus der Woche</h2>
+        <ul class="tasks">
+            @foreach (var thing in Model.WeekThings)
+            {
+                <li>
+                    <span class="task-text">@thing.Text</span>
+                    <form method="post" asp-page-handler="Take" asp-route-show="@Model.Show">
+                        <input type="hidden" name="id" value="@thing.Id" />
+                        <button class="take" aria-label="Auf Heute: @thing.Text">Auf Heute</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+}
+@if (Model.Waiting > 0)
+{
+    <p class="done">@(Model.Waiting == 1 ? "1 weiteres rückt nach" : $"{Model.Waiting} weitere rücken nach"), sobald eines erledigt ist.</p>
 }
 
 @if (Model.QuestionOpen && !quiet)

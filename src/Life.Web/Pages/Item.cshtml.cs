@@ -51,6 +51,10 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
     /// <summary>Only an https address becomes a link on the page. Anything else is never rendered as one.</summary>
     public string? SafeUrl => Uri.TryCreate(Item.Url, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps ? address.AbsoluteUri : null;
 
+    /// <summary>Set after "Auf Heute" found no free place.</summary>
+    [BindProperty(SupportsGet = true, Name = "full")]
+    public bool Full { get; set; }
+
     private Guid UserId => HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
@@ -111,8 +115,9 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
 
     public async Task<IActionResult> OnPostOnTodayAsync(Guid id, CancellationToken cancellationToken)
     {
-        await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false)
+            ? RedirectToPage("/Index")
+            : RedirectToPage("/Item", new { id, full = true });
     }
 
     public async Task<IActionResult> OnPostPileAsync(Guid id, [FromForm] string? pile, CancellationToken cancellationToken)
@@ -120,7 +125,7 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
         if (pile == "archived")
         {
             await items.ArchiveAsync(UserId, id, cancellationToken).ConfigureAwait(false);
-            return RedirectToPage("/Plan");
+            return RedirectToPage(Navigation.IsQuiet(HttpContext) ? "/Ponyhof" : "/Plan");
         }
 
         await items.MoveToPileAsync(UserId, id, pile ?? "", clock.Today, cancellationToken).ConfigureAwait(false);

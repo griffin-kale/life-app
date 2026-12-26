@@ -10,9 +10,13 @@
 }
 else
 {
-    <p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Heute" : "Plan")</a></p>
+    <p class="back"><a href="@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "/ponyhof" : "/plan")">@(Life.Web.Pages.Navigation.IsQuiet(HttpContext) ? "Ponyhof" : "Plan")</a></p>
 }
 <h1>@Model.Item.Label</h1>
+@if (Model.Full)
+{
+    <p class="error" role="alert">Auf Heute stehen schon drei Dinge.</p>
+}
 
 @if (Model.CategoryName is not null || Model.DueLine is not null)
 {

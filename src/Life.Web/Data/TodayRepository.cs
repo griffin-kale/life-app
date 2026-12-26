@@ -1,4 +1,5 @@
 using Dapper;
+using Life.Web.Core;
 
 namespace Life.Web.Data;
 
@@ -31,8 +32,19 @@ public sealed class TodayRepository(Database database, Life.Web.Security.BerlinC
                 """,
                 new { UserId = userId, DayStart = dayStart.ToUniversalTime() }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList(), cancellationToken);
 
-    /// <summary>Captures a thought and puts it at the end of today's list. Returns false for empty or oversized text.</summary>
-    public async Task<bool> AddAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+    /// <summary>Captures a thought and puts it at the end of today's list. False for empty or oversized text and when three things are open already.</summary>
+    public Task<bool> AddAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+        => InsertAsync(userId, text, true, "now", null, cancellationToken);
+
+    /// <summary>Captures onto the Ponyhof list. There is always room.</summary>
+    public Task<bool> AddSomedayAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+        => InsertAsync(userId, text, false, "parked", null, cancellationToken);
+
+    /// <summary>One of the three things of the week that starts on this Monday. False when the week has three.</summary>
+    public Task<bool> AddToWeekAsync(Guid userId, string? text, DateOnly monday, CancellationToken cancellationToken = default)
+        => InsertAsync(userId, text, false, "week", monday, cancellationToken);
+
+    private async Task<bool> InsertAsync(Guid userId, string? text, bool onToday, string pile, DateOnly? monday, CancellationToken cancellationToken)
     {
         var clean = text?.Trim();
         if (string.IsNullOrEmpty(clean) || clean.Length > MaxTextLength)
@@ -40,21 +52,28 @@ public sealed class TodayRepository(Database database, Life.Web.Security.BerlinC
             return false;
         }
 
-        await database.AsUserAsync(userId, async (connection, transaction) =>
+        return await database.AsUserAsync(userId, async (connection, transaction) =>
         {
+            await Places.LockAsync(connection, transaction, userId, cancellationToken).ConfigureAwait(false);
+            if ((onToday && !await Places.TodayHasRoomAsync(connection, transaction, userId, cancellationToken).ConfigureAwait(false))
+                || (monday is { } week && !await Places.WeekHasRoomAsync(connection, transaction, userId, week, cancellationToken).ConfigureAwait(false)))
+            {
+                return false;
+            }
+
             var id = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
                 """
-                insert into items (user_id, text, on_today, pile, category, today_rank)
-                values (@UserId, @Text, true, 'now', 'task',
-                  (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today))
+                insert into items (user_id, text, on_today, pile, category, week_of, today_rank)
+                values (@UserId, @Text, @OnToday, @Pile, case when @Pile = 'parked' then null else 'task' end, @Monday,
+                  case when @OnToday then (select coalesce(max(today_rank), 0) + 1 from items where user_id = @UserId and on_today) end)
                 returning id
                 """,
-                new { UserId = userId, Text = clean }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+                new { UserId = userId, Text = clean, OnToday = onToday, Pile = pile, Monday = monday?.ToDateTime(TimeOnly.MinValue) }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
             // A known person named in the entry counts as a contact. This runs in Life, without Claude.
-            return await Life.Web.People.PeopleRepository.RecordMentionsAsync(connection, transaction, userId, id, clean, clock.Today, cancellationToken).ConfigureAwait(false);
+            await Life.Web.People.PeopleRepository.RecordMentionsAsync(connection, transaction, userId, id, clean, clock.Today, cancellationToken).ConfigureAwait(false);
+            return true;
         }, cancellationToken).ConfigureAwait(false);
-        return true;
     }
 
     public async Task<bool> MarkDoneAsync(Guid userId, Guid itemId, CancellationToken cancellationToken = default)

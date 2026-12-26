@@ -15,6 +15,9 @@ public sealed class NotificationsModel(PushRepository push) : PageModel
         ("afternoon", "Nachmittag um 15 Uhr, wenn von Heute noch nichts erledigt ist"), ("weekstart", "Wochenstart am Montag um 8:30"),
     ];
 
+    /// <summary>With "Ruhig" on: one in the morning, one at noon, one in the evening.</summary>
+    public static readonly IReadOnlyList<(string Field, string Label)> CoreKinds = [("morning", "Morgens: Heute"), ("sport", "Mittags: Sport"), ("evening", "Abends: Abendroutine")];
+
     public bool Available => push.Available;
 
     public string? PublicKey => push.PublicKey;
@@ -36,6 +39,7 @@ public sealed class NotificationsModel(PushRepository push) : PageModel
         "evening" => Settings.Evening,
         "warning" => Settings.Warning,
         "afternoon" => Settings.Afternoon,
+        "sport" => Settings.Sport,
         _ => Settings.WeekStart,
     };
 
@@ -49,7 +53,7 @@ public sealed class NotificationsModel(PushRepository push) : PageModel
         }
     }
 
-    public async Task<IActionResult> OnPostSaveAsync(string[]? kinds, string? morningAt, string? eveningAt, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostSaveAsync(string[]? kinds, string? morningAt, string? eveningAt, string? sportAt, CancellationToken cancellationToken)
     {
         var chosen = (kinds ?? []).ToHashSet(StringComparer.Ordinal);
         if (PushRules.Minutes(morningAt) is not { } morning || PushRules.Minutes(eveningAt) is not { } evening)
@@ -59,7 +63,22 @@ public sealed class NotificationsModel(PushRepository push) : PageModel
             return Page();
         }
 
-        await push.SaveSettingsAsync(UserId, new PushSettings(chosen.Contains("morning"), chosen.Contains("evening"), chosen.Contains("warning"), chosen.Contains("afternoon"), chosen.Contains("weekstart"), morning, evening), cancellationToken).ConfigureAwait(false);
+        var current = await push.SettingsAsync(UserId, cancellationToken).ConfigureAwait(false);
+        if (Navigation.IsQuiet(HttpContext))
+        {
+            if (PushRules.Minutes(sportAt) is not { } sport || sport <= morning || sport >= evening || evening < Life.Web.Core.CoreRules.EarliestEvening)
+            {
+                Message = "Erst morgens, dann Sport, dann abends. Der Abend beginnt frühestens um 17:00.";
+                await OnGetAsync(cancellationToken).ConfigureAwait(false);
+                return Page();
+            }
+
+            // The other kinds are not on this form and keep their setting for the day "Ruhig" goes off.
+            await push.SaveSettingsAsync(UserId, current with { Morning = chosen.Contains("morning"), Sport = chosen.Contains("sport"), Evening = chosen.Contains("evening"), MorningAt = morning, SportAt = sport, EveningAt = evening }, cancellationToken).ConfigureAwait(false);
+            return Redirect("/notifications");
+        }
+
+        await push.SaveSettingsAsync(UserId, new PushSettings(chosen.Contains("morning"), chosen.Contains("evening"), chosen.Contains("warning"), chosen.Contains("afternoon"), chosen.Contains("weekstart"), morning, evening, current.Sport, current.SportAt), cancellationToken).ConfigureAwait(false);
         return Redirect("/notifications");
     }
 

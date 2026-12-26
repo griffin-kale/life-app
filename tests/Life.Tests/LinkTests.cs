@@ -170,6 +170,7 @@ public sealed partial class LinkTests(AppFixture app)
 
             // Without a link nothing is fetched.
             var before = app.Links.Asked.Count;
+            Assert.True(await Service<TodayRepository>().MarkDoneAsync(userId, dead)); // Today holds three at most
             var plain = await CaptureAsync(userId, "Nur ein Gedanke");
             await Service<ItemSorter>().SortAsync(userId, plain);
             Assert.Equal(before, app.Links.Asked.Count);

@@ -127,6 +127,8 @@
   }
 }
 * { box-sizing: border-box; }
+/* A display of its own must not bring back what a page or script hides. */
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -247,10 +249,6 @@ h2 a { font-weight: 400; text-decoration: none; }
   .cols > * > h2:first-child { margin-top: 0; }
 }
 .narrow { max-width: 44rem; }
-.week-goal { display: block; margin: 0 0 1.25rem; padding: 0 4px 1.1rem; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
-.week-goal small { display: block; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiet); }
-.week-goal b { display: block; margin: 6px 0; font-size: 1.4rem; font-weight: 500; line-height: 1.25; }
-.week-goal span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 0.875rem; color: var(--quiet); }
 
 /* ---------- Lists in a card ---------- */
 .tasks, .links, .list { list-style: none; margin: 0; padding: 0 0 0 16px; background: var(--face); border-radius: var(--r-l); box-shadow: var(--raise); }
@@ -282,12 +280,6 @@ h2 a { font-weight: 400; text-decoration: none; }
 .row .ico svg.i { width: 18px; height: 18px; }
 
 /* Today: one plate under the lens. The first task is what comes now: stronger, with an orange mark on its bead. */
-/* Heute: the three things of every day on one sheet, above the list. */
-.day { margin-top: 20px; }
-.day li { min-height: 62px; gap: 8px; }
-.day .task-text small { display: block; color: var(--quiet); font-size: 0.8125rem; font-weight: 400; }
-.day .start { display: flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--accent-text); font-size: 0.9375rem; text-decoration: none; }
-.day + .blocks, .day ~ .empty { margin-top: 18px; }
 .blocks { margin-top: 28px; }
 .blocks li { min-height: 62px; }
 .blocks li:first-child { font-weight: 600; }
@@ -724,3 +716,21 @@ body.resting .bar { display: none; }
 /* Today: the column "Als Nächstes" only on wide screens; the iPhone keeps three things. */
 .today-next { display: none; }
 @media (min-width: 1100px) { .today-next { display: block; } }
+
+/* The core (Peter, 26.12.2026): one card for what is due now, one line to add, the hour on Sunday. */
+.now { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px; margin: 0 0 20px; max-width: 44rem; }
+.now h2 { font-size: 1.5rem; font-weight: 400; margin: 0; }
+.now p { margin: 0; color: var(--quiet); }
+.now .focus-time { color: var(--text); }
+.now form { margin: 0; }
+.tasks + .now { margin-top: 20px; }
+.closed { margin: 30vh 0 0; text-align: center; font-size: 1.25rem; font-weight: 300; color: var(--quiet); }
+.capture.add { flex-direction: row; margin: 18px 0; }
+.capture.add input { flex: 1; min-width: 0; }
+.capture.add > button:not([class]) { flex: none; width: 50px; padding: 0; display: grid; place-items: center; color: var(--accent-text); }
+.choices { display: flex; gap: 10px; }
+.routine-card { background: none; }
+.steps-nav { margin-top: 28px; }
+.steps-nav button:not(.primary) { min-height: 50px; padding: 0 22px; color: var(--quiet); background: none; box-shadow: none; }
+.wealth { flex-direction: column; align-items: stretch; gap: 10px; }
+.someday li { gap: 14px; }

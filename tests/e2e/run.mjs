@@ -189,24 +189,61 @@ try {
   // ----- "Ruhig": only the core stays ------------------------------------------------------------
   await go(page, '/settings', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="on"]')]);
-  await go(page, '/lifeline/week?from=today', null);
-  await post(page, 'form.capture', { goal: 'Ein erfundenes Wochenziel für den ruhigen Tag' });
-  expect((await text(page)).includes('Ein erfundenes Wochenziel'), 'quiet Today misses the goal of the week');
+  // "/" depends on the hour, "?show=things" always shows the list.
+  await go(page, '/?show=things', 'quiet-full');
+  expect(!(await page.$('form.add')), 'a full Today still offers a place');
   expect(!(await page.$('a[href="/plan"]')), 'quiet Today still links to Plan');
-  await go(page, '/move', null);
-  await post(page, 'form.capture', { kind: 'walk', minutes: '30' });
-  expect((await text(page)).toLowerCase().includes('bewegt'), 'the walk is not ticked on Heute');
-  await go(page, '/sleep', null);
-  await post(page, 'form.capture', { hours: '7', minutes: '10' });
-  expect((await text(page)).includes('7:10'), 'the night is not on Heute');
-  await go(page, '/', null);
-  await post(page, 'ul.day form', {});
-  await post(page, 'ul.day form', {});
+  await go(page, '/capture', null);
+  expect(!(await page.$('button[value="today"]')), 'a full Today can still be chosen');
+  await post(page, 'form.capture', { text: 'Eine erfundene Idee für den Ponyhof' });
+  expect(path(page) === '/ponyhof' && (await text(page)).includes('Eine erfundene Idee'), 'the idea is not on the Ponyhof list');
+  await go(page, '/?show=things', null);
+  await post(page, '#today form', {});
+  await go(page, '/?show=things', 'quiet-room');
+  expect(await page.$('form.add'), 'one done and still no room');
+
+  await go(page, '/sport', 'sport');
+  await post(page, 'form[action*="handler=Start"]', {});
+  expect(await page.$('#stopwatch'), 'sport has no running clock');
+  await check(page, 'sport-running');
+  await post(page, 'form[action*="handler=Done"]', {});
+  await go(page, '/sport', 'sport-done');
+  expect((await text(page)).includes('Erledigt.'), 'sport is not ticked');
+
+  await go(page, '/sunday', 'sunday-start');
+  await post(page, 'form[action*="handler=Start"]', {});
+  for (const step of [1, 2, 3, 4, 5]) {
+    if (step === 3) {
+      await post(page, 'form[action*="handler=Add"]', { text: 'Ein erfundenes Ding für die Woche' });
+      expect((await text(page)).includes('Ein erfundenes Ding für die Woche'), 'the thing of the week is missing');
+    }
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
+      await check(page, `sunday-${step}-${scheme}`);
+    }
+    if (step === 2) {
+      await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[value="body"]')]);
+    } else await post(page, 'form[action*="handler=Next"]', {});
+  }
+  await go(page, '/sunday', 'sunday-done');
+  expect((await text(page)).includes('Fertig für diese Woche'), 'the hour is not finished');
+
+  // The routine: the answer is kept when the rest begins; the clock of the page is turned on, so nobody waits ten minutes.
+  await go(page, '/routine', 'routine');
+  await page.type('#made', 'Etwas Erfundenes gemacht');
+  await page.click('.rest-go');
+  await page.waitForSelector('#rest-run:not([hidden])');
+  await check(page, 'routine-rest');
+  await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 601000; });
+  await page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 15000 });
+  expect(path(page) === '/', `the routine ended on ${page.url()}`);
+  await go(page, '/routine', null);
+  expect(await page.$eval('#made', (field) => field.value) === 'Etwas Erfundenes gemacht', 'the answer of the evening is lost');
   for (const [width, mobile] of [[390, true], [1280, false]]) {
     await page.setViewport({ width, height: 844, isMobile: mobile, hasTouch: mobile });
     for (const scheme of ['light', 'dark']) {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-      for (const p of [...pages, '/move', '/sleep', '/capture', '/lifeline/week', '/authenticator', itemLink]) {
+      for (const p of [...pages, '/move', '/sleep', '/capture', '/ponyhof', '/sport', '/sunday', '/lifeline/week', '/authenticator', itemLink]) {
         await go(page, p, `quiet-${width}-${scheme}${p.replace(/\//g, '-') || '-today'}`);
         expect(await page.$('.dial-lens'), `no wheel on ${p}`);
         expect(!(await page.$('.back a[href="/plan"]')), `${p} leads back to Plan`);
@@ -223,7 +260,7 @@ try {
     await check(page, `quiet-390-${scheme}-wheel`);
   }
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.spot[data-pos="1"] .tick')]);
-  expect(page.url().endsWith('/leben'), `the wheel went to ${page.url()} instead of /leben`);
+  expect(page.url().endsWith('/sport'), `the wheel went to ${page.url()} instead of /sport`);
   await go(page, '/', null);
   const lens = await (await page.$('.dial-lens')).boundingBox();
   const [x, y] = [lens.x + lens.width / 2, lens.y + lens.height / 2];
@@ -231,7 +268,7 @@ try {
   await page.mouse.down();
   await new Promise((r) => setTimeout(r, 450));
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.mouse.move(x - 110, y, { steps: 6 }).then(() => page.mouse.up())]);
-  expect(page.url().endsWith('/training'), `turning the wheel went to ${page.url()} instead of /training`);
+  expect(page.url().endsWith('/routine'), `turning the wheel went to ${page.url()} instead of /routine`);
   await go(page, '/', null);
   await page.click('.dial-lens');
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.hub .tick')]);
@@ -251,7 +288,7 @@ try {
   await go(page, '/login', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('form[data-passkey] button')]);
   expect(path(page) === '/', `passkey sign-in ended on ${page.url()}`);
-  expect((await text(page)).includes('Erfundene Aufgabe für heute'), 'after signing in again Today misses the item');
+  expect((await text(page)).includes('Zweite erfundene Aufgabe'), 'after signing in again Today misses the item');
 } catch (error) {
   problems.push(`run stopped: ${error.stack ?? error}`);
 } finally {

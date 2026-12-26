@@ -177,3 +177,11 @@ Every German word of the interface maps to exactly one English name in the code.
 | Seitenleiste | sidebar (`.side`, `Navigation.Groups`) | from 768 px, every area |
 | Bereiche · Richtung · Mehr | groups of `Navigation` | same order in the sidebar and on Leben |
 | Als Nächstes | next appointments (`IndexModel.Next`) | Heute, only from 1100 px and only with appointments |
+| Kern | core (`Life.Web.Core`) | what "Ruhig" shows since 26.12.2026 |
+| Ding (für heute) | thing, an item on Today | at most three open |
+| Sport | sport (`/sport`) | `strength` without sets, key `sport` |
+| Abendroutine | evening routine (`/routine`) | `made`, `closed` in the evening check-in |
+| Sonntagsstunde | the hour on Sunday (`/sunday`, `sunday_hours`) | steps 1 to 5 |
+| Zu kurz gekommen | neglected | `time`, `people`, `rest`, `body`, `money` |
+| Drei Dinge der Woche | the week's things (`items.week_of`) | the Monday of the week |
+| Ponyhof | someday list (`/ponyhof`, `SundayRepository.SomedayAsync`) | everything open outside Today and the week |

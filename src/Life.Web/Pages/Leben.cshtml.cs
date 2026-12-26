@@ -39,6 +39,12 @@ public sealed class LebenModel(CompassRepository compass, ProjectRepository proj
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        if (Navigation.IsQuiet(HttpContext))
+        {
+            // "Mehr" is a plain list of links.
+            return;
+        }
+
         var userId = HttpContext.Features.GetRequiredFeature<CurrentUser>().Id;
         Lifeline = await compass.LifelineAsync(userId, cancellationToken).ConfigureAwait(false);
         State = await compass.StateAsync(userId, cancellationToken).ConfigureAwait(false);

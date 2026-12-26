@@ -14,7 +14,7 @@ public sealed record WeekReview(int Done, int FocusMinutes, IReadOnlyList<Projec
 /// <summary>Check-ins and the start of the week of one person. The answers stay in Life; nothing here goes to Claude.</summary>
 public sealed class CheckinRepository(Database database, BerlinClock clock)
 {
-    /// <summary>Saves a check-in for today, the weekly one for the running week. A second one replaces the first. False when a required answer is missing.</summary>
+    /// <summary>Saves a check-in for today, the weekly one for the running week. A second one replaces the first; the evening routine's own two fields stay. False when a required answer is missing.</summary>
     public async Task<bool> SaveAsync(Guid userId, string? kind, IReadOnlyDictionary<string, IReadOnlyList<string>> form, CancellationToken cancellationToken = default)
     {
         var withWho = kind == "week" && (await StateAsync(userId, cancellationToken).ConfigureAwait(false)).WhoDue;
@@ -26,7 +26,8 @@ public sealed class CheckinRepository(Database database, BerlinClock clock)
         await database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
             """
             insert into checkins (user_id, kind, day, answers) values (@UserId, @Kind, @Day, @Answers::jsonb)
-            on conflict (user_id, kind, day) do update set answers = excluded.answers, created_at = now()
+            on conflict (user_id, kind, day) do update set created_at = now(),
+              answers = excluded.answers || (select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) from jsonb_each(checkins.answers) where key in ('made', 'closed'))
             """,
             new { UserId = userId, Kind = kind, Day = Date(CheckinRules.DayFor(kind!, clock.Today)), Answers = answers.ToJsonString() }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false);
         return true;

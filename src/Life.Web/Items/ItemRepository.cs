@@ -1,4 +1,5 @@
 using Dapper;
+using Life.Web.Core;
 using Life.Web.Data;
 
 namespace Life.Web.Items;
@@ -77,7 +78,7 @@ public sealed class ItemRepository(Database database)
     public Task<bool> TakeOffTodayAsync(Guid userId, Guid itemId, DateOnly today, CancellationToken cancellationToken = default)
         => MoveToPileAsync(userId, itemId, "week", today, cancellationToken);
 
-    /// <summary>Onto Today, at the end. Nothing is pushed away for it.</summary>
+    /// <summary>Onto Today, at the end. False when three things are open there already.</summary>
     public Task<bool> PutOnTodayAsync(Guid userId, Guid itemId, DateOnly today, CancellationToken cancellationToken = default)
         => MoveToPileAsync(userId, itemId, "now", today, cancellationToken);
 
@@ -99,6 +100,15 @@ public sealed class ItemRepository(Database database)
             if (before.Status is not ("new" or "sorted") || (pile == "now" ? before.OnToday : from == pile && !before.OnToday))
             {
                 return false;
+            }
+
+            if (pile == "now")
+            {
+                await Places.LockAsync(connection, transaction, userId, cancellationToken).ConfigureAwait(false);
+                if (!await Places.TodayHasRoomAsync(connection, transaction, userId, cancellationToken).ConfigureAwait(false))
+                {
+                    return false;
+                }
             }
 
             await connection.ExecuteAsync(new CommandDefinition(
@@ -151,7 +161,8 @@ public sealed class ItemRepository(Database database)
             new { UserId = userId, ItemId = itemId }, cancellationToken);
 
     /// <summary>
-    /// Sets the order of Today as the person dragged it. Only a complete list of exactly the open items on Today counts;
+    /// Sets the order of Today as the person dragged it. Only a complete list of exactly the things the page shows counts
+    /// (from before the limit of three more may stand behind them, they keep their order);
     /// anything else (a missing, foreign or doubled id) changes nothing, because the page was out of date.
     /// </summary>
     public Task<bool> OrderTodayAsync(Guid userId, IReadOnlyList<Guid> order, CancellationToken cancellationToken = default)
@@ -159,12 +170,15 @@ public sealed class ItemRepository(Database database)
         {
             ArgumentNullException.ThrowIfNull(order);
             var open = (await connection.QueryAsync<Guid>(new CommandDefinition(
-                "select id from items where user_id = @UserId and on_today and status in ('new', 'sorted') for update",
-                new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).ToHashSet();
-            if (order.Count != open.Count || order.Distinct().Count() != order.Count || !order.All(open.Contains))
+                "select id from items where user_id = @UserId and on_today and status in ('new', 'sorted') order by today_rank nulls last, created_at for update",
+                new { UserId = userId }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList();
+            var shown = open.Take(CoreRules.MaxThings).ToHashSet();
+            if (order.Count != shown.Count || order.Distinct().Count() != order.Count || !order.All(shown.Contains))
             {
                 return false;
             }
+
+            order = [.. order, .. open.Skip(CoreRules.MaxThings)];
 
             for (var rank = 0; rank < order.Count; rank++)
             {

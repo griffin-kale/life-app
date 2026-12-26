@@ -97,7 +97,7 @@ public sealed class WebPushSender : IPushSender, IDisposable
 }
 
 /// <summary>Subscriptions, settings and the schedule of notifications. Each kind at most once a day, claimed before it is sent.</summary>
-public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, Life.Web.Settings.QuietStore quiet, BerlinClock clock)
+public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, Life.Web.Settings.QuietStore quiet, Life.Web.Core.CoreRepository core, BerlinClock clock)
 {
     private static DateTime Date(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
 
@@ -142,7 +142,7 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
         => await database.AsUserAsync(userId, (connection, transaction) => connection.QuerySingleOrDefaultAsync<PushSettings>(new CommandDefinition(
             """
             select morning as Morning, evening as Evening, warning as Warning, afternoon as Afternoon, week_start as WeekStart,
-                   morning_at::int as MorningAt, evening_at::int as EveningAt
+                   morning_at::int as MorningAt, evening_at::int as EveningAt, sport as Sport, sport_at::int as SportAt
             from push_settings where user_id = @UserId
             """,
             new { UserId = userId }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false) ?? PushSettings.Default;
@@ -150,16 +150,17 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
     public Task<int> SaveSettingsAsync(Guid userId, PushSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return settings.MorningAt is < 0 or > 1439 || settings.EveningAt is < 0 or > 1439
+        return settings.MorningAt is < 0 or > 1439 || settings.EveningAt is < 0 or > 1439 || settings.SportAt is < 0 or > 1439
             ? Task.FromResult(0)
             : database.AsUserAsync(userId, (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
                 """
-                insert into push_settings (user_id, morning, evening, warning, afternoon, week_start, morning_at, evening_at)
-                values (@UserId, @Morning, @Evening, @Warning, @Afternoon, @WeekStart, @MorningAt, @EveningAt)
+                insert into push_settings (user_id, morning, evening, warning, afternoon, week_start, morning_at, evening_at, sport, sport_at)
+                values (@UserId, @Morning, @Evening, @Warning, @Afternoon, @WeekStart, @MorningAt, @EveningAt, @Sport, @SportAt)
                 on conflict (user_id) do update set morning = excluded.morning, evening = excluded.evening, warning = excluded.warning,
-                  afternoon = excluded.afternoon, week_start = excluded.week_start, morning_at = excluded.morning_at, evening_at = excluded.evening_at
+                  afternoon = excluded.afternoon, week_start = excluded.week_start, morning_at = excluded.morning_at, evening_at = excluded.evening_at,
+                  sport = excluded.sport, sport_at = excluded.sport_at
                 """,
-                new { UserId = userId, settings.Morning, settings.Evening, settings.Warning, settings.Afternoon, settings.WeekStart, MorningAt = (short)settings.MorningAt, EveningAt = (short)settings.EveningAt },
+                new { UserId = userId, settings.Morning, settings.Evening, settings.Warning, settings.Afternoon, settings.WeekStart, MorningAt = (short)settings.MorningAt, EveningAt = (short)settings.EveningAt, settings.Sport, SportAt = (short)settings.SportAt },
                 transaction, cancellationToken: cancellationToken)), cancellationToken);
     }
 
@@ -171,8 +172,7 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
     /// <summary>One round for one person: what is due and not yet sent today goes out. A kind that reached no device stays open.</summary>
     public async Task<int> TickAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        // "Ruhig": nothing knocks. The settings stay as they are and count again once it is off.
-        if (!sender.Available || await quiet.IsOnAsync(userId, cancellationToken).ConfigureAwait(false))
+        if (!sender.Available)
         {
             return 0;
         }
@@ -180,11 +180,17 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
         var settings = await SettingsAsync(userId, cancellationToken).ConfigureAwait(false);
         var now = clock.MinuteOfDay;
         var day = clock.Today;
+        if (await quiet.IsOnAsync(userId, cancellationToken).ConfigureAwait(false))
+        {
+            var facts = await core.FactsAsync(userId, cancellationToken).ConfigureAwait(false);
+            var things = (await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false)).Count;
+            return await SendDueAsync(userId, day, await SentAsync(userId, day, cancellationToken).ConfigureAwait(false), PushRules.CorePlan(settings, day, now, facts, things), cancellationToken).ConfigureAwait(false);
+        }
+
         var state = await checkins.StateAsync(userId, cancellationToken).ConfigureAwait(false);
         var open = await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false);
         var done = await today.DoneSinceAsync(userId, clock.DayStart, cancellationToken).ConfigureAwait(false);
-        var sent = (await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<string>(new CommandDefinition(
-            "select key from push_sent where user_id = @UserId and day = @Day", new { UserId = userId, Day = Date(day) }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false)).ToHashSet();
+        var sent = await SentAsync(userId, day, cancellationToken).ConfigureAwait(false);
 
         // Warnings cost a look at everything; only when one could still go out today.
         string? warning = null;
@@ -194,8 +200,17 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
             warning = warnings.Count > 0 ? warnings[0] : null;
         }
 
+        return await SendDueAsync(userId, day, sent, PushRules.Plan(settings, now, day.DayOfWeek == DayOfWeek.Monday, state.MorningDone, state.EveningDone, state.WeekStarted, open.Count, done.Count, warning), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<HashSet<string>> SentAsync(Guid userId, DateOnly day, CancellationToken cancellationToken)
+        => (await database.AsUserAsync(userId, (connection, transaction) => connection.QueryAsync<string>(new CommandDefinition(
+            "select key from push_sent where user_id = @UserId and day = @Day", new { UserId = userId, Day = Date(day) }, transaction, cancellationToken: cancellationToken)), cancellationToken).ConfigureAwait(false)).ToHashSet();
+
+    private async Task<int> SendDueAsync(Guid userId, DateOnly day, HashSet<string> sent, IReadOnlyList<(string Key, PushMessage Message)> plan, CancellationToken cancellationToken)
+    {
         var count = 0;
-        foreach (var (key, message) in PushRules.Plan(settings, now, day.DayOfWeek == DayOfWeek.Monday, state.MorningDone, state.EveningDone, state.WeekStarted, open.Count, done.Count, warning))
+        foreach (var (key, message) in plan)
         {
             if (sent.Contains(key) || !await ClaimAsync(userId, key, day, cancellationToken).ConfigureAwait(false))
             {
