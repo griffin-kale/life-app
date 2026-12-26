@@ -96,6 +96,9 @@ span.g-core.is-full::after { content: ""; width: 14px; height: 14px; border-radi
 :root.mulde.mulde.night button.g-core.is-on { background: #A80000; }
 :root.mulde.mulde.night nav.switch { background: #0E0000; }
 :root.mulde.mulde.night nav.switch a[aria-current] { background: #2A0000; }
+/* Pull to reload: one champagne dot that comes down with the thumb. */
+#pull { position: fixed; z-index: 6; top: env(safe-area-inset-top); left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 1.5px solid var(--acc); opacity: 0; pointer-events: none; }
+#pull.ready { background: var(--acc); }
 .mulde .breath-circle { background: radial-gradient(circle at 35% 28%, var(--lens-top), var(--hole)); box-shadow: inset 0 0 0 1px var(--acc), 12px 16px 30px var(--shade); opacity: 1; }
 .mulde body.resting .dial { display: none; }
 .mulde .now { padding: 0; box-shadow: none; }

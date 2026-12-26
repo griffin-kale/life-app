@@ -304,6 +304,21 @@ try {
   await page.click('.dial-lens');
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.hub .tick')]);
   expect(page.url().endsWith('/capture'), 'tapping twice does not capture');
+  // Pull to reload, as on the home screen.
+  await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await go(page, '/sport', null);
+  await page.evaluate(() => { window.stale = true; });
+  const pull = async (to) => {
+    await page.touchscreen.touchStart(195, 120);
+    await page.touchscreen.touchMove(195, to);
+    await page.touchscreen.touchEnd();
+    await new Promise((r) => setTimeout(r, 900));
+  };
+  await pull(160);
+  expect(await page.evaluate(() => window.stale === true), 'a short pull reloads');
+  await pull(300);
+  expect(await page.evaluate(() => window.stale === undefined), 'pulling down does not reload');
+
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await go(page, '/settings', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="off"]')]);
