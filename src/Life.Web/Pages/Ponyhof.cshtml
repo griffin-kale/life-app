@@ -21,7 +21,7 @@
         <ul class="tasks">
             @foreach (var item in Model.Items)
             {
-                <li><span class="task-text">@item.Text</span></li>
+                <li><a class="task-text" asp-page="/Item" asp-route-id="@item.Id">@item.Text</a></li>
             }
         </ul>
     }

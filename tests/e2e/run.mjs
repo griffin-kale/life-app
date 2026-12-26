@@ -206,6 +206,9 @@ try {
   await page.type('#text', 'Eine erfundene Idee für den Ponyhof');
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[value="someday"]')]);
   expect(path(page) === '/ponyhof' && (await text(page)).includes('Eine erfundene Idee'), 'the idea is not on the Ponyhof list');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.core-ponyhof a.task-text')]);
+  expect(path(page).startsWith('/item/'), 'a tap on the Ponyhof list does not open the thing');
+  await check(page, 'ponyhof-item');
   await go(page, '/?show=things', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('#today .tick')]);
   await go(page, '/?show=things', 'quiet-room');

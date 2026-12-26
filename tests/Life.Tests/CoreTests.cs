@@ -141,7 +141,15 @@ public sealed partial class CoreTests(AppFixture app)
             var first = (await today.OpenAsync(userId))[0];
             await Send(client, "/capture", "/capture?handler=Swap", ("text", "Neues Ding"), ("id", first.Id.ToString()));
             Assert.Equal(["Erfundenes Ding 2", "Erfundenes Ding 3", "Neues Ding"], (await today.OpenAsync(userId)).Select(i => i.Text));
-            Assert.Contains("Erfundenes Ding 1", await Get(client, "/ponyhof"), StringComparison.Ordinal);
+            var list = await Get(client, "/ponyhof");
+            Assert.Contains("Erfundenes Ding 1", list, StringComparison.Ordinal);
+
+            // A tap on the list opens the thing, with few choices.
+            Assert.Contains($"href=\"/item/{first.Id}\"", list, StringComparison.Ordinal);
+            var parked = await Get(client, $"/item/{first.Id}");
+            Assert.Contains("Auf Heute", parked, StringComparison.Ordinal);
+            Assert.DoesNotContain("Fokus starten", parked, StringComparison.Ordinal);
+            Assert.DoesNotContain("Neu einordnen", parked, StringComparison.Ordinal);
 
             await Send(client, "/capture", "/capture?handler=Swap", ("text", "Noch eins"), ("id", Guid.Empty.ToString()));
             Assert.Equal(3, (await today.OpenAsync(userId)).Count);
