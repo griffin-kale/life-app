@@ -33,6 +33,9 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
     /// <summary>What is due now. Without "Ruhig" always the list.</summary>
     public DayPart Part { get; private set; }
 
+    /// <summary>What the hour calls for, also while the three things are shown instead.</summary>
+    public DayPart Hour { get; private set; }
+
     /// <summary>Things from before the limit of three. They stand behind and move up by themselves.</summary>
     public int Waiting { get; private set; }
 
@@ -60,6 +63,7 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
             var times = await push.SettingsAsync(userId, cancellationToken).ConfigureAwait(false);
             var facts = await core.FactsAsync(userId, cancellationToken).ConfigureAwait(false);
             var part = CoreRules.Now(clock.Today, clock.MinuteOfDay, times.SportAt, times.EveningAt, facts.SportDone, facts.Closed);
+            Hour = part;
             Part = Show == "things" && part != DayPart.Closed ? DayPart.Today : part;
             if (Part != DayPart.Today)
             {

@@ -28,7 +28,14 @@
 /* ---------- The core pages: everything sits where the thumb is ---------- */
 .mulde .core .page { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100dvh; max-width: 430px; padding: calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 148px); }
 .mulde .core-evening .page, .mulde .core-capture .page { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 12vh); }
-.mulde h1.date { margin: 0 0 20px; padding-left: 44px; font-size: 17px; font-weight: var(--weight); letter-spacing: 0; color: var(--quiet); }
+/* The start page: everything on one middle axis (Peter, 26.12.2026). */
+.mulde .core-today .page { align-items: center; }
+.hour { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; }
+.mulde .hour-title { margin: 0; font-size: 36px; font-weight: var(--weight); letter-spacing: 0; line-height: 1.15; }
+.hour-sub { margin: 8px 0 0; font-size: 17px; color: var(--quiet); }
+.hour .gauge { margin-top: 3dvh; }
+.core-today .slots { width: min(324px, 100%); margin: 12px 0 3dvh; }
+.core-today .page > .switch { flex: none; }
 .mulde #life-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mulde h1.question { margin: 0 0 28px; font-size: 28px; font-weight: var(--weight); letter-spacing: 0; line-height: 1.25; }
 .mulde h1.question small { display: none; }
@@ -70,9 +77,9 @@
 .g-thumb { fill: var(--lens-top); stroke: var(--shine); stroke-width: 1; }
 .g-pin { fill: var(--acc); }
 .g-form { position: absolute; inset: 36%; margin: 0; }
-.mulde button.g-core, span.g-core { inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: linear-gradient(145deg, var(--lens-top), var(--bg)); box-shadow: 6px 8px 16px var(--shade), -3px -3px 9px var(--lift), inset 1px 1px 0 var(--shine); }
+.mulde button.g-core, span.g-core, .mulde a.g-core { inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: linear-gradient(145deg, var(--lens-top), var(--bg)); box-shadow: 6px 8px 16px var(--shade), -3px -3px 9px var(--lift), inset 1px 1px 0 var(--shine); }
 span.g-core { inset: 36%; width: auto; height: auto; }
-.mulde button.g-core:active { box-shadow: inset 4px 5px 10px var(--shade), inset -1px -1px 2px var(--shine); }
+.mulde button.g-core:active, .mulde a.g-core:active { box-shadow: inset 4px 5px 10px var(--shade), inset -1px -1px 2px var(--shine); }
 .mulde button.g-core.is-on { background: var(--acc); }
 span.g-core.is-full::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); }
 .g-play { margin-left: 6px; border-left: 18px solid var(--acc); border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
@@ -92,7 +99,7 @@ span.g-core.is-full::after { content: ""; width: 14px; height: 14px; border-radi
 :root.mulde.mulde.night .g-step { background: linear-gradient(145deg, #060000, #1C0000); }
 :root.mulde.mulde.night .g-thumb { fill: #2E0000; stroke: #5A0000; }
 :root.mulde.mulde.night .g-knob { filter: none; }
-:root.mulde.mulde.night button.g-core, :root.mulde.mulde.night span.g-core { background: linear-gradient(145deg, #2E0000, #0C0000); box-shadow: 0 6px 14px #000; }
+:root.mulde.mulde.night button.g-core, :root.mulde.mulde.night span.g-core, :root.mulde.mulde.night a.g-core { background: linear-gradient(145deg, #2E0000, #0C0000); box-shadow: 0 6px 14px #000; }
 :root.mulde.mulde.night button.g-core.is-on { background: #A80000; }
 :root.mulde.mulde.night nav.switch { background: #0E0000; }
 :root.mulde.mulde.night nav.switch a[aria-current] { background: #2A0000; }
@@ -113,8 +120,9 @@ span.g-core.is-full::after { content: ""; width: 14px; height: 14px; border-radi
 .mulde .capture > button.quiet-row { min-height: 56px; padding: 0 22px; background: none; box-shadow: none; color: var(--quiet); }
 
 /* Ponyhof and Mehr: rows, nothing else. */
-.mulde .core-ponyhof .tasks, .rows { list-style: none; margin: 0; padding: 0; background: none; box-shadow: none; }
-.mulde .core-ponyhof .tasks li { border: 0; padding: 0; font-size: 21px; }
+.rows { list-style: none; margin: 0; padding: 0 20px; }
+.mulde .core-ponyhof .tasks li { font-size: 19px; padding-left: 0; }
+.mulde .core-ponyhof .narrow { width: 100%; }
 .rows a, .rows button { display: flex; align-items: center; width: 100%; min-height: 56px; font-size: 21px; text-align: left; text-decoration: none; }
 .rows form { width: 100%; margin: 0; }
 .all summary { display: flex; align-items: center; min-height: 56px; margin-top: 24px; font-size: 21px; color: var(--quiet); cursor: pointer; list-style: none; }
@@ -146,3 +154,102 @@ span.g-core.is-full::after { content: ""; width: 14px; height: 14px; border-radi
 .mulde .spot.hub { left: -32px; top: -32px; width: 64px; height: 64px; }
 .mulde .hub a::before, .mulde .hub a::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 1.5px; background: var(--acc); transform: translate(-50%, -50%); }
 .mulde .hub a::after { width: 1.5px; height: 18px; }
+
+/* ---------- Stil A everywhere (Peter, 26.12.2026): one axis, soft raised cards, sunk fields, the date on top ---------- */
+:root.mulde.mulde {
+  color-scheme: dark; accent-color: var(--acc);
+  --face: linear-gradient(150deg, var(--disc-top), var(--bg));
+  --raise: 0 12px 26px var(--shade), -3px -4px 12px var(--lift), inset 0 1px 0 var(--shine);
+  --sink: inset 0 3px 8px var(--shade), inset 0 0 0 1px var(--ring-soft);
+  --key: inset 0 1px 0 var(--shine), 0 6px 14px var(--shade);
+  --hi: var(--lens-top); --lo: var(--bg); --r-l: 28px; --r-m: 22px;
+}
+:root.mulde.mulde.night {
+  --face: linear-gradient(150deg, #1C0000, #0A0000);
+  --raise: 0 12px 26px #000, inset 0 1px 0 #420000;
+  --hole: #0A0000; --sink: inset 0 3px 8px #000, inset 0 0 0 1px #3A0000;
+  --key: inset 0 1px 0 #4A0000, 0 6px 14px #000;
+  --surface: #180000; --surface-2: #220000; --lens-top: #2A0000; --well: #000; --line: #300000; --track: #300000;
+}
+.mulde .page { max-width: 430px; margin-inline: auto; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 148px); }
+.today-date { flex: none; margin: 0 0 10px; font-size: 15px; letter-spacing: 0.04em; text-align: center; color: var(--quiet); }
+/* On the core pages the date keeps to the top while the rest sits at the thumb. */
+.mulde .core .today-date { margin-bottom: auto; padding-bottom: 16px; }
+.mulde .core .page { padding: calc(env(safe-area-inset-top) + 14px) 28px calc(env(safe-area-inset-bottom) + 148px); }
+.mulde .core-evening .page, .mulde .core-capture .page { padding-top: calc(env(safe-area-inset-top) + 14px); }
+.mulde .core-evening .today-date, .mulde .core-capture .today-date { margin-bottom: 7dvh; }
+/* What fades out under the lens, so it never lies on text. */
+.mulde body:not(.focus):not(.resting)::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 118px); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; z-index: 2; }
+
+.mulde .page h1:not(.sr):not(.question) { margin: 8px 0 12px; font-size: 30px; font-weight: var(--weight); letter-spacing: 0; line-height: 1.2; text-align: center; text-wrap: balance; }
+.mulde .page h1 small { display: block; font-size: 15px; color: var(--quiet); }
+.mulde .page h2 { font-weight: var(--weight); font-size: 21px; }
+.mulde .meta { margin: -4px 0 22px; text-align: center; }
+.mulde .back { margin: 0; }
+.mulde .back a { min-height: 44px; }
+
+.mulde .panel { margin-top: 18px; padding: 22px 20px; }
+.mulde .tasks, .mulde .links, .mulde .list, .mulde .done ul { padding-inline: 20px 16px; margin-bottom: 4px; }
+.mulde .rows { background: var(--face); border-radius: var(--r-l); box-shadow: var(--raise); }
+.mulde .rows + .all { margin-top: 18px; }
+.mulde .all summary { margin: 0 0 8px; justify-content: center; font-size: 18px; }
+.mulde .all p, .mulde .all h2 { padding-inline: 20px; }
+.mulde .empty { text-align: center; }
+
+.mulde .capture label:not(.tick-line) { padding-left: 14px; }
+.mulde .capture .scale label { padding-left: 0; }
+.mulde .capture textarea, .mulde .capture input:not([type="radio"]):not([type="checkbox"]), .mulde .capture select, .mulde .select, .mulde .page input[type="search"] { background-color: var(--hole); box-shadow: var(--sink); border: 0; border-radius: 26px; color: var(--ink); }
+.mulde .capture textarea { border-radius: 24px; padding: 14px 20px; }
+.mulde .capture input:not([type="radio"]):not([type="checkbox"]), .mulde .capture select { min-height: 52px; padding: 0 20px; }
+.mulde.night input::-webkit-calendar-picker-indicator { opacity: 0; }
+
+/* Choices: each one a key, the chosen one stands up. */
+.mulde .scale { gap: 8px; margin-bottom: 18px; }
+.mulde .scale legend { margin-bottom: 10px; }
+.mulde .scale label { flex: 1 1 auto; }
+.mulde .scale span, .mulde .pill { justify-content: center; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 24px; background: var(--hole); box-shadow: var(--sink); color: var(--quiet); }
+.mulde .scale input:checked + span, .mulde .pill.chosen { background: linear-gradient(150deg, var(--lens-top), var(--bg)); box-shadow: inset 0 0 0 1px var(--acc), 0 6px 14px var(--shade); color: var(--ink); }
+.mulde .rest-card .scale span { background: var(--hole); }
+.mulde .rest-card .scale input:checked + span { background: var(--lens-top); }
+.mulde button.pill { width: auto; flex: 1 1 auto; color: var(--ink); background: linear-gradient(150deg, var(--lens-top), var(--bg)); box-shadow: var(--key); }
+
+/* One main button, as wide as the thumb likes it. */
+.mulde .primary { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 28px; }
+.mulde .capture .actions .primary, .mulde .capture > .primary, .mulde .panel > .primary, .mulde .panel > form > .primary { flex: 1; width: 100%; }
+.mulde .actions > span:empty { display: none; }
+.mulde .capture .actions button:not([class]), .mulde .capture > button:not([class]):not([aria-label]), .mulde .page .panel button:not([class]) { flex: 1; min-height: 52px; border-radius: 26px; background: linear-gradient(150deg, var(--lens-top), var(--bg)); box-shadow: var(--key); color: var(--ink); }
+.mulde .more { justify-content: center; gap: 10px; }
+.mulde .more button, .mulde .take { min-height: 48px; padding: 0 18px; border-radius: 24px; background: linear-gradient(150deg, var(--lens-top), var(--bg)); box-shadow: var(--key); color: var(--ink); }
+.mulde .more form.move { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: 100%; }
+.mulde .more select { min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background-color: var(--hole); box-shadow: var(--sink); color: var(--ink); }
+
+/* Tiles: the level is a thin line, not an empty box. */
+.mulde .tiles .tile { min-height: 118px; border-radius: 24px; }
+.mulde .tile .level { flex: none; min-height: 4px; height: 4px; margin: auto 16px 16px; border-radius: 2px; background: linear-gradient(var(--acc), var(--acc)) left / var(--f, 0%) 100% no-repeat, var(--ring-soft); }
+
+/* Fokus: the dial of this look instead of the old glass. */
+.mulde .lens { background: var(--face); box-shadow: var(--raise); }
+.mulde .glass { background: var(--hole); box-shadow: var(--sink); }
+.mulde .glass::before, .mulde .glass::after { display: none; }
+
+/* Details found while going through every page. */
+.mulde .today-date { margin-bottom: 18px; }
+.mulde .core .today-date { margin-bottom: auto; }
+.mulde .core-evening .today-date, .mulde .core-capture .today-date { margin-bottom: 7dvh; }
+.mulde .page h2 { text-align: center; }
+.mulde .rest-card h2, .mulde .rest-card summary { text-align: left; }
+.mulde .rows a, .mulde .rows button { padding-block: 14px; line-height: 1.3; }
+.mulde .tasks li, .mulde .links li { padding-block: 6px; }
+.mulde .links a { padding-block: 8px; }
+.mulde .exercise { margin: 0 0 16px; padding: 18px 20px; border: 0; border-radius: var(--r-l); background: var(--face); box-shadow: var(--raise); }
+.mulde .exercise legend { float: left; width: 100%; margin-bottom: 8px; }
+.mulde .exercise legend + * { clear: both; }
+.mulde .scale span { padding: 0 9px; font-size: 15px; white-space: nowrap; }
+.mulde .scale { column-gap: 6px; }
+.mulde .page > p:not([class]), .mulde .page > .quiet:not(.meta):not(.today-date) { text-align: center; text-wrap: pretty; }
+/* Five steps are five equal keys in one row. */
+.mulde fieldset.scale:has(> label:nth-of-type(5):last-of-type) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mulde fieldset.scale:has(> label:nth-of-type(5):last-of-type) span { height: 100%; min-height: 52px; padding: 0 3px; font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
+/* The evening question keeps to the same middle axis. */
+.mulde .core-evening h1.question, .mulde .core-evening .page p, .mulde .core-evening legend { text-align: center; }
+.mulde .core-evening .scale { justify-content: center; }
