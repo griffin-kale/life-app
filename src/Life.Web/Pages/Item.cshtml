@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = Model.Item.Label;
     ViewData["Frame"] = false;
+    // Opened from the Ponyhof list in the quiet view: rename, take to Today, check off, move. Nothing else.
+    var parked = Life.Web.Pages.Navigation.IsQuiet(HttpContext) && !Model.Item.OnToday && Model.Item.Status != "done";
 }
 @if (Model.Item.OnToday || Model.Item.Status == "done")
 {
@@ -57,7 +59,10 @@ else
     }
     else
     {
-        <form method="post" asp-page="/Focus" asp-page-handler="Start"><input type="hidden" name="itemId" value="@Model.Item.Id" /><button>Fokus starten</button></form>
+        @if (!parked)
+        {
+            <form method="post" asp-page="/Focus" asp-page-handler="Start"><input type="hidden" name="itemId" value="@Model.Item.Id" /><button>Fokus starten</button></form>
+        }
         <form method="post" asp-page-handler="Done"><button>Abzeichnen</button></form>
         @if (Model.Item.OnToday)
         {
@@ -69,8 +74,11 @@ else
         {
             <form method="post" asp-page-handler="OnToday"><button>Auf Heute</button></form>
         }
-        <form method="post" asp-page-handler="SortAgain"><button>Neu einordnen</button></form>
-        @if (Model.Projects.Count > 0)
+        @if (!parked)
+        {
+            <form method="post" asp-page-handler="SortAgain"><button>Neu einordnen</button></form>
+        }
+        @if (!parked && Model.Projects.Count > 0)
         {
             <form method="post" asp-page-handler="Project" class="move">
                 <label for="projectId">Projekt</label>

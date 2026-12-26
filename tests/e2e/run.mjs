@@ -206,11 +206,25 @@ try {
   await page.type('#text', 'Eine erfundene Idee für den Ponyhof');
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[value="someday"]')]);
   expect(path(page) === '/ponyhof' && (await text(page)).includes('Eine erfundene Idee'), 'the idea is not on the Ponyhof list');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.core-ponyhof a.task-text')]);
+  expect(path(page).startsWith('/item/'), 'a tap on the Ponyhof list does not open the thing');
+  await check(page, 'ponyhof-item');
   await go(page, '/?show=things', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('#today .tick')]);
   await go(page, '/?show=things', 'quiet-room');
   expect(await page.$('.slot.is-done'), 'the done thing lost its place');
 
+  await go(page, '/sport?mode=ruhe', 'sport-rest');
+  expect(await page.$eval('.g-core.rest-go', (b) => !b.hidden), 'rest cannot be started on the sport page');
+  await page.click('.gauge .tick');
+  await new Promise((r) => setTimeout(r, 300));
+  expect(await page.$eval('#rest-run', (s) => !s.hidden), 'the rest session does not run');
+  await check(page, 'sport-rest-running');
+  await page.click('#rest-stop');
+  await new Promise((r) => setTimeout(r, 2200));
+  await page.click('.gauge .tick');
+  await new Promise((r) => setTimeout(r, 300));
+  expect(await page.$eval('#rest-run', (s) => !s.hidden), 'after a stop the next session does not start');
   await go(page, '/sport', 'sport');
   await post(page, 'form[action*="handler=Start"]', {});
   expect(await page.$('#countdown'), 'sport has no running clock');
@@ -261,11 +275,11 @@ try {
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   for (const night of [false, true]) {
-    for (const p of ['/?show=things', '/sport', '/routine', '/ponyhof', '/leben', '/capture']) {
+    for (const p of ['/?show=things', '/sport', '/sport?mode=ruhe', '/routine', '/ponyhof', '/leben', '/capture']) {
       await go(page, p, null);
       await page.evaluate((on) => document.documentElement.classList.toggle('night', on), night);
       await new Promise((r) => setTimeout(r, 500));
-      if (shotDir) await page.screenshot({ path: `${shotDir}/mulde-${night ? 'red' : 'day'}${p.replace(/[/?=]/g, '-')}.png` });
+      if (shotDir) await page.screenshot({ path: `${shotDir}/mulde-${night ? 'red' : 'day'}${p.replace(/[/?=&]/g, '-')}.png` });
     }
   }
   // The wheel behind the lens: tap opens it, holding and dragging turns it, a tap on a place goes there.

@@ -141,7 +141,15 @@ public sealed partial class CoreTests(AppFixture app)
             var first = (await today.OpenAsync(userId))[0];
             await Send(client, "/capture", "/capture?handler=Swap", ("text", "Neues Ding"), ("id", first.Id.ToString()));
             Assert.Equal(["Erfundenes Ding 2", "Erfundenes Ding 3", "Neues Ding"], (await today.OpenAsync(userId)).Select(i => i.Text));
-            Assert.Contains("Erfundenes Ding 1", await Get(client, "/ponyhof"), StringComparison.Ordinal);
+            var list = await Get(client, "/ponyhof");
+            Assert.Contains("Erfundenes Ding 1", list, StringComparison.Ordinal);
+
+            // A tap on the list opens the thing, with few choices.
+            Assert.Contains($"href=\"/item/{first.Id}\"", list, StringComparison.Ordinal);
+            var parked = await Get(client, $"/item/{first.Id}");
+            Assert.Contains("Auf Heute", parked, StringComparison.Ordinal);
+            Assert.DoesNotContain("Fokus starten", parked, StringComparison.Ordinal);
+            Assert.DoesNotContain("Neu einordnen", parked, StringComparison.Ordinal);
 
             await Send(client, "/capture", "/capture?handler=Swap", ("text", "Noch eins"), ("id", Guid.Empty.ToString()));
             Assert.Equal(3, (await today.OpenAsync(userId)).Count);
@@ -190,7 +198,21 @@ public sealed partial class CoreTests(AppFixture app)
             Assert.Contains("Erledigt.", await Get(client, "/sport"), StringComparison.Ordinal);
 
             Assert.Equal(1, await Service<CoreRepository>().UndoSportAsync(userId));
-            Assert.False((await Service<CoreRepository>().FactsAsync(userId)).SportDone);
+
+            // The kind travels with the start and is kept; anything unknown counts as strength.
+            var chosen = await Get(client, "/sport?art=zone2");
+            Assert.Contains("Dehnen", chosen, StringComparison.Ordinal);
+            await Send(client, "/sport?art=zone2", "/sport?handler=Done", ("art", "zone2"));
+            var week = await Service<Life.Web.Body.BodyRepository>().WeekAsync(userId);
+            Assert.Equal((20, 0), (week.Zone2Minutes, week.Strength));
+            Assert.Equal("strength", CoreRules.SportKind("unfug"));
+
+            // Ten minutes of rest from the same page, and back to it.
+            var rest = await Get(client, "/sport?mode=ruhe&art=breath");
+            Assert.Contains("data-kind=\"breath\"", rest, StringComparison.Ordinal);
+            var logged = await Send(client, "/sport?mode=ruhe", "/rest?handler=Add", ("kind", "nsdr"), ("minutes", "10"), ("from", "sport"));
+            Assert.StartsWith("/sport?", logged.Headers.Location?.ToString(), StringComparison.Ordinal);
+            Assert.Contains("Fertig.", await Get(client, logged.Headers.Location!.ToString()), StringComparison.Ordinal);
         }
         finally
         {
