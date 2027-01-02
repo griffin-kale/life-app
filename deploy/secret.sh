@@ -43,7 +43,7 @@ case "${1:-}" in
 		printf '%s' "$mail_token" | write_secret app cloudflare_mail_token
 		printf '%s' "$mail_from" | write_secret app mail_from ;;
 	wir)
-		echo "Den Link gibt es in der Kalender-App: beim gemeinsamen Kalender „Öffentlicher Kalender“ einschalten, dann „Link teilen“."
+		echo 'Den Link gibt es in der Kalender-App: beim gemeinsamen Kalender „Öffentlicher Kalender“ einschalten, dann „Link teilen“.'
 		echo "Wer den Link kennt, kann den Kalender lesen. Er bleibt hier auf dem Server."
 		ask_secret "Link des Kalenders" link
 		[[ "$link" =~ ^(webcal|https)://(p[0-9]{1,3}-)?caldav\.icloud\.com/published/[A-Za-z0-9/_-]{20,400}$ ]] || die "Das ist kein öffentlicher iCloud-Kalenderlink. Nichts geändert."
