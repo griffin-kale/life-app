@@ -48,10 +48,14 @@ dotnet run --no-build -c "$config" --project src/Life.Migrator -- --new-push-key
 # the origin with a port, and only for localhost. Background work that would call outside services is off.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "/CN=localhost" \
 	-addext "subjectAltName=DNS:localhost" -keyout "$work/tls.key" -out "$work/tls.crt" 2>/dev/null
+# Invented weather and appointments around today for the page "Wir".
+mkdir "$work/together"
+node tests/e2e/together.mjs "$work/together"
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="https://localhost:5443;http://localhost:5080" \
 Kestrel__Certificates__Default__Path="$work/tls.crt" Kestrel__Certificates__Default__KeyPath="$work/tls.key" \
 Life__SecretsDirectory="$work/secrets" Life__Domain=localhost Life__DevelopmentOrigin=https://localhost:5443 \
 Life__Sorter=off Life__Coach=off Life__Push=off Life__Whoop=off Life__Calendar=off \
+Life__TogetherFolder="$work/together" \
 	dotnet run --no-build -c "$config" --project src/Life.Web > "$work/app.log" 2>&1 &
 app_pid=$!
 for _ in $(seq 1 60); do

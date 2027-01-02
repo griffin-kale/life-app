@@ -1,0 +1,52 @@
+@model Life.Web.Together.TogetherView
+@* "Wir" (Peter, 2.1.2027, "Drei Karten"): weather with clothes, the day's appointments, what comes up. *@
+<div class="cards">
+    @if (Model.Weather is { } weather)
+    {
+        <section class="card weather" aria-label="@(Model.Tomorrow ? "Wetter morgen" : "Wetter heute")">
+            <span class="degrees">@weather.Temperature</span>
+            <p>@weather.Wear<small>@(Model.Tomorrow ? "Morgen: " : "")@weather.Note</small></p>
+        </section>
+    }
+    else if (Model.WeatherMissing)
+    {
+        <p class="card note">Das Wetter ist gerade nicht abrufbar.</p>
+    }
+
+    @if (Model.Day is { } day)
+    {
+        <section class="card" aria-labelledby="day-title">
+            <h2 id="day-title" class="@(Model.Tomorrow ? "" : "sr")">@(Model.Tomorrow ? "Morgen" : "Termine heute")</h2>
+            @if (day.Count == 0)
+            {
+                <p class="note">@(Model.Tomorrow ? "Keine Termine." : "Keine weiteren Termine heute.")</p>
+            }
+            else
+            {
+                <ul class="dates">
+                    @foreach (var line in day)
+                    {
+                        <li><span class="when">@(line.When.Length > 0 ? line.When : "ganztags")</span><span>@line.Title</span></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+    else if (Model.CalendarMissing)
+    {
+        <p class="card note">Der Kalender ist gerade nicht abrufbar.</p>
+    }
+
+    @if (Model.Soon.Count > 0)
+    {
+        <section class="card" aria-labelledby="soon-title">
+            <h2 id="soon-title">Demnächst</h2>
+            <ul class="dates">
+                @foreach (var line in Model.Soon)
+                {
+                    <li><span class="when">@line.When</span><span>@line.Title</span></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

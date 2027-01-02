@@ -100,7 +100,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     # No published port: only Caddy reaches the app, through "edge". "edge" is also the way out
-    # to Anthropic, WHOOP, iCloud, the push services and Open Food Facts.
+    # to Anthropic, WHOOP, iCloud, Bright Sky (weather), the push services and Open Food Facts.
     networks: [edge, internal]
 
   caddy:

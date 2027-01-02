@@ -40,12 +40,12 @@ public sealed class CaptureModel(TodayRepository today, Life.Web.Items.ItemRepos
             await items.MoveToPileAsync(UserId, id, "parked", clock.Today, cancellationToken).ConfigureAwait(false);
             if (await today.AddAsync(UserId, text, cancellationToken).ConfigureAwait(false))
             {
-                return RedirectToPage("/Index");
+                return RedirectToPage("/Index", new { show = "things" });
             }
         }
 
         await today.AddSomedayAsync(UserId, text, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage(id == Guid.Empty ? "/Index" : "/Ponyhof");
+        return id == Guid.Empty ? RedirectToPage("/Index", new { show = "things" }) : RedirectToPage("/Ponyhof");
     }
 
     public async Task<IActionResult> OnPostAsync([FromForm] string? text, [FromForm] string? to, CancellationToken cancellationToken)
@@ -55,7 +55,7 @@ public sealed class CaptureModel(TodayRepository today, Life.Web.Items.ItemRepos
         var someday = to == "someday" || (to != "today" && !HasRoom);
         if (someday ? await today.AddSomedayAsync(UserId, text, cancellationToken).ConfigureAwait(false) : await today.AddAsync(UserId, text, cancellationToken).ConfigureAwait(false))
         {
-            return RedirectToPage(someday ? "/Ponyhof" : "/Index");
+            return someday ? RedirectToPage("/Ponyhof") : RedirectToPage("/Index", new { show = "things" });
         }
 
         Rejected = true;

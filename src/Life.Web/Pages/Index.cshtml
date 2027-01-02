@@ -20,6 +20,12 @@ else
     <h1><small>@day[0]<span class="sr">, </span></small>@day[^1]</h1>
 }
 
+@if (Model.Together is { } both)
+{
+    <partial name="_Together" model="both" />
+    <partial name="_Switch" model="new Life.Web.Pages.Look.Switch(true, Model.Hour, Life.Web.Pages.Look.Side.Together)" />
+    return;
+}
 @if (Model.Part is Life.Web.Core.DayPart.Sport or Life.Web.Core.DayPart.Evening)
 {
     // One dial for what the hour calls for, the three things one tap away. Only the quiet view has these parts.
@@ -32,16 +38,14 @@ else
             <svg class="g-knob" viewBox="0 0 300 300" aria-hidden="true"><circle class="g-thumb" cx="150" cy="28" r="26" /><circle class="g-pin" cx="150" cy="28" r="4.5" /></svg>
             <div class="g-form"><a class="g-core" href="@(sport ? "/sport" : "/routine")"><span class="g-play" aria-hidden="true"></span><span class="sr">@(sport ? "Sport" : "Abendroutine") beginnen</span></a></div>
         </div>
-        <nav class="switch" aria-label="Ansicht">
-            <a href="/" aria-current="page">@(sport ? "Sport" : "Abend")</a>
-            <a href="/?show=things">Drei Dinge</a>
-        </nav>
+        <partial name="_Switch" model="new Life.Web.Pages.Look.Switch(Model.HasTogether, Model.Hour, Life.Web.Pages.Look.Side.Hour)" />
     </div>
     return;
 }
 @if (Model.Part == Life.Web.Core.DayPart.Closed)
 {
     <p class="closed">Der Tag ist zu.</p>
+    <partial name="_Switch" model="new Life.Web.Pages.Look.Switch(Model.HasTogether, Model.Hour, Life.Web.Pages.Look.Side.Hour)" />
     return;
 }
 
@@ -74,13 +78,7 @@ else
     {
         <p><a class="quiet-row" href="/sunday">Sonntagsstunde</a></p>
     }
-    if (Model.Hour is Life.Web.Core.DayPart.Sport or Life.Web.Core.DayPart.Evening)
-    {
-        <nav class="switch" aria-label="Ansicht">
-            <a href="/">@(Model.Hour == Life.Web.Core.DayPart.Sport ? "Sport" : "Abend")</a>
-            <a href="/?show=things" aria-current="page">Drei Dinge</a>
-        </nav>
-    }
+    <partial name="_Switch" model="new Life.Web.Pages.Look.Switch(Model.HasTogether, Model.Hour, Life.Web.Pages.Look.Side.Things)" />
     return;
 }
 

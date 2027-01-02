@@ -84,6 +84,17 @@ builder.Services.AddSingleton<Life.Web.Calendar.ICloudCalDav>();
 builder.Services.AddSingleton<Life.Web.Calendar.ICalDav>(services => services.GetRequiredService<Life.Web.Calendar.ICloudCalDav>());
 builder.Services.AddSingleton<Life.Web.Calendar.CalendarRepository>();
 builder.Services.AddHostedService<Life.Web.Calendar.CalendarSyncService>();
+if (builder.Environment.IsDevelopment() && builder.Configuration["Life:TogetherFolder"] is { Length: > 0 } invented)
+{
+    builder.Services.AddSingleton<Life.Web.Together.ITogetherSources>(new Life.Web.Together.FolderTogetherSources(invented));
+}
+else
+{
+    builder.Services.AddSingleton<Life.Web.Together.ITogetherSources, Life.Web.Together.WebTogetherSources>();
+}
+
+builder.Services.AddSingleton<Life.Web.Together.TogetherBoard>();
+builder.Services.AddHostedService<Life.Web.Together.TogetherService>();
 builder.Services.AddSingleton<Life.Web.People.PeopleRepository>();
 builder.Services.AddSingleton<Life.Web.Money.MoneyRepository>();
 builder.Services.AddSingleton<Life.Web.Rest.RestRepository>();

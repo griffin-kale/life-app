@@ -193,6 +193,13 @@ try {
   // ----- "Ruhig": only the core stays ------------------------------------------------------------
   await go(page, '/settings', null);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[name="quiet"][value="on"]')]);
+  await go(page, '/?show=wir', 'together');
+  expect((await text(page)).includes('Erfundener Zahnarzt') && (await text(page)).includes('Schneehose'), 'the shared page lacks weather or appointment');
+  expect(await page.$('.switch a[href="/?show=things"]'), 'no way from Wir to Ich');
+  await page.setViewport({ width: 1280, height: 800 });
+  await go(page, '/?show=wir', 'together-wide');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'Wir scrolls on a wide screen');
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   // "/" depends on the hour, "?show=things" always shows the list.
   await go(page, '/?show=things', 'quiet-full');
   expect(!(await page.$('.slot.free')), 'a full Today still offers a place');

@@ -184,4 +184,7 @@ Every German word of the interface maps to exactly one English name in the code.
 | Sonntagsstunde | the hour on Sunday (`/sunday`, `sunday_hours`) | steps 1 to 5 |
 | Zu kurz gekommen | neglected | `time`, `people`, `rest`, `body`, `money` |
 | Drei Dinge der Woche | the week's things (`items.week_of`) | the Monday of the week |
+| Wir | together (`Life.Web.Together`, `/`) | weather, clothes, shared calendar |
+| Ich | the person's own side (`/?show=things`) | the three things |
+| Demnächst | soon (`TogetherRules.Soon`) | the next two single dates, 14 days |
 | Ponyhof | someday list (`/ponyhof`, `SundayRepository.SomedayAsync`) | everything open outside Today and the week |
