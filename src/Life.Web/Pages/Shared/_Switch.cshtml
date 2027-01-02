@@ -1,0 +1,22 @@
+@model Life.Web.Pages.Look.Switch
+@using Life.Web.Core
+@using Life.Web.Pages
+@* Between "Wir", what the hour calls for, and the three things. *@
+@{
+    var due = Model.Hour is DayPart.Sport or DayPart.Evening;
+    var closed = Model.Hour == DayPart.Closed;
+}
+@if (Model.Together || due)
+{
+    <nav class="switch" aria-label="Ansicht">
+        @if (Model.Together)
+        {
+            <a href="@(due || closed ? "/?show=wir" : "/")" aria-current="@(Model.On == Look.Side.Together ? "page" : null)">Wir</a>
+        }
+        @if (due)
+        {
+            <a href="/" aria-current="@(Model.On == Look.Side.Hour ? "page" : null)">@(Model.Hour == DayPart.Sport ? "Sport" : "Abend")</a>
+        }
+        <a href="@(closed ? "/" : "/?show=things")" aria-current="@(Model.On == Look.Side.Things || closed && Model.On == Look.Side.Hour ? "page" : null)">@(due ? "Drei Dinge" : "Ich")</a>
+    </nav>
+}

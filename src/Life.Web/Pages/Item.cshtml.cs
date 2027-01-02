@@ -92,7 +92,7 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
     public async Task<IActionResult> OnPostDoneAsync(Guid id, CancellationToken cancellationToken)
     {
         await today.MarkDoneAsync(UserId, id, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Index", new { show = "things" });
     }
 
     public async Task<IActionResult> OnPostReopenAsync(Guid id, CancellationToken cancellationToken)
@@ -104,19 +104,19 @@ public sealed class ItemModel(ItemRepository items, TodayRepository today, Life.
     public async Task<IActionResult> OnPostMoveAsync(Guid id, [FromForm] int by, CancellationToken cancellationToken)
     {
         await items.MoveAsync(UserId, id, by, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Index", new { show = "things" });
     }
 
     public async Task<IActionResult> OnPostOffTodayAsync(Guid id, CancellationToken cancellationToken)
     {
         await items.TakeOffTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Index", new { show = "things" });
     }
 
     public async Task<IActionResult> OnPostOnTodayAsync(Guid id, CancellationToken cancellationToken)
     {
         return await items.PutOnTodayAsync(UserId, id, clock.Today, cancellationToken).ConfigureAwait(false)
-            ? RedirectToPage("/Index")
+            ? RedirectToPage("/Index", new { show = "things" })
             : RedirectToPage("/Item", new { id, full = true });
     }
 

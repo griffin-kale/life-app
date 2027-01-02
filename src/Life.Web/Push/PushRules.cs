@@ -114,8 +114,11 @@ public static class PushRules
         return plan;
     }
 
-    /// <summary>With "Ruhig" on: at most three a day, one each in the morning, at noon and in the evening (Peter, 26.12.2026).</summary>
-    public static IReadOnlyList<(string Key, PushMessage Message)> CorePlan(PushSettings settings, DateOnly today, int now, Life.Web.Core.CoreFacts facts, int open)
+    /// <summary>
+    /// With "Ruhig" on: at most three a day, one each in the morning, at noon and in the evening (Peter, 26.12.2026).
+    /// The morning says what "Wir" says: weather, clothes, appointments. Without it, how many things are open.
+    /// </summary>
+    public static IReadOnlyList<(string Key, PushMessage Message)> CorePlan(PushSettings settings, DateOnly today, int now, Life.Web.Core.CoreFacts facts, int open, string? together = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(facts);
@@ -123,7 +126,7 @@ public static class PushRules
         if (settings.Morning && Due(now, settings.MorningAt))
         {
             var things = open switch { 0 => "Welche drei Dinge schaffst du bis zur Mittagspause?", 1 => "Ein Ding bis zur Mittagspause.", 2 => "Zwei Dinge bis zur Mittagspause.", _ => "Drei Dinge bis zur Mittagspause." };
-            plan.Add(("morning", new PushMessage("Heute", things, "/", "morning")));
+            plan.Add(("morning", new PushMessage("Heute", together ?? things, "/", "morning")));
         }
 
         if (settings.Sport && Life.Web.Core.CoreRules.IsSportDay(today) && !facts.SportDone && Due(now, settings.SportAt))

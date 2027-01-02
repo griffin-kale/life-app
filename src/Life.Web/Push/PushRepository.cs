@@ -97,7 +97,7 @@ public sealed class WebPushSender : IPushSender, IDisposable
 }
 
 /// <summary>Subscriptions, settings and the schedule of notifications. Each kind at most once a day, claimed before it is sent.</summary>
-public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, Life.Web.Settings.QuietStore quiet, Life.Web.Core.CoreRepository core, BerlinClock clock)
+public sealed class PushRepository(Database database, IPushSender sender, CheckinRepository checkins, TodayRepository today, CoachRepository coach, Life.Web.Settings.QuietStore quiet, Life.Web.Core.CoreRepository core, Life.Web.Together.TogetherBoard together, BerlinClock clock)
 {
     private static DateTime Date(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
 
@@ -184,7 +184,7 @@ public sealed class PushRepository(Database database, IPushSender sender, Checki
         {
             var facts = await core.FactsAsync(userId, cancellationToken).ConfigureAwait(false);
             var things = (await today.OpenAsync(userId, cancellationToken).ConfigureAwait(false)).Count;
-            return await SendDueAsync(userId, day, await SentAsync(userId, day, cancellationToken).ConfigureAwait(false), PushRules.CorePlan(settings, day, now, facts, things), cancellationToken).ConfigureAwait(false);
+            return await SendDueAsync(userId, day, await SentAsync(userId, day, cancellationToken).ConfigureAwait(false), PushRules.CorePlan(settings, day, now, facts, things, Life.Web.Together.TogetherRules.Morning(together.View())), cancellationToken).ConfigureAwait(false);
         }
 
         var state = await checkins.StateAsync(userId, cancellationToken).ConfigureAwait(false);

@@ -125,6 +125,23 @@ public sealed class FakeCalDav : Life.Web.Calendar.ICalDav
         => Task.FromResult(Events.GetValueOrDefault(href) ?? []);
 }
 
+public sealed class FakeTogether : Life.Web.Together.ITogetherSources
+{
+    public string? Calendar { get; set; }
+
+    public string? Weather { get; set; }
+
+    public bool Down { get; set; }
+
+    public bool HasCalendar => Calendar is not null;
+
+    public bool HasWeather => Weather is not null;
+
+    public Task<string> CalendarAsync(CancellationToken cancellationToken = default) => Down ? throw new HttpRequestException("down") : Task.FromResult(Calendar!);
+
+    public Task<string> WeatherAsync(DateOnly day, CancellationToken cancellationToken = default) => Down ? throw new HttpRequestException("down") : Task.FromResult(Weather!);
+}
+
 public sealed class TestClock : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -212,6 +229,8 @@ public sealed class AppFixture : IAsyncLifetime
 
     public FakeCalDav CalDav { get; } = new();
 
+    public FakeTogether Together { get; } = new();
+
     public FakePush Push { get; } = new();
 
     public FakeMail Mail { get; } = new();
@@ -291,6 +310,7 @@ public sealed class AppFixture : IAsyncLifetime
             host.UseSetting("Life:Calendar", "off");
             host.UseSetting("Life:Coach", "off");
             host.UseSetting("Life:Push", "off");
+            host.UseSetting("Life:Together", "off");
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock);
@@ -299,6 +319,7 @@ public sealed class AppFixture : IAsyncLifetime
                 services.AddSingleton<Life.Web.Body.IFoodLookup>(Foods);
                 services.AddSingleton<Life.Web.Whoop.IWhoopApi>(Whoop);
                 services.AddSingleton<Life.Web.Calendar.ICalDav>(CalDav);
+                services.AddSingleton<Life.Web.Together.ITogetherSources>(Together);
                 services.AddSingleton<Life.Web.Push.IPushSender>(Push);
                 services.AddSingleton<Life.Web.Mail.IMailSender>(Mail);
             });

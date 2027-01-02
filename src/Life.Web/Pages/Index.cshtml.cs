@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Life.Web.Pages;
 
 /// <summary>The start screen. With "Ruhig" on it shows only what is due: the list with at most three things, sport or the evening routine.</summary>
-public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, Life.Web.Push.PushRepository push, CoreRepository core, SundayRepository sunday, BerlinClock clock) : PageModel
+public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemRepository items, Life.Web.Items.PileSorter piles, Life.Web.Projects.FocusRepository focus, Life.Web.Compass.CompassRepository compass, Life.Web.Vault.VaultRepository vault, Life.Web.Calendar.CalendarRepository calendar, Life.Web.Push.PushRepository push, CoreRepository core, SundayRepository sunday, Life.Web.Together.TogetherBoard board, BerlinClock clock) : PageModel
 {
     public string TodayLine { get; private set; } = "";
 
@@ -49,7 +49,13 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
 
     public bool SundayRunning { get; private set; }
 
-    /// <summary>"things" shows the list although sport or the evening is due.</summary>
+    /// <summary>What both need in the morning: weather, clothes, appointments. Null shows the person's own side.</summary>
+    public Life.Web.Together.TogetherView? Together { get; private set; }
+
+    /// <summary>True when there is a page "Wir" to switch to.</summary>
+    public bool HasTogether => board.Available;
+
+    /// <summary>"things" shows the list although something else is due, "wir" the shared page.</summary>
     [BindProperty(SupportsGet = true, Name = "show")]
     public string? Show { get; set; }
 
@@ -64,6 +70,16 @@ public sealed class IndexModel(TodayRepository today, Life.Web.Items.ItemReposit
             var facts = await core.FactsAsync(userId, cancellationToken).ConfigureAwait(false);
             var part = CoreRules.Now(clock.Today, clock.MinuteOfDay, times.SportAt, times.EveningAt, facts.SportDone, facts.Closed);
             Hour = part;
+            // Sport and the evening come first while they are due; the rest of the day starts with "Wir" (Peter, 2.1.2027).
+            if (Show == "wir" || (Show is null && part == DayPart.Today))
+            {
+                Together = board.View();
+                if (Together is not null)
+                {
+                    return;
+                }
+            }
+
             Part = Show == "things" && part != DayPart.Closed ? DayPart.Today : part;
             if (Part != DayPart.Today)
             {

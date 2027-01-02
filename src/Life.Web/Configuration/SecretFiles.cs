@@ -9,8 +9,10 @@ public sealed class SecretFiles
     private const int MinimumLength = 32;
     private static readonly string[] Placeholders = ["changeme", "change-me", "placeholder", "example", "todo", "xxxx"];
 
-    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null, string? vapidPrivateKey = null, MailSecrets? mail = null)
+    private SecretFiles(string appConnectionString, string enrollmentCode, string anthropicApiKey, WhoopSecrets? whoop, ICloudSecrets? icloud = null, string? vapidPrivateKey = null, MailSecrets? mail = null, string? sharedCalendar = null, string? weatherPlace = null)
     {
+        SharedCalendar = sharedCalendar;
+        WeatherPlace = weatherPlace;
         Mail = mail;
         VapidPrivateKey = vapidPrivateKey;
         ICloud = icloud;
@@ -43,6 +45,15 @@ public sealed class SecretFiles
     /// send mail, and the sender address, entered by hand on the server.
     /// </summary>
     public MailSecrets? Mail { get; }
+
+    /// <summary>
+    /// The public link of the shared iCloud calendar, optional. Whoever knows it can read the calendar, so it is a secret.
+    /// "webcal" becomes https.
+    /// </summary>
+    public string? SharedCalendar { get; }
+
+    /// <summary>The place the forecast is for, "latitude,longitude" with two decimals at most, optional. Not secret, but nobody's business.</summary>
+    public string? WeatherPlace { get; }
 
     /// <summary>The one value from a foreign service. Entered by hand on the server, hidden.</summary>
     public string AnthropicApiKey { get; }
@@ -92,8 +103,16 @@ public sealed class SecretFiles
                     ReadShaped(directory, mail[0], v => System.Text.RegularExpressions.Regex.IsMatch(v, "^[0-9a-f]{32}$")),
                     Read(directory, mail[1]),
                     ReadShaped(directory, mail[2], IsAddress))
+                : null,
+            File.Exists(Path.Combine(directory, "shared_calendar"))
+                ? Https(ReadShaped(directory, "shared_calendar", v => v.Length <= 500 && Calendar.CalendarRules.HostAllowed(Https(v))))
+                : null,
+            File.Exists(Path.Combine(directory, "weather_place"))
+                ? ReadShaped(directory, "weather_place", v => System.Text.RegularExpressions.Regex.IsMatch(v, @"^\d{1,2}(\.\d{1,2})?,\d{1,3}(\.\d{1,2})?$"))
                 : null);
     }
+
+    private static string Https(string link) => link.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase) ? "https://" + link[9..] : link;
 
     /// <summary>For values with a fixed shape that are shorter than generated secrets.</summary>
     private static string ReadShaped(string directory, string name, Func<string, bool> shape)

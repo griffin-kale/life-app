@@ -4,6 +4,7 @@
 #   bash /opt/life-net/deploy/secret.sh anthropic   new Anthropic key
 #   bash /opt/life-net/deploy/secret.sh whoop       WHOOP client ID and secret (developer.whoop.com)
 #   bash /opt/life-net/deploy/secret.sh icloud      Apple ID and app-specific password (appleid.apple.com)
+#   bash /opt/life-net/deploy/secret.sh wir         page "Wir": link of the shared iCloud calendar, place of the forecast
 #   bash /opt/life-net/deploy/secret.sh mail        sign-in codes by mail: Cloudflare account id, send-only token, sender
 
 # shellcheck disable=SC2154 # variables set through printf -v
@@ -41,9 +42,18 @@ case "${1:-}" in
 		printf '%s' "$account_id" | write_secret app cloudflare_account_id
 		printf '%s' "$mail_token" | write_secret app cloudflare_mail_token
 		printf '%s' "$mail_from" | write_secret app mail_from ;;
-	*) die "Bitte anthropic, whoop, icloud oder mail angeben." ;;
+	wir)
+		echo "Den Link gibt es in der Kalender-App: beim gemeinsamen Kalender „Öffentlicher Kalender“ einschalten, dann „Link teilen“."
+		echo "Wer den Link kennt, kann den Kalender lesen. Er bleibt hier auf dem Server."
+		ask_secret "Link des Kalenders" link
+		[[ "$link" =~ ^(webcal|https)://(p[0-9]{1,3}-)?caldav\.icloud\.com/published/[A-Za-z0-9/_-]{20,400}$ ]] || die "Das ist kein öffentlicher iCloud-Kalenderlink. Nichts geändert."
+		read -rp "Ort für das Wetter als Breite,Länge mit Punkt (z. B. 52.52,13.40): " place
+		[[ "$place" =~ ^[0-9]{1,2}(\.[0-9]{1,2})?,[0-9]{1,3}(\.[0-9]{1,2})?$ ]] || die "Der Ort hat nicht die erwartete Form. Nichts geändert."
+		printf '%s' "$link" | write_secret app shared_calendar
+		printf '%s' "$place" | write_secret app weather_place ;;
+	*) die "Bitte anthropic, whoop, icloud, wir oder mail angeben." ;;
 esac
-unset value client_id client_secret apple_id app_password mail_token
+unset value client_id client_secret apple_id app_password link mail_token
 if [[ -n "$(dc ps -q web 2>/dev/null)" ]]; then
 	dc up -d --force-recreate web
 	wait_for_web

@@ -31,6 +31,17 @@ public static class Look
     /// <summary>One lens. With a link it leads somewhere; the dots light up to the share.</summary>
     public sealed record Lens(string? Href, string Value, string Name, double Share, int Dots, string Label, string Unit = "");
 
+    /// <summary>The sides of the start page: shared, what the hour calls for, the three things.</summary>
+    public enum Side
+    {
+        Together,
+        Hour,
+        Things,
+    }
+
+    /// <summary>The switch at the thumb: whether there is a shared side, what the hour calls for, and the side that is open.</summary>
+    public sealed record Switch(bool Together, Life.Web.Core.DayPart Hour, Side On);
+
     /// <summary>How many dots of a ring light up. A little is never shown as nothing, and nearly full never as full.</summary>
     public static int Lit(double share, int dots)
     {
